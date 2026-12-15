@@ -25,6 +25,8 @@ BigCat 人工维护的 IT / 计算机 / AI 里程碑论文清单。**按重要�
 - **Emergent Abilities** — Emergent Abilities of Large Language Models · Wei 等 (Google) · 2022 — 能力随规模"涌现"的观察与争议（与 Stanford "mirage" 反方对读），理解大模型评估的关键辩论（slug: `emergent-abilities`）
 - **InstructGPT (RLHF)** — Training Language Models to Follow Instructions with Human Feedback · Ouyang 等 (OpenAI) · 2022 — SFT + 奖励模型 + PPO 三步，把补全模型变成对话助手的那篇（slug: `instructgpt-rlhf`）
 - **Constitutional AI** — Constitutional AI: Harmlessness from AI Feedback · Bai 等 (Anthropic) · 2022 — 用一部「宪法」让 AI 自我批评替代人工无害标注（RLAIF），对齐的另一条路线（slug: `constitutional-ai`）
+- **DPO** — Direct Preference Optimization: Your Language Model is Secretly a Reward Model · Rafailov, Sharma, Mitchell 等 (Stanford) · NeurIPS 2023 — 一条闭式推导证明语言模型本身隐含奖励函数，绕开独立奖励模型与 PPO 震荡；与 InstructGPT、Constitutional AI 组成对齐三部曲（arXiv:2305.18290，slug: `direct-preference-optimization`）
+- **DeepSeek-R1** — DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning · DeepSeek-AI · 2025 — 开源界首次完整公开纯可验证强化学习（RLVR + GRPO）诱发长思维链自我反思与回溯的配方，标志大模型扩展轴从预训练走向后训练与测试时计算；**可配 Scaling LLM Test-Time Compute Optimally（Snell 等 · 2024，arXiv:2408.03314）对读**（arXiv:2501.12948，slug: `deepseek-r1`）
 - **GAN** — Generative Adversarial Networks · Goodfellow 等 · 2014 — 两个网络对抗博弈来生成，生成式建模一大范式（slug: `generative-adversarial-networks`）
 
 ## Google 分布式系统（老三件套 · 新三驾马车 · 演进）
@@ -53,6 +55,7 @@ BigCat 人工维护的 IT / 计算机 / AI 里程碑论文清单。**按重要�
 - **逻辑时钟** — Time, Clocks, and the Ordering of Events · Lamport · 1978 — 逻辑时钟与 happens-before，分布式一致性思想原点（slug: `time-clocks-ordering`）
 - **分布式快照** — Distributed Snapshots: Determining Global States of Distributed Systems · Chandy & Lamport · 1985 — 没有全局时钟，怎么给整个系统「拍一张一致的照」；Flink / Spark checkpoint 的直接祖宗（slug: `chandy-lamport-snapshots`）
 - **拜占庭将军** — The Byzantine Generals Problem · Lamport, Shostak, Pease · 1982 — 有节点会说谎时如何达成一致（slug: `byzantine-generals`）
+- **PBFT** — Practical Byzantine Fault Tolerance · Castro & Liskov (MIT) · OSDI 1999 — 首个能在异步网络上实用落地的状态机拜占庭容错算法，三阶段协议容忍少于 1/3 恶意节点，填补 1982《拜占庭将军》与 2008《Bitcoin》之间的工程缺环（slug: `pbft`）
 - **FLP 不可能性** — Impossibility of Distributed Consensus with One Faulty Process · Fischer, Lynch, Paterson · 1985 — 异步网络里只要一个进程可能崩溃，就不存在确定性的共识算法；共识领域的天花板，Paxos / Raft 都在绕它（slug: `flp-impossibility`）
 - **Paxos** — Paxos Made Simple · Lamport · 2001 — 分布式共识的奠基算法（的简化讲法）（slug: `paxos-made-simple`）
 - **Raft** — In Search of an Understandable Consensus Algorithm · Ongaro & Ousterhout · 2014 — 为「可理解」而设计的共识算法，工业界事实标准（slug: `raft`）
@@ -65,6 +68,7 @@ BigCat 人工维护的 IT / 计算机 / AI 里程碑论文清单。**按重要�
 ## 数据库 · 数据模型
 - **关系模型** — A Relational Model of Data for Large Shared Data Banks · E. F. Codd · 1970 — 几乎所有现代数据库的理论根（slug: `relational-model`）
 - **ARIES** — A Transaction Recovery Method Supporting Fine-Granularity Locking and Partial Rollbacks Using Write-Ahead Logging · Mohan 等 (IBM) · 1992 — 预写日志 + 「先重演历史再回滚」+ 补偿日志，几乎所有关系库崩溃恢复的实现蓝本；与 Codd 的「理论根」配成理论+落地一对（slug: `aries-recovery`）
+- **LSM-Tree** — The Log-Structured Merge-Tree (LSM-Tree) · O'Neil, Cheng, Gawlick, O'Neil · Acta Informatica 1996 — 把随机写转化为内存缓冲 + 磁盘顺序追加与后台归并压缩，Bigtable、Cassandra、RocksDB、LevelDB 共同的写优化存储引擎祖宗（slug: `lsm-tree`）
 - **SQL 隔离级别批判** — A Critique of ANSI SQL Isolation Levels · Berenson, Bernstein, Gray 等 · 1995 — 拆穿标准用「三种异常」定义隔离级别既模糊又不完备，补上真实异常与快照隔离，工程师最常踩坑的那块（slug: `ansi-sql-isolation-critique`）
 - **C-Store** — A Column-oriented DBMS · Stonebraker 等 · 2005 — 按列而非按行存储 + 高压缩 + 读优化，分析型数据库换代的起点，与 Dremel 对读（slug: `c-store`）
 - **Spark RDD** — Resilient Distributed Datasets: A Fault-Tolerant Abstraction for In-Memory Cluster Computing · Zaharia 等 (Berkeley) · 2012 — 用「血统」而非复制来容错的不可变内存数据集，MapReduce 之后大数据的主力抽象（slug: `spark-rdd`）
@@ -78,9 +82,11 @@ BigCat 人工维护的 IT / 计算机 / AI 里程碑论文清单。**按重要�
 ## 密码学 · 安全 · 去中心化
 - **公钥密码学** — New Directions in Cryptography · Diffie & Hellman · 1976 — 公钥密码学诞生，无需预共享密钥也能安全通信（slug: `new-directions-in-cryptography`）
 - **RSA** — A Method for Obtaining Digital Signatures and Public-Key Cryptosystems · Rivest, Shamir, Adleman · 1978 — 第一个实用公钥体制（slug: `rsa`）
+- **零知识证明** — The Knowledge Complexity of Interactive Proof-Systems · Goldwasser, Micali, Rackoff · STOC 1985 / SIAM J. Comput. 1989 — 密码学史上与公钥并列的第二大思想跃迁：「如何向对方证明我知道秘密，却不泄露关于秘密的一丝信息」（slug: `zero-knowledge-proofs`）
 - **Bitcoin** — A Peer-to-Peer Electronic Cash System · Satoshi Nakamoto · 2008 — 工作量证明解决无信任双花，区块链源头（slug: `bitcoin`）
 - **安全设计八原则** — The Protection of Information in Computer Systems · Saltzer & Schroeder · 1975 — 最小权限、失败即拒、机制经济性……至今仍是每本安全书第一章（slug: `protection-of-information`）
 - **信任的信任** — Reflections on Trusting Trust · Ken Thompson · 1984 — 「你能信任你没亲手写的代码吗」，最深刻的安全思想实验（slug: `reflections-on-trusting-trust`）
+- **Spectre** — Spectre Attacks: Exploiting Speculative Execution · Kocher, Horn 等 · IEEE S&P 2019 — 利用 CPU 推测执行与缓存侧信道跨边界窃密，打破软件抽象与硬件微架构的隔离契约；与 Ken Thompson《信任的信任》形成跨时代呼应（slug: `spectre-attacks`）
 
 ## 万维网 · 搜索 · 信息
 - **超文本先知** — As We May Think · Vannevar Bush · 1945 — 预言了超链接与个人信息机器（slug: `as-we-may-think`）
@@ -106,3 +112,9 @@ BigCat 人工维护的 IT / 计算机 / AI 里程碑论文清单。**按重要�
 - **Serverless 正反两面** — Cloud Programming Simplified: A Berkeley View on Serverless Computing · Jonas 等 (UC Berkeley) · 2019 — 该领域的标准入口，价值在于把结构性缺陷列成清单；**必须配同年反方 Serverless Computing: One Step Forward, Two Steps Back（Hellerstein 等 · CIDR 2019）对读**——同校、作者部分重合、结论相反：FaaS 强制「把数据运到代码」，逆转了分布式数据系统四十年的经验（slug: `berkeley-view-serverless`）
 - **Firecracker** — Lightweight Virtualization for Serverless Applications · Agache 等 (Amazon) · NSDI 2020 — Lambda / Fargate 底下真正跑的 microVM：同时要虚拟机的隔离强度与容器的启动速度，与 Dynamo 同属「被约束逼出来的设计」（slug: `firecracker`）
 - **Pivot Tracing** — Dynamic Causal Monitoring for Distributed Systems · Mace, Roelke, Fonseca · SOSP 2015 — 用 happened-before join 问出 Dapper 问不了的因果问题（此刻的开销到底是谁造成的），与已有的 Lamport 逻辑时钟同源（slug: `pivot-tracing`）
+
+## AI 系统与推理基础设施
+> 大模型进入生产后长出的一簇系统论文：显存层级、KV Cache 分页与计算/带宽解耦。和云原生一簇一样，核心都是「被硬件与 SLO 约束逼出来的设计」。
+- **FlashAttention** — FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness · Dao, Fu, Ermon, Rudra, Ré (Stanford / CMU) · NeurIPS 2022 — 从 GPU HBM 与片上 SRAM 的带宽鸿沟出发，用分块（tiling）+ 在线 softmax 消除 O(N²) 中间矩阵读写，零近似大幅提速的软硬件协同教科书（arXiv:2205.14135，slug: `flash-attention`）
+- **vLLM (PagedAttention)** — Efficient Memory Management for Large Language Model Serving with PagedAttention · Kwon, Li, Zhuang 等 (UC Berkeley) · SOSP 2023 — 把操作系统虚拟内存分页思想搬进 GPU KV Cache 管理，根治显存碎片并成倍拉高吞吐，现代大模型推理引擎的事实起点（arXiv:2309.06180，slug: `vllm-paged-attention`）
+- **DistServe + Mooncake（分离式推理对读）** — DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving · Zhong 等 · OSDI 2024（arXiv:2401.09670）— 证明拆开算力密集的 Prefill 与显存带宽密集的 Decode 能消除互相干扰、倍增有效吞吐；**配 Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving（Qin 等 · USENIX FAST 2025 Best Paper，arXiv:2407.00079）对读**——把全集群闲置 CPU DRAM / SSD / RDMA 织成全局分布式 KV 池，用存储换算力（slug: `distserve-mooncake`）

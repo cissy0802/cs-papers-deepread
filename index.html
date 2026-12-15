@@ -58,6 +58,8 @@ footer{text-align:center;padding:40px 0 12px;font-size:0.82rem;color:#5a6069}
 <a class="entry" href="adam-optimizer-paper49.html"><span class="num"></span><span class="title">Adam（自适应矩估计）— 给每个参数各记「平均往哪走」和「坡多大多抖」两本账，自动配步长，成了深度学习十年里的默认优化器</span><span class="meta">Kingma &amp; Ba · 2014</span></a>
 <a class="entry" href="dqn-atari-paper53.html"><span class="num"></span><span class="title">DQN（深度 Q 网络）— 只喂屏幕像素和分数，用一个卷积网络给每个动作估「未来总分」，再靠「经验回放」稳住训练，同一套程序学会 7 款雅达利游戏、开创深度强化学习</span><span class="meta">Mnih 等 · 2013</span></a>
 <a class="entry" href="alphago-paper55.html"><span class="num"></span><span class="title">AlphaGo — 用「直觉网络」砍掉大部分坏棋、「大局观网络」免去算到终局，引导树搜索，第一次在全盘对弈中击败职业围棋棋手</span><span class="meta">Silver 等 · 2016</span></a>
+<div class="entry todo"><span class="num"></span><span class="title">Direct Preference Optimization (DPO) — 一条闭式推导证明语言模型本身隐含奖励函数，绕开独立奖励模型与 PPO 震荡</span><span class="meta">Rafailov 等 · 2023</span></div>
+<div class="entry todo"><span class="num"></span><span class="title">DeepSeek-R1 — 开源界完整公开纯可验证强化学习（RLVR + GRPO）诱发长思维链反思与回溯的配方（可配 Snell 等 2024 对读）</span><span class="meta">DeepSeek-AI · 2025</span></div>
 <div class="group">Google 分布式系统<span class="tag">— 老三件套 · 新三驾马车 · 演进</span></div>
 <a class="entry" href="google-file-system-paper17.html"><span class="num">Paper 1</span><span class="title">The Google File System (GFS) — 单 master 记账、数据切成大块存三份，用会坏的廉价机器拼出 PB 级存储，大数据基础设施第一块地基</span><span class="meta">Ghemawat 等 · 2003</span></a>
 <a class="entry" href="map-reduce-paper18.html"><span class="num">Paper 2</span><span class="title">MapReduce — 只写 map+reduce 两个函数，框架自动把计算并行摊到上千台机器并全程容错，开启大数据时代</span><span class="meta">Dean &amp; Ghemawat · 2004</span></a>
@@ -82,12 +84,14 @@ footer{text-align:center;padding:40px 0 12px;font-size:0.82rem;color:#5a6069}
 <a class="entry" href="chandy-lamport-snapshots-paper72.html"><span class="num"></span><span class="title">Distributed Snapshots（分布式快照）— 不停机、不对表：往每条通道丢一枚 marker 划出分界，各机器只管本地记录，一张因果一致的全局照片自己就拼好了</span><span class="meta">Chandy &amp; Lamport · 1985</span></a>
 <a class="entry" href="flp-impossibility-paper73.html"><span class="num"></span><span class="title">FLP 不可能性 — 崩溃和极慢在异步网络里分不清，于是只要一个进程可能崩溃，就没有确定性算法能保证共识出得了结果</span><span class="meta">Fischer, Lynch, Paterson · 1985</span></a>
 <a class="entry" href="consistent-hashing-paper74.html"><span class="num"></span><span class="title">Consistent Hashing and Random Trees — 机器和数据钉在同一个环上、顺时针最近者接管，于是加减机器只波及一段弧、只搬 1/N 的数据</span><span class="meta">Karger 等 · 1997</span></a>
+<div class="entry todo"><span class="num"></span><span class="title">Practical Byzantine Fault Tolerance (PBFT) — 首个在异步网络上实用落地的拜占庭容错状态机复制协议，填补 1982 理论与 2008 区块链之间的工程缺环</span><span class="meta">Castro &amp; Liskov · 1999</span></div>
 <div class="group">数据库 · 数据模型<span class="tag">— 关系模型 / 事务与恢复 / 列存</span></div>
 <a class="entry" href="relational-model-paper32.html"><span class="num">Paper 1</span><span class="title">A Relational Model of Data（关系模型）— 把数据摊成规整的表，表间不靠物理指针、只靠共享的值关联，查询从「教它怎么走」变成「说清要什么」，几乎所有现代数据库与 SQL 的理论根</span><span class="meta">E. F. Codd · 1970</span></a>
 <a class="entry" href="aries-recovery-paper60.html"><span class="num"></span><span class="title">ARIES（崩溃恢复）— 动数据前先把改动写进只追加的日志，崩溃后先原样重演全部历史、再回头撤销半截事务，几乎所有关系数据库崩溃恢复的实现蓝本</span><span class="meta">Mohan 等 · 1992</span></a>
 <a class="entry" href="ansi-sql-isolation-critique-paper62.html"><span class="num"></span><span class="title">A Critique of ANSI SQL Isolation Levels（SQL 隔离级别批判）— 标准定义隔离级别的那几句大白话既能两解、又漏掉真实事故；这篇把每一档「到底防住什么」写成可逐条对照的清单，并给快照隔离起了名字</span><span class="meta">Berenson, Bernstein, Gray 等 · 1995</span></a>
 <a class="entry" href="c-store-paper64.html"><span class="num"></span><span class="title">C-Store — 数据按列落盘、同一份数据按几种排序各存一套，压着不解开就能算，分析型数据库换代的起点</span><span class="meta">Stonebraker 等 · 2005</span></a>
 <a class="entry" href="spark-rdd-paper68.html"><span class="num"></span><span class="title">Spark RDD — 只记「怎么算出来的」、不复制数据，丢了哪块就重算哪块，于是数据敢常驻集群内存</span><span class="meta">Zaharia 等 · 2012</span></a>
+<div class="entry todo"><span class="num"></span><span class="title">The Log-Structured Merge-Tree (LSM-Tree) — 把随机写转化为内存缓冲 + 磁盘顺序追加与后台归并，Bigtable / RocksDB 共同的写优化存储引擎祖宗</span><span class="meta">O'Neil 等 · 1996</span></div>
 <div class="group">操作系统 · 网络架构<span class="tag">— UNIX 哲学 / 分层原则 / 拥塞控制</span></div>
 <a class="entry" href="unix-time-sharing-paper33.html"><span class="num">Paper 1</span><span class="title">The UNIX Time-Sharing System（UNIX）— 用「一切皆文件 + 小工具用管道自由拼接 + 树状文件夹」几个极简点子，做出一个又小又通用的操作系统，Linux、macOS、安卓、iOS 都是它的思想后代</span><span class="meta">Ritchie &amp; Thompson · 1974</span></a>
 <a class="entry" href="end-to-end-arguments-paper39.html"><span class="num">Paper 2</span><span class="title">End-to-End Arguments in System Design（端到端论证）— 有些功能只有收发两头自己才能做对（如确认文件一字不差），网络在中间也做不全、还连累所有人，所以把聪明活留给两头、让网络保持简单——TCP/IP「笨管道 + 聪明终端」的思想地基</span><span class="meta">Saltzer, Reed &amp; Clark · 1984</span></a>
@@ -99,6 +103,8 @@ footer{text-align:center;padding:40px 0 12px;font-size:0.82rem;color:#5a6069}
 <a class="entry" href="bitcoin-paper46.html"><span class="num"></span><span class="title">Bitcoin（比特币白皮书）— 用「解难题才能记账 + 最长链才算数 + 记账有币赏」，让匿名陌生人不靠银行也能防住「同一笔钱花两次」，区块链的起点</span><span class="meta">Satoshi Nakamoto · 2008</span></a>
 <a class="entry" href="reflections-on-trusting-trust-paper51.html"><span class="num"></span><span class="title">Reflections on Trusting Trust（信任的信任）— 把后门藏进「编译器编译自己」的环节，让它自我繁殖、在任何源码里都查无一字，证明「你无法信任任何不是你亲手从头造出来的代码」，供应链攻击的思想原点</span><span class="meta">Ken Thompson · 1984</span></a>
 <a class="entry" href="protection-of-information-paper69.html"><span class="num"></span><span class="title">The Protection of Information in Computer Systems — 安全不是出事再补，而是设计时的八条原则：默认关门、每次都查、只给够用的权限</span><span class="meta">Saltzer &amp; Schroeder · 1975</span></a>
+<div class="entry todo"><span class="num"></span><span class="title">The Knowledge Complexity of Interactive Proof-Systems（零知识证明）— 如何向对方证明我知道秘密，却不泄露关于秘密的一丝信息</span><span class="meta">Goldwasser, Micali &amp; Rackoff · 1985</span></div>
+<div class="entry todo"><span class="num"></span><span class="title">Spectre Attacks: Exploiting Speculative Execution — CPU 推测执行与缓存侧信道跨边界窃密，打破软件抽象与硬件微架构的隔离契约</span><span class="meta">Kocher 等 · 2019</span></div>
 <div class="group">万维网 · 搜索 · 信息<span class="tag">— 超文本 / PageRank</span></div>
 <a class="entry" href="as-we-may-think-paper35.html"><span class="num"></span><span class="title">As We May Think（诚如所思）— 1945 年就设想用一台叫 Memex 的桌子把知识按「联想」两两拴成可命名可分享的「小径」，超链接与万维网的思想源头</span><span class="meta">Vannevar Bush · 1945</span></a>
 <a class="entry" href="anatomy-of-a-search-engine-paper41.html"><span class="num"></span><span class="title">The Anatomy of a Search Engine（谷歌雏形）— 把每条链接当成一票带权重的推荐（PageRank），再用「别人怎么称呼你」（锚文本）描述一个页，在爆炸增长的网页里把最该看的排最前，谷歌的起点</span><span class="meta">Brin &amp; Page · 1998</span></a>
@@ -119,6 +125,10 @@ footer{text-align:center;padding:40px 0 12px;font-size:0.82rem;color:#5a6069}
 <a class="entry" href="berkeley-view-serverless-paper63.html"><span class="num">Paper 3</span><span class="title">A Berkeley View on Serverless Computing — 给 serverless 定下「FaaS + BaaS、按用量计费」的判据，再列出它结构性干不了的四件事</span><span class="meta">Jonas 等 · 2019</span></a>
 <a class="entry" href="firecracker-paper67.html"><span class="num"></span><span class="title">Firecracker — 把虚拟机的假硬件削到只剩四件，虚拟机级的隔离第一次跑出容器级的密度与 125 ms 启动</span><span class="meta">Agache 等 · 2020</span></a>
 <a class="entry" href="pivot-tracing-paper71.html"><span class="num"></span><span class="title">Pivot Tracing — 用一个「因果先后连接」把底层的开销和顶层的来路对上号，当场问出「这块盘现在被谁吃掉了」</span><span class="meta">Mace, Roelke, Fonseca · 2015</span></a>
+<div class="group">AI 系统与推理基础设施<span class="tag">— 算子优化 / 显存分页 / 分离式推理</span></div>
+<div class="entry todo"><span class="num"></span><span class="title">FlashAttention — 从 GPU HBM 与 SRAM 的带宽鸿沟出发，用分块与在线 softmax 消除 O(N²) 中间读写，零近似提速注意力</span><span class="meta">Dao 等 · 2022</span></div>
+<div class="entry todo"><span class="num"></span><span class="title">vLLM (PagedAttention) — 把操作系统虚拟内存分页思想搬进 GPU KV Cache 管理，根治显存碎片并成倍拉高推理吞吐</span><span class="meta">Kwon 等 · 2023</span></div>
+<div class="entry todo"><span class="num"></span><span class="title">DistServe + Mooncake — 拆开算力密集的 Prefill 与带宽密集的 Decode，再把全集群闲置 DRAM / SSD / RDMA 织成全局分布式 KV 池（双篇对读）</span><span class="meta">Zhong 等 2024 · Qin 等 2025</span></div>
 </div>
 <footer>把一篇论文读透，胜过刷过十篇摘要。</footer>
 </div>
