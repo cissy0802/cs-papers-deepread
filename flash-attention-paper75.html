@@ -42,10 +42,9 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 .takeaways li:first-child{border-top:none}
 .takeaways li::before{content:counter(tk,decimal-leading-zero);position:absolute;left:18px;top:12px;font-family:"SF Mono",Menlo,monospace;font-size:.78rem;color:#f0b429}
 </style></head><body>
-
 <div class="container">
 <p class="top">IT 论文精读 · PAPER 75</p>
-<h1>FlashAttention：IO 感知的快速、省显存精确注意力</h1>
+<h1 data-tts="12961e8f7cebbf3b">FlashAttention：IO 感知的快速、省显存精确注意力</h1>
 <p class="sub">Dao, Fu, Ermon, Rudra &amp; Ré · Stanford / University at Buffalo · NeurIPS 2022</p>
 <p class="langbar"><a href="flash-attention-paper75.en.html">EN →</a></p>
 <div class="modebar">
@@ -53,30 +52,30 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 <button data-mode="deep">精读版</button>
 </div>
 <div class="mode mode-pop">
-<h2>这篇论文干了什么？</h2>
+<h2 data-tts="af029192ca313ad8">这篇论文干了什么？</h2>
 <p>ChatGPT、Claude 这类大模型能一口气读下整本书、几十万字的合同，背后有一块不起眼的功劳属于 2022 年斯坦福的这篇论文。它没有发明新模型，只是把大模型里最费力的那一步——<strong>注意力</strong>（每个词回头看一遍其它所有词、决定该关注谁）——重新安排了一下做法：<strong>结果一个数都不变，速度却快了好几倍，占的显存也少得多。</strong>今天几乎所有大模型的训练和推理都在用它。</p>
-<h2>先说个怪事：显卡大部分时间在「等」</h2>
+<h2 data-tts="b6dd00d72b0bdef2">先说个怪事：显卡大部分时间在「等」</h2>
 <p>显卡算数快得惊人，可它有个秘密：<strong>算得快，搬得慢。</strong></p>
 <p>打个比方。一位手速极快的厨师，灶台边只有一块<strong>巴掌大的案板</strong>（显卡芯片里那一小块飞快的存储），所有食材和半成品却放在走廊尽头的<strong>大冷库</strong>（显卡的显存，大但远）。旧做法是每做完一道工序，就把一大盆半成品端回冷库；下一道工序再从冷库端出来。注意力恰好有好几道工序，每道的半成品都大得吓人——词越多，这盆越大，而且是成倍地大。结果厨师<strong>大部分时间在走廊上来回跑</strong>，真正切菜炒菜的时间少得可怜。</p>
-<h2>新在哪：别人想「少算点」，它想「少搬点」</h2>
+<h2 data-tts="f236795f4c85f784">新在哪：别人想「少算点」，它想「少搬点」</h2>
 <p>在它之前，大家想给注意力提速，思路几乎都是<strong>偷工减料</strong>：别让每个词看所有词，只看一部分，或者看个大概。账面上计算量是省了，可答案变得不那么准，而且很多方法在真机上并没有真的变快——因为瓶颈根本不在「算」，而在「搬」。</p>
 <p>FlashAttention 反过来：<strong>一步都不省，甚至还多算一点，只是不再来回搬。</strong>它把注意力当成一个「搬运问题」来设计，这就是论文标题里「IO 感知」（只关心数据进进出出）的意思。</p>
-<h2>怎么做到的：切小块，边做边改账</h2>
+<h2 data-tts="72d310c64d884872">怎么做到的：切小块，边做边改账</h2>
 <p><strong>第一招，切小块、一口气做完。</strong>每次只从冷库取一小份食材放上案板，在案板上把所有工序连着做完，只把最终成品送回去。那盆巨大的半成品，从头到尾<strong>从没进过冷库</strong>。</p>
 <p><strong>第二招，边做边改账。</strong>难点在于注意力最后一步要「按比例分配」：每个词该分多少关注，要跟全部词比较之后才知道。只看了一小块，怎么定比例？办法像记账：先按目前看到的算个临时比例；后面一旦冒出一个分数更高的词，就把之前的账<strong>统一打个折、换到新标准下</strong>，再接着累加。全部看完，账和一次性算出来的<strong>分毫不差</strong>。</p>
 <p><strong>第三招，宁可重做，也不存档。</strong>训练时还要「倒着走一遍」，需要用到那些半成品。旧做法是把它们全存进冷库；FlashAttention 干脆不存，只记几个小数字，用到时在案板上<strong>当场再做一遍</strong>——因为重做比跑一趟冷库还快。</p>
-<h2>带来了什么</h2>
+<h2 data-tts="2815174c00eeba98">带来了什么</h2>
 <p>同样的显卡，训练快了两三倍，能处理的文字长度翻了好几倍，长文本模型的门槛一下子降了下来。它很快被写进主流深度学习框架，成为默认零件；作者后来又针对新一代显卡出了第二、第三版。诚实地说：它没有减少「每个词都要看所有词」这件事本身的工作量，文本一长，要算的东西照样涨得飞快，而且它得针对具体显卡手工打磨。</p>
-<h2>一句话记住</h2>
+<h2 data-tts="3a703f00860863a3">一句话记住</h2>
 <div class="tl">
 <p>显卡算得快、搬得慢，注意力慢在「来回搬巨大的半成品」。FlashAttention 把活切成小块、在芯片上的小案板里一口气做完，用「边做边改账」保证比例算得一丝不差，训练时宁可重做也不存档——答案不变，速度翻几倍，能读的文字长好多倍。</p>
 </div>
 <p class="switch-hint">想看显存层级图、分块循环、在线 softmax 的改账公式和 IO 复杂度？ <a data-mode="deep">→ 切到精读版</a></p>
 </div>
 <div class="mode mode-deep" hidden="">
-<h2>一句话</h2>
+<h2 data-tts="3c2ce0eea8f79eba">一句话</h2>
 <p class="lead">FlashAttention 指出 Transformer 注意力在 GPU 上慢的主因<strong>不是计算量，而是显存读写</strong>：标准实现要把 N×N 的分数矩阵反复写进又读出显存（HBM）。它用<strong>分块（tiling）+ 在线 softmax</strong> 把整段注意力融合进一个 GPU kernel、让中间矩阵只在片上 SRAM 里存活，反向传播时<strong>宁可重算也不存档</strong>——结果是<strong>数学上精确（零近似）</strong>、显存占用随序列长度线性增长、端到端训练快 2–3 倍，并证明了它的显存访问量在一大范围的片上存储大小下已达理论下界。</p>
-<h2>Glossary · 术语表</h2>
+<h2 data-tts="e59d1845fc851ef1">Glossary · 术语表</h2>
 <div class="glossary">
 <ul>
 <li><strong>GPU / 流式多处理器（streaming multiprocessor, SM）</strong>：显卡由上百个并行的计算单元（SM）组成，擅长同时做海量乘加。</li>
@@ -91,86 +90,86 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 <li><strong>访存受限（memory-bound）/ 算力受限（compute-bound）</strong>：一个操作的耗时主要花在读写内存还是花在计算上；逐元素操作（如 softmax、dropout、mask）几乎都是访存受限。</li>
 </ul>
 </div>
-<h2>坐标</h2>
+<h2 data-tts="007b6df503d76e62">坐标</h2>
 <p>作者 Tri Dao、Daniel Y. Fu、Stefano Ermon、Atri Rudra、Christopher Ré，来自斯坦福与纽约州立大学布法罗分校，发表于 NeurIPS 2022（arXiv:2205.14135）。它接续 Transformer（Vaswani 等，2017）的注意力，以及一串「降低注意力复杂度」的近似方法（Reformer、Linformer、Performer 等）；技术上借用了 Milakov 与 Gimelshein（NVIDIA，2018）的<strong>在线 softmax</strong>，与 Rabe 与 Staats（2021）「注意力不需要 O(N²) 显存」的思路相近。后续是作者自己的 FlashAttention-2（2023）、与 Shah 等合作的 FlashAttention-3（2024），以及同一「IO 感知」路线上的 vLLM / PagedAttention。</p>
-<h2>问题与动机</h2>
+<h2 data-tts="3c97ef374aa0f967">问题与动机</h2>
 <p>标准注意力可写成三步：<code>S = QKᵀ</code>（每对词打分，得到 N×N 矩阵）、<code>P = softmax(S)</code>（每行归一化成权重）、<code>O = PV</code>（按权重混合内容）。PyTorch 等框架里，这三步通常是<strong>三个独立 kernel</strong>：第一个把 S 写进 HBM，第二个把 S 读出来、算出 P 再写回，第三个再读 P。若再叠上 mask、dropout，又多几趟往返。</p>
 <p>问题出在硬件的不对称上。以论文用的 A100 为例：HBM 40–80 GB、带宽约 1.5–2.0 TB/s；108 个 SM 每个配 192 KB SRAM，总带宽约 19 TB/s。<strong>算力增长多年来远快于显存带宽</strong>，于是像 softmax 这种每读一个数只算几下的操作，时间几乎全花在等数据上。N×N 的 S 和 P 随序列长度平方增长：N 从 1K 到 4K，这两个矩阵大 16 倍，读写量跟着暴涨，<strong>显存也先撑爆</strong>——这正是当年 Transformer 上下文普遍卡在 2K 左右的直接原因之一。</p>
 <figure>
-<svg font-family="-apple-system,sans-serif" viewBox="0 0 560 232" xmlns="http://www.w3.org/2000/svg">
-<polygon points="232,18 328,18 360,76 200,76" fill="rgba(240,180,41,0.22)" stroke="#f0b429" stroke-width="1.5"/>
-<polygon points="196,84 364,84 400,144 160,144" fill="rgba(240,180,41,0.10)" stroke="#f0b429" stroke-width="1.2"/>
-<polygon points="156,152 404,152 440,212 120,212" fill="rgba(255,255,255,0.03)" stroke="#7c8593" stroke-width="1.2"/>
-<text x="280" y="44" fill="#e7ebf1" font-size="13" font-weight="700" text-anchor="middle">GPU SRAM（片上）</text>
-<text x="280" y="64" fill="#f5c451" font-size="11.5" text-anchor="middle">19 TB/s · 约 20 MB</text>
-<text x="280" y="110" fill="#e7ebf1" font-size="13" font-weight="700" text-anchor="middle">GPU HBM（显存）</text>
-<text x="280" y="130" fill="#f5c451" font-size="11.5" text-anchor="middle">1.5 TB/s · 40 GB</text>
-<text x="280" y="178" fill="#cfd6de" font-size="13" font-weight="700" text-anchor="middle">CPU 内存（DRAM）</text>
-<text x="280" y="198" fill="#7c8593" font-size="11.5" text-anchor="middle">12.8 GB/s · &gt;1 TB</text>
-<line x1="470" y1="200" x2="470" y2="30" stroke="#e8794b" stroke-width="1.6"/>
-<path d="M465,38 L470,26 L475,38 Z" fill="#e8794b"/>
-<text x="484" y="100" fill="#e8794b" font-size="11.5">越往上</text>
-<text x="484" y="116" fill="#e8794b" font-size="11.5">越快越小</text>
-<text x="24" y="60" fill="#b9c0ca" font-size="11.5">算子在这里干活</text>
-<text x="24" y="118" fill="#b9c0ca" font-size="11.5">标准实现把 N×N</text>
-<text x="24" y="134" fill="#b9c0ca" font-size="11.5">中间矩阵存在这里</text>
+<svg font-family="-apple-system,sans-serif" viewbox="0 0 560 232" xmlns="http://www.w3.org/2000/svg">
+<polygon fill="rgba(240,180,41,0.22)" points="232,18 328,18 360,76 200,76" stroke="#f0b429" stroke-width="1.5"></polygon>
+<polygon fill="rgba(240,180,41,0.10)" points="196,84 364,84 400,144 160,144" stroke="#f0b429" stroke-width="1.2"></polygon>
+<polygon fill="rgba(255,255,255,0.03)" points="156,152 404,152 440,212 120,212" stroke="#7c8593" stroke-width="1.2"></polygon>
+<text fill="#e7ebf1" font-size="13" font-weight="700" text-anchor="middle" x="280" y="44">GPU SRAM（片上）</text>
+<text fill="#f5c451" font-size="11.5" text-anchor="middle" x="280" y="64">19 TB/s · 约 20 MB</text>
+<text fill="#e7ebf1" font-size="13" font-weight="700" text-anchor="middle" x="280" y="110">GPU HBM（显存）</text>
+<text fill="#f5c451" font-size="11.5" text-anchor="middle" x="280" y="130">1.5 TB/s · 40 GB</text>
+<text fill="#cfd6de" font-size="13" font-weight="700" text-anchor="middle" x="280" y="178">CPU 内存（DRAM）</text>
+<text fill="#7c8593" font-size="11.5" text-anchor="middle" x="280" y="198">12.8 GB/s · &gt;1 TB</text>
+<line stroke="#e8794b" stroke-width="1.6" x1="470" x2="470" y1="200" y2="30"></line>
+<path d="M465,38 L470,26 L475,38 Z" fill="#e8794b"></path>
+<text fill="#e8794b" font-size="11.5" x="484" y="100">越往上</text>
+<text fill="#e8794b" font-size="11.5" x="484" y="116">越快越小</text>
+<text fill="#b9c0ca" font-size="11.5" x="24" y="60">算子在这里干活</text>
+<text fill="#b9c0ca" font-size="11.5" x="24" y="118">标准实现把 N×N</text>
+<text fill="#b9c0ca" font-size="11.5" x="24" y="134">中间矩阵存在这里</text>
 </svg>
 <figcaption>图 1 · A100 的存储层级（数字取自论文图 1）：SRAM 比 HBM 快约一个数量级、却小三个数量级——注意力慢就慢在中间结果被迫落到 HBM。</figcaption>
 </figure>
 <p>此前加速注意力的主流是<strong>近似注意力</strong>：稀疏化（只看部分词对）或低秩化（把 N×N 矩阵压成窄矩阵），把 FLOPs 降到近线性。论文的关键观察是：它们<strong>多数在真实时钟（wall-clock）上并不更快</strong>，因为它们优化的是 FLOPs，而瓶颈是访存；同时还牺牲了模型质量，所以工业界大多没用。真问题于是被重新表述为：<strong>能否不近似、只靠减少 HBM 读写来提速？</strong></p>
 <figure>
-<svg font-family="-apple-system,sans-serif" viewBox="0 0 560 250" xmlns="http://www.w3.org/2000/svg">
-<defs><marker id="fa1" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#7c8593"/></marker></defs>
-<text x="16" y="22" fill="#b9c0ca" font-size="12" font-weight="700">标准实现：三个 kernel，中间矩阵进出 HBM</text>
+<svg font-family="-apple-system,sans-serif" viewbox="0 0 560 250" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="fa1" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#7c8593"></path></marker></defs>
+<text fill="#b9c0ca" font-size="12" font-weight="700" x="16" y="22">标准实现：三个 kernel，中间矩阵进出 HBM</text>
 <g font-size="12" text-anchor="middle">
-<rect x="16" y="40" width="60" height="38" rx="6" fill="rgba(255,255,255,0.03)" stroke="#7c8593"/><text x="46" y="64" fill="#e7ebf1">Q K V</text>
-<rect x="94" y="44" width="50" height="30" rx="6" fill="none" stroke="#f0b429"/><text x="119" y="64" fill="#f5c451">QKᵀ</text>
-<rect x="162" y="36" width="68" height="46" rx="6" fill="rgba(232,121,75,0.18)" stroke="#e8794b"/><text x="196" y="56" fill="#e7ebf1">S</text><text x="196" y="72" fill="#e8794b" font-size="11">N×N</text>
-<rect x="248" y="44" width="62" height="30" rx="6" fill="none" stroke="#f0b429"/><text x="279" y="64" fill="#f5c451">softmax</text>
-<rect x="328" y="36" width="68" height="46" rx="6" fill="rgba(232,121,75,0.18)" stroke="#e8794b"/><text x="362" y="56" fill="#e7ebf1">P</text><text x="362" y="72" fill="#e8794b" font-size="11">N×N</text>
-<rect x="414" y="44" width="44" height="30" rx="6" fill="none" stroke="#f0b429"/><text x="436" y="64" fill="#f5c451">×V</text>
-<rect x="476" y="40" width="60" height="38" rx="6" fill="rgba(255,255,255,0.03)" stroke="#7c8593"/><text x="506" y="64" fill="#e7ebf1">O</text>
+<rect fill="rgba(255,255,255,0.03)" height="38" rx="6" stroke="#7c8593" width="60" x="16" y="40"></rect><text fill="#e7ebf1" x="46" y="64">Q K V</text>
+<rect fill="none" height="30" rx="6" stroke="#f0b429" width="50" x="94" y="44"></rect><text fill="#f5c451" x="119" y="64">QKᵀ</text>
+<rect fill="rgba(232,121,75,0.18)" height="46" rx="6" stroke="#e8794b" width="68" x="162" y="36"></rect><text fill="#e7ebf1" x="196" y="56">S</text><text fill="#e8794b" font-size="11" x="196" y="72">N×N</text>
+<rect fill="none" height="30" rx="6" stroke="#f0b429" width="62" x="248" y="44"></rect><text fill="#f5c451" x="279" y="64">softmax</text>
+<rect fill="rgba(232,121,75,0.18)" height="46" rx="6" stroke="#e8794b" width="68" x="328" y="36"></rect><text fill="#e7ebf1" x="362" y="56">P</text><text fill="#e8794b" font-size="11" x="362" y="72">N×N</text>
+<rect fill="none" height="30" rx="6" stroke="#f0b429" width="44" x="414" y="44"></rect><text fill="#f5c451" x="436" y="64">×V</text>
+<rect fill="rgba(255,255,255,0.03)" height="38" rx="6" stroke="#7c8593" width="60" x="476" y="40"></rect><text fill="#e7ebf1" x="506" y="64">O</text>
 </g>
-<g stroke="#7c8593" stroke-width="1.4" marker-end="url(#fa1)">
-<line x1="77" y1="59" x2="91" y2="59"/><line x1="145" y1="59" x2="159" y2="59"/><line x1="231" y1="59" x2="245" y2="59"/><line x1="311" y1="59" x2="325" y2="59"/><line x1="397" y1="59" x2="411" y2="59"/><line x1="459" y1="59" x2="473" y2="59"/>
+<g marker-end="url(#fa1)" stroke="#7c8593" stroke-width="1.4">
+<line x1="77" x2="91" y1="59" y2="59"></line><line x1="145" x2="159" y1="59" y2="59"></line><line x1="231" x2="245" y1="59" y2="59"></line><line x1="311" x2="325" y1="59" y2="59"></line><line x1="397" x2="411" y1="59" y2="59"></line><line x1="459" x2="473" y1="59" y2="59"></line>
 </g>
-<text x="279" y="104" fill="#e8794b" font-size="11.5" text-anchor="middle">S、P 各写一次、读一次 HBM，大小随 N² 增长</text>
-<line x1="16" y1="122" x2="544" y2="122" stroke="#3a3f47" stroke-dasharray="4 4"/>
-<text x="16" y="146" fill="#b9c0ca" font-size="12" font-weight="700">FlashAttention：一个融合 kernel，中间块只活在 SRAM</text>
-<rect x="16" y="166" width="60" height="38" rx="6" fill="rgba(255,255,255,0.03)" stroke="#7c8593"/><text x="46" y="190" fill="#e7ebf1" font-size="12" text-anchor="middle">Q K V</text>
-<rect x="96" y="158" width="360" height="54" rx="8" fill="rgba(240,180,41,0.08)" stroke="#f0b429" stroke-dasharray="5 3"/>
-<text x="276" y="180" fill="#f5c451" font-size="12" text-anchor="middle">SRAM：取一块 K/V 与一块 Q → 块内 QKᵀ</text>
-<text x="276" y="199" fill="#f5c451" font-size="12" text-anchor="middle">→ 在线 softmax（改账）→ ×V → 累加进 O</text>
-<rect x="476" y="166" width="60" height="38" rx="6" fill="rgba(255,255,255,0.03)" stroke="#7c8593"/><text x="506" y="190" fill="#e7ebf1" font-size="12" text-anchor="middle">O</text>
-<g stroke="#7c8593" stroke-width="1.4" marker-end="url(#fa1)"><line x1="77" y1="185" x2="93" y2="185"/><line x1="457" y1="185" x2="473" y2="185"/></g>
-<text x="276" y="236" fill="#e8794b" font-size="11.5" text-anchor="middle">N×N 矩阵从不完整出现，HBM 只读输入、写输出</text>
+<text fill="#e8794b" font-size="11.5" text-anchor="middle" x="279" y="104">S、P 各写一次、读一次 HBM，大小随 N² 增长</text>
+<line stroke="#3a3f47" stroke-dasharray="4 4" x1="16" x2="544" y1="122" y2="122"></line>
+<text fill="#b9c0ca" font-size="12" font-weight="700" x="16" y="146">FlashAttention：一个融合 kernel，中间块只活在 SRAM</text>
+<rect fill="rgba(255,255,255,0.03)" height="38" rx="6" stroke="#7c8593" width="60" x="16" y="166"></rect><text fill="#e7ebf1" font-size="12" text-anchor="middle" x="46" y="190">Q K V</text>
+<rect fill="rgba(240,180,41,0.08)" height="54" rx="8" stroke="#f0b429" stroke-dasharray="5 3" width="360" x="96" y="158"></rect>
+<text fill="#f5c451" font-size="12" text-anchor="middle" x="276" y="180">SRAM：取一块 K/V 与一块 Q → 块内 QKᵀ</text>
+<text fill="#f5c451" font-size="12" text-anchor="middle" x="276" y="199">→ 在线 softmax（改账）→ ×V → 累加进 O</text>
+<rect fill="rgba(255,255,255,0.03)" height="38" rx="6" stroke="#7c8593" width="60" x="476" y="166"></rect><text fill="#e7ebf1" font-size="12" text-anchor="middle" x="506" y="190">O</text>
+<g marker-end="url(#fa1)" stroke="#7c8593" stroke-width="1.4"><line x1="77" x2="93" y1="185" y2="185"></line><line x1="457" x2="473" y1="185" y2="185"></line></g>
+<text fill="#e8794b" font-size="11.5" text-anchor="middle" x="276" y="236">N×N 矩阵从不完整出现，HBM 只读输入、写输出</text>
 </svg>
 <figcaption>图 2 · 数据流对比：标准实现把 S、P 两个 N×N 矩阵落到 HBM 再读回；FlashAttention 把三步融合成一个 kernel，中间块在片上算完即弃。</figcaption>
 </figure>
-<h2>核心思想 / 方法</h2>
-<h3>想法一：把注意力当成 IO 问题——「IO 感知」</h3>
+<h2 data-tts="0442c072938fbeed">核心思想 / 方法</h2>
+<h3 data-tts="2fd20ea8ae9b0eb8">想法一：把注意力当成 IO 问题——「IO 感知」</h3>
 <p>论文最重要的一步是换了衡量标准：不问「要做多少次乘加」，而问「<strong>要在 HBM 和 SRAM 之间搬多少字节</strong>」。这个视角在数据库和外存算法里早已是常识（磁盘比内存慢，就按磁盘 IO 次数分析算法），作者把它搬到了 GPU 存储层级上。一旦换了尺子，优化目标就清楚了：<strong>让 N×N 的东西永远不进 HBM。</strong>做法是两招配合——前向用分块 + 在线 softmax，反向用重算。</p>
-<h3>想法二：分块 + 融合，让 N×N 矩阵不落地</h3>
+<h3 data-tts="d85123cc6602e4e7">想法二：分块 + 融合，让 N×N 矩阵不落地</h3>
 <p>把 Q 按行切成若干块 <code>Qᵢ</code>，K、V 同样切成块 <code>Kⱼ, Vⱼ</code>，块大小按 SRAM 容量 M 选定（论文取列块 <code>B_c = ⌈M/4d⌉</code>），保证几块同时塞得进一个 SM 的 SRAM。原论文的循环是：<strong>外层遍历 K/V 块 j</strong>，把 <code>Kⱼ, Vⱼ</code> 载入 SRAM；<strong>内层遍历 Q 块 i</strong>，载入 <code>Qᵢ</code> 和当前输出块 <code>Oᵢ</code> 及其统计量，在片上算出这一小块分数 <code>Sᵢⱼ = QᵢKⱼᵀ</code>，做局部 softmax、乘以 <code>Vⱼ</code>，把贡献修正后累加进 <code>Oᵢ</code>，再写回。整个过程是<strong>一个 CUDA kernel</strong>（kernel fusion，算子融合），mask 和 dropout 也一并融在里面。完整的 N×N 矩阵<strong>在任何时刻都不存在</strong>，任一时刻只有一个 <code>Bᵣ×B_c</code> 的小块活在 SRAM 里。</p>
 <figure>
-<svg font-family="-apple-system,sans-serif" viewBox="0 0 560 270" xmlns="http://www.w3.org/2000/svg">
-<text x="150" y="20" fill="#7c8593" font-size="11.5" text-anchor="middle">Kᵀ 的块 j →（外层循环）</text>
+<svg font-family="-apple-system,sans-serif" viewbox="0 0 560 270" xmlns="http://www.w3.org/2000/svg">
+<text fill="#7c8593" font-size="11.5" text-anchor="middle" x="150" y="20">Kᵀ 的块 j →（外层循环）</text>
 <g fill="none" stroke="#3a3f47" stroke-width="1.2">
-<rect x="70" y="34" width="200" height="200"/>
-<line x1="120" y1="34" x2="120" y2="234"/><line x1="170" y1="34" x2="170" y2="234"/><line x1="220" y1="34" x2="220" y2="234"/>
-<line x1="70" y1="84" x2="270" y2="84"/><line x1="70" y1="134" x2="270" y2="134"/><line x1="70" y1="184" x2="270" y2="184"/>
+<rect height="200" width="200" x="70" y="34"></rect>
+<line x1="120" x2="120" y1="34" y2="234"></line><line x1="170" x2="170" y1="34" y2="234"></line><line x1="220" x2="220" y1="34" y2="234"></line>
+<line x1="70" x2="270" y1="84" y2="84"></line><line x1="70" x2="270" y1="134" y2="134"></line><line x1="70" x2="270" y1="184" y2="184"></line>
 </g>
-<rect x="170" y="34" width="50" height="200" fill="rgba(240,180,41,0.10)" stroke="#f0b429" stroke-width="1.4"/>
-<rect x="170" y="134" width="50" height="50" fill="rgba(232,121,75,0.35)" stroke="#e8794b" stroke-width="2"/>
-<text x="195" y="164" fill="#e7ebf1" font-size="12" text-anchor="middle">Sᵢⱼ</text>
-<text x="60" y="163" fill="#e8794b" font-size="12" text-anchor="end">Qᵢ</text>
-<text x="38" y="80" fill="#7c8593" font-size="11.5" text-anchor="middle">Q</text>
-<text x="38" y="96" fill="#7c8593" font-size="11.5" text-anchor="middle">的块</text>
-<text x="38" y="112" fill="#7c8593" font-size="11.5" text-anchor="middle">i ↓</text>
-<text x="170" y="256" fill="#7c8593" font-size="11.5" text-anchor="middle">N×N 分数矩阵：只在概念上存在</text>
-<rect x="304" y="40" width="236" height="190" rx="8" fill="rgba(240,180,41,0.06)" stroke="#f0b429" stroke-dasharray="5 3"/>
-<text x="422" y="62" fill="#f5c451" font-size="12.5" font-weight="700" text-anchor="middle">一个 SM 的 SRAM 里</text>
-<g font-size="12" fill="#cfd6de">
+<rect fill="rgba(240,180,41,0.10)" height="200" stroke="#f0b429" stroke-width="1.4" width="50" x="170" y="34"></rect>
+<rect fill="rgba(232,121,75,0.35)" height="50" stroke="#e8794b" stroke-width="2" width="50" x="170" y="134"></rect>
+<text fill="#e7ebf1" font-size="12" text-anchor="middle" x="195" y="164">Sᵢⱼ</text>
+<text fill="#e8794b" font-size="12" text-anchor="end" x="60" y="163">Qᵢ</text>
+<text fill="#7c8593" font-size="11.5" text-anchor="middle" x="38" y="80">Q</text>
+<text fill="#7c8593" font-size="11.5" text-anchor="middle" x="38" y="96">的块</text>
+<text fill="#7c8593" font-size="11.5" text-anchor="middle" x="38" y="112">i ↓</text>
+<text fill="#7c8593" font-size="11.5" text-anchor="middle" x="170" y="256">N×N 分数矩阵：只在概念上存在</text>
+<rect fill="rgba(240,180,41,0.06)" height="190" rx="8" stroke="#f0b429" stroke-dasharray="5 3" width="236" x="304" y="40"></rect>
+<text fill="#f5c451" font-size="12.5" font-weight="700" text-anchor="middle" x="422" y="62">一个 SM 的 SRAM 里</text>
+<g fill="#cfd6de" font-size="12">
 <text x="318" y="90">① 载入 Kⱼ、Vⱼ（外层，一次）</text>
 <text x="318" y="114">② 载入 Qᵢ、Oᵢ、mᵢ、ℓᵢ（内层）</text>
 <text x="318" y="138">③ 算小块 Sᵢⱼ = QᵢKⱼᵀ</text>
@@ -181,37 +180,37 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 </svg>
 <figcaption>图 3 · 分块循环（FlashAttention 原版顺序）：外层取一列 K/V 块，内层扫过所有 Q 块；每次只在 SRAM 里处理一个小块 Sᵢⱼ，HBM 里只来回搬 N 量级的输出与统计量。</figcaption>
 </figure>
-<h3>想法三：在线 softmax——没看完整行，也能精确归一化</h3>
+<h3 data-tts="79052290f8489f4e">想法三：在线 softmax——没看完整行，也能精确归一化</h3>
 <p>分块的拦路虎是 softmax：第 i 行的权重 <code>pᵢⱼ = e^(sᵢⱼ) / Σₖ e^(sᵢₖ)</code>，分母要用<strong>整行</strong>的分数。为了数值稳定，实际还要先减去整行最大值 <code>m</code>，避免指数溢出——又是一个要看完整行才知道的量。</p>
 <p>解法是边扫边维护每行的两个小统计量：<strong>目前为止的最大值 <code>m</code></strong> 和 <strong>以 m 为基准的指数和 <code>ℓ</code></strong>，外加一个尚未归一化的输出累加器。来了新块、看到更大的最大值 <code>m′</code> 时，旧的和与旧的累加结果<strong>统一乘上 <code>e^(m − m′)</code></strong>——就是把旧账从旧基准「换算」到新基准——再把新块的贡献加进去：<code>ℓ ← e^(m−m′)·ℓ + Σ e^(s−m′)</code>。全部块扫完后，用最终的 ℓ 一除，结果与一次性 softmax <strong>在数学上完全相等</strong>。这一招本身来自 Milakov 与 Gimelshein（2018）的在线 softmax，FlashAttention 的贡献是把它和 <code>×V</code> 的累加、分块调度捏成一个 kernel，让「改账」也顺带修正已经累加的输出。</p>
 <figure>
-<svg font-family="-apple-system,sans-serif" viewBox="0 0 560 210" xmlns="http://www.w3.org/2000/svg">
-<defs><marker id="fa2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"/></marker></defs>
-<rect x="16" y="30" width="160" height="120" rx="8" fill="rgba(240,180,41,0.07)" stroke="#f0b429"/>
-<text x="96" y="52" fill="#f5c451" font-size="12.5" font-weight="700" text-anchor="middle">块 1：分数 2 · 1 · 3</text>
-<text x="96" y="78" fill="#cfd6de" font-size="12" text-anchor="middle">最大值 m = 3</text>
-<text x="96" y="100" fill="#cfd6de" font-size="12" text-anchor="middle">ℓ = e⁻¹ + e⁻² + e⁰</text>
-<text x="96" y="122" fill="#cfd6de" font-size="12" text-anchor="middle">累加器 Õ（未归一化）</text>
-<rect x="200" y="30" width="160" height="120" rx="8" fill="rgba(232,121,75,0.10)" stroke="#e8794b"/>
-<text x="280" y="52" fill="#e8794b" font-size="12.5" font-weight="700" text-anchor="middle">块 2：分数 5 · 0</text>
-<text x="280" y="78" fill="#cfd6de" font-size="12" text-anchor="middle">新最大值 m′ = 5</text>
-<text x="280" y="100" fill="#cfd6de" font-size="12" text-anchor="middle">旧 ℓ、旧 Õ 乘 e^(3−5)</text>
-<text x="280" y="122" fill="#cfd6de" font-size="12" text-anchor="middle">再加上块 2 的贡献</text>
-<rect x="384" y="30" width="160" height="120" rx="8" fill="rgba(255,255,255,0.03)" stroke="#7c8593"/>
-<text x="464" y="52" fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle">扫完：O = Õ / ℓ</text>
-<text x="464" y="78" fill="#cfd6de" font-size="12" text-anchor="middle">与整行一次性</text>
-<text x="464" y="100" fill="#cfd6de" font-size="12" text-anchor="middle">softmax 再乘 V</text>
-<text x="464" y="122" fill="#cfd6de" font-size="12" text-anchor="middle">数学上完全相等</text>
-<g stroke="#e8794b" stroke-width="1.5" marker-end="url(#fa2)"><line x1="177" y1="90" x2="197" y2="90"/><line x1="361" y1="90" x2="381" y2="90"/></g>
-<text x="280" y="184" fill="#7c8593" font-size="11.5" text-anchor="middle">每行只需额外记两个数（m, ℓ），整组统计量只有 N 量级</text>
+<svg font-family="-apple-system,sans-serif" viewbox="0 0 560 210" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="fa2" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"></path></marker></defs>
+<rect fill="rgba(240,180,41,0.07)" height="120" rx="8" stroke="#f0b429" width="160" x="16" y="30"></rect>
+<text fill="#f5c451" font-size="12.5" font-weight="700" text-anchor="middle" x="96" y="52">块 1：分数 2 · 1 · 3</text>
+<text fill="#cfd6de" font-size="12" text-anchor="middle" x="96" y="78">最大值 m = 3</text>
+<text fill="#cfd6de" font-size="12" text-anchor="middle" x="96" y="100">ℓ = e⁻¹ + e⁻² + e⁰</text>
+<text fill="#cfd6de" font-size="12" text-anchor="middle" x="96" y="122">累加器 Õ（未归一化）</text>
+<rect fill="rgba(232,121,75,0.10)" height="120" rx="8" stroke="#e8794b" width="160" x="200" y="30"></rect>
+<text fill="#e8794b" font-size="12.5" font-weight="700" text-anchor="middle" x="280" y="52">块 2：分数 5 · 0</text>
+<text fill="#cfd6de" font-size="12" text-anchor="middle" x="280" y="78">新最大值 m′ = 5</text>
+<text fill="#cfd6de" font-size="12" text-anchor="middle" x="280" y="100">旧 ℓ、旧 Õ 乘 e^(3−5)</text>
+<text fill="#cfd6de" font-size="12" text-anchor="middle" x="280" y="122">再加上块 2 的贡献</text>
+<rect fill="rgba(255,255,255,0.03)" height="120" rx="8" stroke="#7c8593" width="160" x="384" y="30"></rect>
+<text fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle" x="464" y="52">扫完：O = Õ / ℓ</text>
+<text fill="#cfd6de" font-size="12" text-anchor="middle" x="464" y="78">与整行一次性</text>
+<text fill="#cfd6de" font-size="12" text-anchor="middle" x="464" y="100">softmax 再乘 V</text>
+<text fill="#cfd6de" font-size="12" text-anchor="middle" x="464" y="122">数学上完全相等</text>
+<g marker-end="url(#fa2)" stroke="#e8794b" stroke-width="1.5"><line x1="177" x2="197" y1="90" y2="90"></line><line x1="361" x2="381" y1="90" y2="90"></line></g>
+<text fill="#7c8593" font-size="11.5" text-anchor="middle" x="280" y="184">每行只需额外记两个数（m, ℓ），整组统计量只有 N 量级</text>
 </svg>
 <figcaption>图 4 · 在线 softmax 的「改账」：遇到更大的最大值时，把旧的分母与旧的累加结果按 e^(旧最大−新最大) 统一换算，最后一除即得精确结果。</figcaption>
 </figure>
-<h3>想法四：反向传播重算，不存档</h3>
+<h3 data-tts="242fd3e1d6f27b39">想法四：反向传播重算，不存档</h3>
 <p>训练的反向传播需要 S 和 P 来算梯度，标准做法是前向时把它们存进 HBM——又是 N² 的显存。FlashAttention 只存输出 O 和每行的 <code>(m, ℓ)</code> 两个统计量（N 量级），反向时从 SRAM 里的 Q、K、V 块<strong>把 S、P 的小块现算出来</strong>（dropout 则保存随机数发生器的状态，重放出同一个遮罩）。这是一种「选择性梯度检查点（gradient checkpointing）」：FLOPs 变多了，但因为省下了大量 HBM 读写，<strong>反向反而更快</strong>。这是全文最反直觉、也最能说明「瓶颈在搬不在算」的一点。</p>
-<h3>想法五：IO 复杂度与下界</h3>
+<h3 data-tts="dcae977a74446496">想法五：IO 复杂度与下界</h3>
 <p>论文给出定量分析：标准注意力的 HBM 访问量是 <code>Θ(Nd + N²)</code>，FlashAttention 是 <code>Θ(N²d²/M)</code>（M 为 SRAM 大小）。白话说：后者把「N² 这一项」打了一个 <code>d²/M</code> 的折扣；典型 d 为 64–128、M 约 100 KB，d² 比 M 小好多倍，所以访存少好多倍。作者还证明了一个<strong>下界</strong>：对一大范围的 M，任何精确注意力算法在渐近意义上都不可能比这更少访问 HBM。由此还顺手得到 <strong>块稀疏 FlashAttention</strong>：给定块级稀疏遮罩，直接跳过全零块，访存按稀疏比例下降、速度随之提高——这时它才变成近似方法，但比此前的近似方法都快。</p>
-<h2>关键结果</h2>
+<h2 data-tts="f70b978741473aab">关键结果</h2>
 <p>论文在 A100 上做了从算子到端到端的评测，代表性数字如下（以论文报告为准）：</p>
 <ul>
 <li><strong>「多算反而更快」的直接证据</strong>（GPT-2 medium，序列 1024，前向 + 反向）：标准实现 66.6 GFLOPs、HBM 读写 40.3 GB、耗时 41.7 ms；FlashAttention 75.2 GFLOPs、4.4 GB、7.3 ms——<strong>计算多了约 13%，搬运少了约 9 倍，快了约 5.7 倍</strong>。</li>
@@ -221,39 +220,39 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 <li><strong>首次突破 Path-X</strong>：在序列长 16K 的 Path-X 上拿到 61.4%、64K 的 Path-256 上 63.1%（块稀疏版）——此前所有 Transformer 在这两个任务上都只有随机水平。</li>
 </ul>
 <figure>
-<svg font-family="-apple-system,sans-serif" viewBox="0 0 560 200" xmlns="http://www.w3.org/2000/svg">
-<g font-size="12" fill="#b9c0ca">
+<svg font-family="-apple-system,sans-serif" viewbox="0 0 560 200" xmlns="http://www.w3.org/2000/svg">
+<g fill="#b9c0ca" font-size="12">
 <text x="20" y="46">GFLOPs</text><text x="20" y="104">HBM 读写 (GB)</text><text x="20" y="162">耗时 (ms)</text>
 </g>
-<rect x="140" y="30" width="294" height="14" rx="3" fill="#7c8593"/><text x="440" y="42" fill="#cfd6de" font-size="11">66.6</text>
-<rect x="140" y="48" width="332" height="14" rx="3" fill="#f0b429"/><text x="478" y="60" fill="#f5c451" font-size="11">75.2</text>
-<rect x="140" y="88" width="380" height="14" rx="3" fill="#7c8593"/><text x="524" y="100" fill="#cfd6de" font-size="11">40.3</text>
-<rect x="140" y="106" width="41" height="14" rx="3" fill="#f0b429"/><text x="187" y="118" fill="#f5c451" font-size="11">4.4</text>
-<rect x="140" y="146" width="380" height="14" rx="3" fill="#7c8593"/><text x="524" y="158" fill="#cfd6de" font-size="11">41.7</text>
-<rect x="140" y="164" width="67" height="14" rx="3" fill="#f0b429"/><text x="213" y="176" fill="#f5c451" font-size="11">7.3</text>
-<rect x="300" y="186" width="10" height="10" fill="#7c8593"/><text x="315" y="195" fill="#b9c0ca" font-size="11">标准注意力</text>
-<rect x="400" y="186" width="10" height="10" fill="#f0b429"/><text x="415" y="195" fill="#b9c0ca" font-size="11">FlashAttention</text>
+<rect fill="#7c8593" height="14" rx="3" width="294" x="140" y="30"></rect><text fill="#cfd6de" font-size="11" x="440" y="42">66.6</text>
+<rect fill="#f0b429" height="14" rx="3" width="332" x="140" y="48"></rect><text fill="#f5c451" font-size="11" x="478" y="60">75.2</text>
+<rect fill="#7c8593" height="14" rx="3" width="380" x="140" y="88"></rect><text fill="#cfd6de" font-size="11" x="524" y="100">40.3</text>
+<rect fill="#f0b429" height="14" rx="3" width="41" x="140" y="106"></rect><text fill="#f5c451" font-size="11" x="187" y="118">4.4</text>
+<rect fill="#7c8593" height="14" rx="3" width="380" x="140" y="146"></rect><text fill="#cfd6de" font-size="11" x="524" y="158">41.7</text>
+<rect fill="#f0b429" height="14" rx="3" width="67" x="140" y="164"></rect><text fill="#f5c451" font-size="11" x="213" y="176">7.3</text>
+<rect fill="#7c8593" height="10" width="10" x="300" y="186"></rect><text fill="#b9c0ca" font-size="11" x="315" y="195">标准注意力</text>
+<rect fill="#f0b429" height="10" width="10" x="400" y="186"></rect><text fill="#b9c0ca" font-size="11" x="415" y="195">FlashAttention</text>
 </svg>
 <figcaption>图 5 · 论文图 2 的数字（GPT-2 medium 注意力，A100）：FLOPs 略增，HBM 读写降约 9 倍，耗时随之降约 5.7 倍——耗时跟着搬运量走，不跟着计算量走。</figcaption>
 </figure>
-<h2>为什么重要 / 影响</h2>
+<h2 data-tts="59e5f1b96af749c1">为什么重要 / 影响</h2>
 <p>FlashAttention 几乎是发布即标配：被集成进 PyTorch 2.0 的 <code>scaled_dot_product_attention</code>、HuggingFace、DeepSpeed、Megatron 等，几乎所有后来的大模型训练与推理都跑在它或它的后代上。它把<strong>上下文长度的显存墙</strong>从「平方」降成「线性」，是 2023 年后 32K、128K 乃至更长上下文模型能被训出来的前提之一（当然还需要位置编码、并行策略等其它改进）。</p>
 <p>更深的影响是<strong>方法论</strong>：它让 ML 社区重新意识到「FLOPs 不等于时间」，把算法设计拉回硬件存储层级上来想。随后的 FlashAttention-2（2023）调整循环顺序与并行划分，速度约再翻一倍；FlashAttention-3（2024）利用 H100 的异步与 FP8；推理侧的 Flash-Decoding、显存管理侧的 vLLM / PagedAttention，以及 Mamba 等「硬件感知」的新架构，都沿用了同一种思考方式。</p>
-<h2>局限与批评</h2>
+<h2 data-tts="34b6bbf57d33ccdb">局限与批评</h2>
 <ul>
 <li><strong>计算量仍是平方</strong>。它消灭的是平方级的<em>显存与访存</em>，不是平方级的<em>计算</em>：N 翻倍，FLOPs 仍翻四倍。超长上下文的根本成本还在，这也是线性注意力、状态空间模型（如 Mamba）、稀疏注意力等路线继续存在的理由。</li>
 <li><strong>工程门槛高、难以移植</strong>。论文自己承认：每种注意力变体都要手写一个 CUDA kernel，比写 PyTorch 难得多，还绑定具体 GPU 架构——换到 H100 就需要 FlashAttention-3 重新设计。后来 Triton 实现与 PyTorch 的 FlexAttention 等工作，正是为了把这种 IO 感知 kernel 做成可编程的。</li>
 <li><strong>第一版并行度不足</strong>。原版只在 batch 和注意力头两个维度上并行，序列很长而 batch 很小时 GPU 的 SM 填不满，非矩阵乘的运算也偏多，只发挥出 A100 理论算力的约 25–40%；FlashAttention-2 换循环顺序、在序列维度上并行才补上。推理时每步只有一个新 query 的解码场景，原版也不理想（后来的 Flash-Decoding 专门处理）。</li>
 <li><strong>「精确」指数学上无近似，不是逐位一致</strong>。浮点加法顺序变了，结果与标准实现在末位上会有微小差异；且它只解决单 GPU 内的 IO，多卡之间的通信是另一回事（论文把多 GPU 的 IO 感知列为未来工作）。</li>
 </ul>
-<h2>越界 · 跨学科的联想</h2>
+<h2 data-tts="06d13742b59b01b3">越界 · 跨学科的联想</h2>
 <div class="crossx"><ul>
 <li><b>生物化学 · 底物通道（substrate channeling）</b>：色氨酸合酶由两种亚基组成，α 亚基切出的中间产物吲哚不放进细胞液，而是经一条约 25 Å 的分子内隧道直接送到 β 亚基的活性位点（Hyde 等 1988 年解出晶体结构时看到这条隧道）。这和算子融合是同一个结构：中间产物从不落进「大池子」，上一道工序的出口直接接下一道工序的入口。不像在：酶这样做主要是防止小而疏水的吲哚扩散流失，而 FlashAttention 只是为了省带宽，中间结果放进 HBM 并不会丢。</li>
 <li><b>认知心理学 · 工作记忆与组块（chunking）</b>：Miller（1956）的「7±2」、Cowan（2001）约 4 个组块，都说明人能同时攥在脑子里的东西极少，处理大问题只能分块轮流进出。SRAM 就是 GPU 的工作记忆；不像在：人的组块会把信息压缩成更大的意义单元，分块只是机械切片，不做任何压缩。</li>
 <li><b>心理学 · 巴特利特的重建记忆</b>：Bartlett 在《Remembering》（1932）里用「幽灵之战」实验说明，人回忆时不是调出存档，而是当场重建。FlashAttention 的反向传播也是「不存档、用时重算」；不像在：人的重建会走样，FlashAttention 重算出来的东西和第一次算的在数学上完全相同。</li>
 <li><b>运营管理 · 丰田的准时化生产（JIT）</b>：大野耐一把在制品库存视为浪费，让零件只在需要时少量流到产线旁。FlashAttention 同样消灭了「中间矩阵」这批在制品库存；不像在：JIT 还靠需求拉动和暴露缺陷，FlashAttention 宁可把半成品重做一遍也不入库，这在工厂里多半不划算。</li>
 </ul></div>
-<h2>十条要点</h2>
+<h2 data-tts="d8b80d167bf07190">十条要点</h2>
 <ol class="takeaways">
 <li>FlashAttention（Dao 等，NeurIPS 2022）指出 GPU 上注意力慢的主因是显存读写，而不是计算量。</li>
 <li>标准注意力把 N×N 的分数矩阵 S 和权重矩阵 P 写进 HBM 再读回，访存和显存都随序列长度平方增长。</li>
