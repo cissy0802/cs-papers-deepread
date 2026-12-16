@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness — CS Papers Deep-Read Paper 75</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display","Noto Sans SC",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#f0b429;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#f0b429 0%,#e8794b 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#f0b429;text-decoration:none;border:1px solid rgba(240,180,41,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#f0b429;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(240,180,41,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#f5c451;font-style:normal}
+code{background:#171b21;color:#f5c451;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(240,180,41,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(240,180,41,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#f0b429,#e8794b);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#f0b429;text-decoration:none;border-bottom:1px dashed rgba(240,180,41,0.5);cursor:pointer}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(240,180,41,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.tl{background:rgba(240,180,41,0.06);border-left:3px solid #f0b429;border-radius:6px;padding:14px 18px;margin-top:10px}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.16);font-size:0.82rem;color:#5a6069}
+.crossx{border:1px solid rgba(232,121,75,.32);border-radius:12px;padding:6px 22px;margin:22px 0;background:rgba(232,121,75,.05)}
+.crossx ul{list-style:none;margin-left:0}
+.crossx li{margin:14px 0;font-size:.95rem}
+.crossx b{color:#e8794b}
+.takeaways{counter-reset:tk;list-style:none;margin:18px 0 0;padding:0;border:1px solid rgba(240,180,41,.3);border-radius:12px;background:rgba(240,180,41,.04)}
+.takeaways li{counter-increment:tk;position:relative;margin:0;padding:11px 18px 11px 52px;border-top:1px solid rgba(240,180,41,.12);font-size:.96rem;line-height:1.75}
+.takeaways li:first-child{border-top:none}
+.takeaways li::before{content:counter(tk,decimal-leading-zero);position:absolute;left:18px;top:12px;font-family:"SF Mono",Menlo,monospace;font-size:.78rem;color:#f0b429}
+</style></head><body>
+
+<div class="container">
+<p class="top">CS PAPERS DEEP-READ · PAPER 75</p>
+<h1>FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness</h1>
+<p class="sub">Dao, Fu, Ermon, Rudra &amp; Ré · Stanford / University at Buffalo · NeurIPS 2022</p>
+<p class="langbar"><a href="flash-attention-paper75.html">中文 →</a></p>
+<div class="modebar">
+<button data-mode="pop">Plain</button>
+<button data-mode="deep">Deep</button>
+</div>
+<div class="mode mode-pop">
+<h2>What did this paper do?</h2>
+<p>When ChatGPT or Claude reads an entire book or a contract hundreds of pages long in one go, part of the credit belongs to this 2022 paper from Stanford. It did not invent a new model. It took the most laborious step inside every large language model — <strong>attention</strong>, where each word looks back at every other word to decide which ones matter — and reorganised how the work is done. <strong>Not a single number in the answer changes, yet it runs several times faster and uses far less memory.</strong> Today almost every large model is trained and served with it.</p>
+<h2>A strange fact first: the GPU spends most of its time waiting</h2>
+<p>Graphics chips do arithmetic at astonishing speed, but they hide a secret: <strong>they compute fast and fetch slowly.</strong></p>
+<p>Picture a lightning-fast chef with a <strong>tiny cutting board</strong> beside the stove (the small, very fast memory on the chip itself), while every ingredient and half-finished dish lives in a <strong>big walk-in freezer</strong> at the end of a long corridor (the GPU's main memory — roomy but far away). The old way: after each step of the recipe, carry the whole bowl of half-finished food back to the freezer; for the next step, carry it out again. Attention has several such steps, and the half-finished bowl is enormous — and it doesn't just grow with the number of words, it grows much faster. So the chef <strong>spends most of the evening running up and down the corridor</strong>, and very little time actually cooking.</p>
+<h2>What was new: everyone else tried to cook less, this paper walked less</h2>
+<p>Before it, almost every attempt to speed up attention <strong>cut corners</strong>: don't let every word look at every other word, only some of them, or only roughly. On paper that saves work, but the answers get worse — and many of those tricks were not even faster on real hardware, because the bottleneck was never the cooking. It was the walking.</p>
+<p>FlashAttention does the opposite: <strong>it skips no work at all, even does a little extra, and simply stops the back-and-forth.</strong> It treats attention as a problem of moving data around, which is what "IO-aware" in the title means.</p>
+<h2>How it works: small batches, and fixing the books as you go</h2>
+<p><strong>Trick one: work in small portions, finish each in one go.</strong> Bring only a small portion of ingredients to the cutting board, run every step of the recipe right there, and send only the finished dish back. The giant bowl of half-finished food <strong>never enters the freezer at all</strong>.</p>
+<p><strong>Trick two: fix the books as you go.</strong> The snag is that attention ends by "sharing out" focus in proportion: how much each word gets depends on comparing it with all the words. Having seen only one portion, how can you set the proportions? It works like bookkeeping: set provisional shares from what you have seen so far; if a later portion turns up a word that scores higher, <strong>mark all the earlier figures down by one common factor</strong> so they sit on the new scale, then keep adding. When everything has been seen, the books match a one-shot calculation <strong>to the last digit</strong>.</p>
+<p><strong>Trick three: redo rather than store.</strong> Training also needs a "walk back through the steps", which uses those half-finished results. The old way kept all of them in the freezer. FlashAttention keeps only a couple of small numbers and simply <strong>redoes the step on the cutting board</strong> when it is needed — redoing is quicker than a trip to the freezer.</p>
+<h2>What it brought</h2>
+<p>On the same GPUs, training became two to three times faster and the length of text a model could handle grew several-fold, which made long-document models far cheaper to build. It quickly became a default part of the main deep-learning toolkits, and the authors later released second and third versions for newer chips. To be honest about its limits: it does nothing to reduce the basic job of every word looking at every other word — with longer texts the amount of arithmetic still climbs fast — and it has to be hand-tuned for each specific kind of GPU.</p>
+<h2>Remember one thing</h2>
+<div class="tl">
+<p>GPUs compute fast and fetch slowly, and attention was slow because it kept hauling a giant intermediate result to and from memory. FlashAttention cuts the job into small pieces, finishes each piece on the chip's tiny fast scratchpad, keeps its proportions exact by fixing the books as it goes, and redoes work during training instead of storing it. Same answer, several times faster, much longer texts.</p>
+</div>
+<p class="switch-hint">Want the memory-hierarchy diagram, the tiling loop, the online-softmax rescaling and the IO complexity? <a data-mode="deep">→ Switch to Deep</a></p>
+</div>
+<div class="mode mode-deep" hidden="">
+<h2>In one sentence</h2>
+<p class="lead">FlashAttention shows that Transformer attention on a GPU is slow mainly because of <strong>memory traffic, not arithmetic</strong>: a standard implementation writes the N×N score matrix to GPU main memory (HBM) and reads it back several times. By combining <strong>tiling with an online softmax</strong>, it fuses the whole attention computation into one GPU kernel so the intermediate matrix only ever lives in on-chip SRAM, and in the backward pass it <strong>recomputes instead of storing</strong>. The result is <strong>mathematically exact (no approximation)</strong>, uses memory linear in sequence length, trains models end-to-end 2–3× faster, and provably reaches the lower bound on HBM accesses over a wide range of SRAM sizes.</p>
+<h2>Glossary</h2>
+<div class="glossary">
+<ul>
+<li><strong>GPU / streaming multiprocessor (SM)</strong>: a GPU is made of on the order of a hundred parallel compute units (SMs), built to do huge numbers of multiply-adds at once.</li>
+<li><strong>HBM (high bandwidth memory)</strong>: the GPU's main memory — tens of gigabytes, but "far" from the compute units; its bandwidth is the bottleneck.</li>
+<li><strong>SRAM (on-chip memory)</strong>: a small, very fast memory next to each SM; on an A100 only about 192 KB per SM, but an order of magnitude more bandwidth than HBM.</li>
+<li><strong>Kernel</strong>: a function launched on the GPU; the usual pattern is that each kernel reads its inputs from HBM and writes its outputs back to HBM.</li>
+<li><strong>Attention and Q / K / V</strong>: every token has a query vector Q ("what am I looking for"), a key vector K ("what am I") and a value vector V ("what do I carry"); Q is scored against every K, and the Vs are mixed according to those scores.</li>
+<li><strong>Softmax</strong>: turns a row of arbitrary scores into weights that sum to 1 — exponentiate, then divide by the total. <strong>Knowing the total requires seeing the whole row.</strong></li>
+<li><strong>Sequence length N / head dimension d</strong>: N is the number of tokens in the input; d is the vector length inside one attention head (typically 64 or 128).</li>
+<li><strong>Forward / backward pass</strong>: the forward pass computes the output; the backward pass uses the chain rule to compute gradients for training, and usually needs intermediate values saved from the forward pass.</li>
+<li><strong>FLOPs</strong>: the count of floating-point operations — how much arithmetic there is. That is a different thing from how many bytes must be moved.</li>
+<li><strong>Memory-bound / compute-bound</strong>: whether an operation's time is dominated by reading and writing memory or by arithmetic. Elementwise operations such as softmax, dropout and masking are almost all memory-bound.</li>
+</ul>
+</div>
+<h2>Where it sits</h2>
+<p>By Tri Dao, Daniel Y. Fu, Stefano Ermon, Atri Rudra and Christopher Ré, of Stanford and the University at Buffalo (SUNY), published at NeurIPS 2022 (arXiv:2205.14135). It builds on the attention of the Transformer (Vaswani et al., 2017) and responds to a line of approximate methods for cheaper attention (Reformer, Linformer, Performer and others). Technically it borrows the <strong>online softmax</strong> of Milakov and Gimelshein (NVIDIA, 2018) and is close in spirit to Rabe and Staats (2021), "Self-attention does not need O(n²) memory". It was followed by the authors' own FlashAttention-2 (2023), FlashAttention-3 (2024, with Shah et al.), and by vLLM / PagedAttention on the same IO-aware path.</p>
+<h2>The problem</h2>
+<p>Standard attention is three steps: <code>S = QKᵀ</code> (score every pair of tokens, giving an N×N matrix), <code>P = softmax(S)</code> (normalise each row into weights) and <code>O = PV</code> (mix the values by those weights). In frameworks such as PyTorch these are typically <strong>three separate kernels</strong>: the first writes S to HBM, the second reads S, computes P and writes it back, the third reads P again. Add masking and dropout and there are more round trips still.</p>
+<p>The trouble is an asymmetry in the hardware. On the A100 used in the paper, HBM holds 40–80 GB at roughly 1.5–2.0 TB/s, while 108 SMs each have 192 KB of SRAM with an aggregate bandwidth of about 19 TB/s. <strong>Compute has grown much faster than memory bandwidth for years</strong>, so operations like softmax, which do only a few operations per number read, spend nearly all their time waiting for data. The N×N matrices S and P grow with the square of sequence length: going from 1K to 4K tokens makes them 16× larger, traffic explodes, and <strong>memory runs out first</strong> — one direct reason Transformer contexts were commonly stuck around 2K tokens at the time.</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 560 232" xmlns="http://www.w3.org/2000/svg">
+<polygon points="232,18 328,18 360,76 200,76" fill="rgba(240,180,41,0.22)" stroke="#f0b429" stroke-width="1.5"/>
+<polygon points="196,84 364,84 400,144 160,144" fill="rgba(240,180,41,0.10)" stroke="#f0b429" stroke-width="1.2"/>
+<polygon points="156,152 404,152 440,212 120,212" fill="rgba(255,255,255,0.03)" stroke="#7c8593" stroke-width="1.2"/>
+<text x="280" y="44" fill="#e7ebf1" font-size="13" font-weight="700" text-anchor="middle">GPU SRAM (on-chip)</text>
+<text x="280" y="64" fill="#f5c451" font-size="11.5" text-anchor="middle">19 TB/s · ~20 MB</text>
+<text x="280" y="110" fill="#e7ebf1" font-size="13" font-weight="700" text-anchor="middle">GPU HBM</text>
+<text x="280" y="130" fill="#f5c451" font-size="11.5" text-anchor="middle">1.5 TB/s · 40 GB</text>
+<text x="280" y="178" fill="#cfd6de" font-size="13" font-weight="700" text-anchor="middle">CPU DRAM</text>
+<text x="280" y="198" fill="#7c8593" font-size="11.5" text-anchor="middle">12.8 GB/s · &gt;1 TB</text>
+<line x1="470" y1="200" x2="470" y2="30" stroke="#e8794b" stroke-width="1.6"/>
+<path d="M465,38 L470,26 L475,38 Z" fill="#e8794b"/>
+<text x="482" y="100" fill="#e8794b" font-size="11.5">faster,</text>
+<text x="482" y="116" fill="#e8794b" font-size="11.5">smaller</text>
+<text x="20" y="60" fill="#b9c0ca" font-size="11.5">compute happens here</text>
+<text x="20" y="118" fill="#b9c0ca" font-size="11.5">standard attention</text>
+<text x="20" y="134" fill="#b9c0ca" font-size="11.5">parks N×N here</text>
+</svg>
+<figcaption>Figure 1 · The A100 memory hierarchy (numbers from the paper's Figure 1): SRAM is about ten times faster than HBM but about a thousand times smaller — attention is slow because its intermediates are forced into HBM.</figcaption>
+</figure>
+<p>The mainstream response had been <strong>approximate attention</strong>: sparsity (score only some token pairs) or low rank (compress the N×N matrix into thin ones), bringing FLOPs down to near-linear. The paper's key observation is that <strong>most of these were not faster in wall-clock time</strong>, because they optimised FLOPs while the bottleneck was memory access — and they cost model quality, so practitioners mostly ignored them. The real question therefore became: <strong>can we speed attention up without approximating anything, purely by cutting HBM reads and writes?</strong></p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 560 250" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="fa1" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#7c8593"/></marker></defs>
+<text x="16" y="22" fill="#b9c0ca" font-size="12" font-weight="700">Standard: three kernels, intermediates round-trip through HBM</text>
+<g font-size="12" text-anchor="middle">
+<rect x="16" y="40" width="60" height="38" rx="6" fill="rgba(255,255,255,0.03)" stroke="#7c8593"/><text x="46" y="64" fill="#e7ebf1">Q K V</text>
+<rect x="94" y="44" width="50" height="30" rx="6" fill="none" stroke="#f0b429"/><text x="119" y="64" fill="#f5c451">QKᵀ</text>
+<rect x="162" y="36" width="68" height="46" rx="6" fill="rgba(232,121,75,0.18)" stroke="#e8794b"/><text x="196" y="56" fill="#e7ebf1">S</text><text x="196" y="72" fill="#e8794b" font-size="11">N×N</text>
+<rect x="248" y="44" width="62" height="30" rx="6" fill="none" stroke="#f0b429"/><text x="279" y="64" fill="#f5c451">softmax</text>
+<rect x="328" y="36" width="68" height="46" rx="6" fill="rgba(232,121,75,0.18)" stroke="#e8794b"/><text x="362" y="56" fill="#e7ebf1">P</text><text x="362" y="72" fill="#e8794b" font-size="11">N×N</text>
+<rect x="414" y="44" width="44" height="30" rx="6" fill="none" stroke="#f0b429"/><text x="436" y="64" fill="#f5c451">×V</text>
+<rect x="476" y="40" width="60" height="38" rx="6" fill="rgba(255,255,255,0.03)" stroke="#7c8593"/><text x="506" y="64" fill="#e7ebf1">O</text>
+</g>
+<g stroke="#7c8593" stroke-width="1.4" marker-end="url(#fa1)">
+<line x1="77" y1="59" x2="91" y2="59"/><line x1="145" y1="59" x2="159" y2="59"/><line x1="231" y1="59" x2="245" y2="59"/><line x1="311" y1="59" x2="325" y2="59"/><line x1="397" y1="59" x2="411" y2="59"/><line x1="459" y1="59" x2="473" y2="59"/>
+</g>
+<text x="279" y="104" fill="#e8794b" font-size="11.5" text-anchor="middle">S and P are each written to and read from HBM; both grow as N²</text>
+<line x1="16" y1="122" x2="544" y2="122" stroke="#3a3f47" stroke-dasharray="4 4"/>
+<text x="16" y="146" fill="#b9c0ca" font-size="12" font-weight="700">FlashAttention: one fused kernel, tiles live only in SRAM</text>
+<rect x="16" y="166" width="60" height="38" rx="6" fill="rgba(255,255,255,0.03)" stroke="#7c8593"/><text x="46" y="190" fill="#e7ebf1" font-size="12" text-anchor="middle">Q K V</text>
+<rect x="96" y="158" width="360" height="54" rx="8" fill="rgba(240,180,41,0.08)" stroke="#f0b429" stroke-dasharray="5 3"/>
+<text x="276" y="180" fill="#f5c451" font-size="12" text-anchor="middle">SRAM: load a K/V block and a Q block → tile QKᵀ</text>
+<text x="276" y="199" fill="#f5c451" font-size="12" text-anchor="middle">→ online softmax (rescale) → ×V → accumulate into O</text>
+<rect x="476" y="166" width="60" height="38" rx="6" fill="rgba(255,255,255,0.03)" stroke="#7c8593"/><text x="506" y="190" fill="#e7ebf1" font-size="12" text-anchor="middle">O</text>
+<g stroke="#7c8593" stroke-width="1.4" marker-end="url(#fa1)"><line x1="77" y1="185" x2="93" y2="185"/><line x1="457" y1="185" x2="473" y2="185"/></g>
+<text x="276" y="236" fill="#e8794b" font-size="11.5" text-anchor="middle">The full N×N matrix never exists; HBM sees only inputs and outputs</text>
+</svg>
+<figcaption>Figure 2 · Dataflow compared: the standard path parks two N×N matrices, S and P, in HBM and reads them back; FlashAttention fuses the three steps into one kernel and discards each tile on-chip once used.</figcaption>
+</figure>
+<h2>The core idea</h2>
+<h3>Idea 1: treat attention as an IO problem — "IO-awareness"</h3>
+<p>The paper's most important move is to change the yardstick: not "how many multiply-adds?" but "<strong>how many bytes move between HBM and SRAM?</strong>". This view had long been standard in databases and external-memory algorithms (disk is slower than RAM, so you analyse algorithms by disk IOs); the authors carried it over to the GPU memory hierarchy. With the new yardstick the goal is obvious: <strong>never let anything N×N touch HBM.</strong> Two techniques deliver it — tiling plus online softmax in the forward pass, recomputation in the backward pass.</p>
+<h3>Idea 2: tiling and fusion, so the N×N matrix never lands</h3>
+<p>Split Q by rows into blocks <code>Qᵢ</code>, and K and V likewise into blocks <code>Kⱼ, Vⱼ</code>, sizing the blocks from the SRAM capacity M (the paper uses column blocks of <code>B_c = ⌈M/4d⌉</code>) so that a few of them fit in one SM's SRAM together. The original loop order is: an <strong>outer loop over K/V blocks j</strong>, loading <code>Kⱼ, Vⱼ</code> into SRAM; an <strong>inner loop over Q blocks i</strong>, loading <code>Qᵢ</code> together with the current output block <code>Oᵢ</code> and its statistics, computing the small score tile <code>Sᵢⱼ = QᵢKⱼᵀ</code> on-chip, applying a local softmax, multiplying by <code>Vⱼ</code>, folding that contribution into <code>Oᵢ</code> with the right correction, and writing it back. All of this is <strong>one CUDA kernel</strong> (kernel fusion), with masking and dropout fused in too. The full N×N matrix <strong>never exists at any moment</strong>; only one <code>Bᵣ×B_c</code> tile lives in SRAM at a time.</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 560 270" xmlns="http://www.w3.org/2000/svg">
+<text x="170" y="20" fill="#7c8593" font-size="11.5" text-anchor="middle">block j of Kᵀ → (outer loop)</text>
+<g fill="none" stroke="#3a3f47" stroke-width="1.2">
+<rect x="70" y="34" width="200" height="200"/>
+<line x1="120" y1="34" x2="120" y2="234"/><line x1="170" y1="34" x2="170" y2="234"/><line x1="220" y1="34" x2="220" y2="234"/>
+<line x1="70" y1="84" x2="270" y2="84"/><line x1="70" y1="134" x2="270" y2="134"/><line x1="70" y1="184" x2="270" y2="184"/>
+</g>
+<rect x="170" y="34" width="50" height="200" fill="rgba(240,180,41,0.10)" stroke="#f0b429" stroke-width="1.4"/>
+<rect x="170" y="134" width="50" height="50" fill="rgba(232,121,75,0.35)" stroke="#e8794b" stroke-width="2"/>
+<text x="195" y="164" fill="#e7ebf1" font-size="12" text-anchor="middle">Sᵢⱼ</text>
+<text x="60" y="163" fill="#e8794b" font-size="12" text-anchor="end">Qᵢ</text>
+<text x="36" y="80" fill="#7c8593" font-size="11.5" text-anchor="middle">block</text>
+<text x="36" y="96" fill="#7c8593" font-size="11.5" text-anchor="middle">i of Q</text>
+<text x="36" y="112" fill="#7c8593" font-size="11.5" text-anchor="middle">↓</text>
+<text x="170" y="256" fill="#7c8593" font-size="11.5" text-anchor="middle">N×N score matrix: exists only on paper</text>
+<rect x="300" y="40" width="248" height="190" rx="8" fill="rgba(240,180,41,0.06)" stroke="#f0b429" stroke-dasharray="5 3"/>
+<text x="424" y="62" fill="#f5c451" font-size="12.5" font-weight="700" text-anchor="middle">Inside one SM's SRAM</text>
+<g font-size="11.5" fill="#cfd6de">
+<text x="312" y="90">① load Kⱼ, Vⱼ (outer, once)</text>
+<text x="312" y="114">② load Qᵢ, Oᵢ, mᵢ, ℓᵢ (inner)</text>
+<text x="312" y="138">③ compute tile Sᵢⱼ = QᵢKⱼᵀ</text>
+<text x="312" y="162">④ local softmax, multiply by Vⱼ</text>
+<text x="312" y="186">⑤ rescale to new max, add into Oᵢ</text>
+<text x="312" y="210">⑥ write back Oᵢ, mᵢ, ℓᵢ (size ~N only)</text>
+</g>
+</svg>
+<figcaption>Figure 3 · The tiling loop (original FlashAttention order): the outer loop takes a column of K/V blocks, the inner loop sweeps all Q blocks; SRAM handles one small tile Sᵢⱼ at a time, and HBM only carries outputs and statistics of size about N.</figcaption>
+</figure>
+<h3>Idea 3: online softmax — exact normalisation without seeing the whole row</h3>
+<p>The obstacle to tiling is softmax: row i's weights are <code>pᵢⱼ = e^(sᵢⱼ) / Σₖ e^(sᵢₖ)</code>, and the denominator needs the <strong>whole row</strong>. For numerical stability one also subtracts the row maximum <code>m</code> before exponentiating, to avoid overflow — yet another quantity that requires the whole row.</p>
+<p>The fix is to keep two small running statistics per row while sweeping: <strong>the maximum seen so far, <code>m</code></strong>, and <strong>the sum of exponentials relative to that maximum, <code>ℓ</code></strong>, plus an unnormalised output accumulator. When a new block reveals a larger maximum <code>m′</code>, the old sum and the old accumulator are <strong>both multiplied by <code>e^(m − m′)</code></strong> — converting the old books from the old baseline to the new one — and the new block's contribution is added: <code>ℓ ← e^(m−m′)·ℓ + Σ e^(s−m′)</code>. After the last block, one division by the final ℓ gives a result <strong>mathematically identical</strong> to a one-shot softmax. The trick itself is the online softmax of Milakov and Gimelshein (2018); FlashAttention's contribution is to fold it together with the <code>×V</code> accumulation and the tiling schedule into one kernel, so the same rescaling also corrects the output accumulated so far.</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 560 210" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="fa2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"/></marker></defs>
+<rect x="16" y="30" width="160" height="120" rx="8" fill="rgba(240,180,41,0.07)" stroke="#f0b429"/>
+<text x="96" y="52" fill="#f5c451" font-size="12.5" font-weight="700" text-anchor="middle">Block 1: scores 2 · 1 · 3</text>
+<text x="96" y="78" fill="#cfd6de" font-size="12" text-anchor="middle">max m = 3</text>
+<text x="96" y="100" fill="#cfd6de" font-size="12" text-anchor="middle">ℓ = e⁻¹ + e⁻² + e⁰</text>
+<text x="96" y="122" fill="#cfd6de" font-size="12" text-anchor="middle">raw accumulator Õ</text>
+<rect x="200" y="30" width="160" height="120" rx="8" fill="rgba(232,121,75,0.10)" stroke="#e8794b"/>
+<text x="280" y="52" fill="#e8794b" font-size="12.5" font-weight="700" text-anchor="middle">Block 2: scores 5 · 0</text>
+<text x="280" y="78" fill="#cfd6de" font-size="12" text-anchor="middle">new max m′ = 5</text>
+<text x="280" y="100" fill="#cfd6de" font-size="12" text-anchor="middle">old ℓ, old Õ × e^(3−5)</text>
+<text x="280" y="122" fill="#cfd6de" font-size="12" text-anchor="middle">then add block 2's share</text>
+<rect x="384" y="30" width="160" height="120" rx="8" fill="rgba(255,255,255,0.03)" stroke="#7c8593"/>
+<text x="464" y="52" fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle">Done: O = Õ / ℓ</text>
+<text x="464" y="78" fill="#cfd6de" font-size="12" text-anchor="middle">identical to a</text>
+<text x="464" y="100" fill="#cfd6de" font-size="12" text-anchor="middle">one-shot softmax</text>
+<text x="464" y="122" fill="#cfd6de" font-size="12" text-anchor="middle">times V, exactly</text>
+<g stroke="#e8794b" stroke-width="1.5" marker-end="url(#fa2)"><line x1="177" y1="90" x2="197" y2="90"/><line x1="361" y1="90" x2="381" y2="90"/></g>
+<text x="280" y="184" fill="#7c8593" font-size="11.5" text-anchor="middle">Each row keeps just two extra numbers (m, ℓ): statistics of size about N in total</text>
+</svg>
+<figcaption>Figure 4 · Online softmax "fixing the books": when a larger maximum appears, the old denominator and the old accumulator are rescaled by e^(old max − new max); one final division gives the exact result.</figcaption>
+</figure>
+<h3>Idea 4: recompute in the backward pass instead of storing</h3>
+<p>Backpropagation needs S and P to compute gradients, and the standard approach saves them to HBM during the forward pass — another N² of memory. FlashAttention saves only the output O and the per-row statistics <code>(m, ℓ)</code>, of size about N, and in the backward pass <strong>recomputes the tiles of S and P on the fly</strong> from blocks of Q, K and V in SRAM (for dropout it saves the random-number-generator state and replays the same mask). This is a form of selective gradient checkpointing: FLOPs go up, but because so much HBM traffic disappears, <strong>the backward pass actually gets faster</strong>. It is the most counter-intuitive point in the paper, and the clearest proof that the bottleneck is moving data, not computing it.</p>
+<h3>Idea 5: IO complexity and a lower bound</h3>
+<p>The paper quantifies all this. Standard attention makes <code>Θ(Nd + N²)</code> HBM accesses; FlashAttention makes <code>Θ(N²d²/M)</code>, where M is the SRAM size. In plain words, the N² term gets a discount of <code>d²/M</code>; with typical d of 64–128 and M around 100 KB, d² is many times smaller than M, so traffic falls many-fold. The authors also prove a <strong>lower bound</strong>: over a wide range of M, no exact attention algorithm can asymptotically make fewer HBM accesses. As a by-product comes <strong>block-sparse FlashAttention</strong>: given a block-level sparsity mask, skip the all-zero blocks, and traffic — and time — fall in proportion to the sparsity. Only then does it become an approximation, but a faster one than any earlier approximate method.</p>
+<h2>Key results</h2>
+<p>The paper benchmarks on A100s from the single operator up to end-to-end training. Representative numbers, as reported:</p>
+<ul>
+<li><strong>Direct evidence that more arithmetic can be faster</strong> (GPT-2 medium attention, sequence 1024, forward + backward): standard 66.6 GFLOPs, 40.3 GB of HBM reads and writes, 41.7 ms; FlashAttention 75.2 GFLOPs, 4.4 GB, 7.3 ms — <strong>about 13% more compute, about 9× less traffic, about 5.7× faster</strong>.</li>
+<li><strong>End-to-end training</strong>: BERT-large (sequence 512) 15% faster than the MLPerf 1.1 training-speed record; GPT-2 (sequence 1K) up to 3× faster than the HuggingFace implementation and also faster than the highly optimised Megatron-LM; Long-Range Arena (sequences 1K–4K) 2.4× faster.</li>
+<li><strong>Memory</strong>: extra memory grows linearly in N, up to 20× less than exact-attention baselines at long sequence lengths.</li>
+<li><strong>Longer context, better models</strong>: GPT-2 with 4K context still trained faster than Megatron-LM at 1K, with perplexity (lower is better) improved by 0.7; long-document classification improved by 6.4 points.</li>
+<li><strong>First to crack Path-X</strong>: 61.4% on Path-X (sequence 16K) and 63.1% on Path-256 (64K, block-sparse version) — every earlier Transformer had scored at chance on these tasks.</li>
+</ul>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 560 200" xmlns="http://www.w3.org/2000/svg">
+<g font-size="12" fill="#b9c0ca">
+<text x="20" y="46">GFLOPs</text><text x="20" y="104">HBM R/W (GB)</text><text x="20" y="162">Runtime (ms)</text>
+</g>
+<rect x="140" y="30" width="294" height="14" rx="3" fill="#7c8593"/><text x="440" y="42" fill="#cfd6de" font-size="11">66.6</text>
+<rect x="140" y="48" width="332" height="14" rx="3" fill="#f0b429"/><text x="478" y="60" fill="#f5c451" font-size="11">75.2</text>
+<rect x="140" y="88" width="380" height="14" rx="3" fill="#7c8593"/><text x="524" y="100" fill="#cfd6de" font-size="11">40.3</text>
+<rect x="140" y="106" width="41" height="14" rx="3" fill="#f0b429"/><text x="187" y="118" fill="#f5c451" font-size="11">4.4</text>
+<rect x="140" y="146" width="380" height="14" rx="3" fill="#7c8593"/><text x="524" y="158" fill="#cfd6de" font-size="11">41.7</text>
+<rect x="140" y="164" width="67" height="14" rx="3" fill="#f0b429"/><text x="213" y="176" fill="#f5c451" font-size="11">7.3</text>
+<rect x="290" y="186" width="10" height="10" fill="#7c8593"/><text x="305" y="195" fill="#b9c0ca" font-size="11">Standard attention</text>
+<rect x="420" y="186" width="10" height="10" fill="#f0b429"/><text x="435" y="195" fill="#b9c0ca" font-size="11">FlashAttention</text>
+</svg>
+<figcaption>Figure 5 · The numbers from the paper's Figure 2 (GPT-2 medium attention, A100): FLOPs rise slightly, HBM traffic falls about 9×, and runtime falls about 5.7× with it — time tracks bytes moved, not arithmetic.</figcaption>
+</figure>
+<h2>Why it matters</h2>
+<p>FlashAttention became standard almost on release: it went into PyTorch 2.0's <code>scaled_dot_product_attention</code>, HuggingFace, DeepSpeed, Megatron and more, and nearly every later large model has been trained and served on it or its descendants. It turned the <strong>memory wall of context length</strong> from quadratic to linear, one of the preconditions for training the 32K, 128K and longer-context models that followed from 2023 (alongside other advances in position encoding, parallelism and so on).</p>
+<p>The deeper impact is <strong>methodological</strong>: it reminded the ML community that FLOPs are not time, and pulled algorithm design back onto the hardware memory hierarchy. FlashAttention-2 (2023) changed the loop order and work partitioning for roughly another 2×; FlashAttention-3 (2024) exploited the H100's asynchrony and FP8; Flash-Decoding on the inference side, vLLM / PagedAttention on memory management, and "hardware-aware" architectures such as Mamba all follow the same way of thinking.</p>
+<h2>Limits and criticism</h2>
+<ul>
+<li><strong>Compute is still quadratic.</strong> It removes quadratic <em>memory and traffic</em>, not quadratic <em>arithmetic</em>: double N and FLOPs still quadruple. The fundamental cost of very long context remains, which is why linear attention, state-space models (such as Mamba) and sparse attention continue as research lines.</li>
+<li><strong>High engineering cost, hard to port.</strong> The paper itself admits that every attention variant needs a hand-written CUDA kernel — far harder than writing PyTorch — tied to a specific GPU architecture; moving to the H100 took a redesign in FlashAttention-3. Triton implementations and PyTorch's FlexAttention were later efforts to make such IO-aware kernels programmable.</li>
+<li><strong>The first version under-used the GPU.</strong> It parallelised only over batch and attention heads, so long sequences with small batches left SMs idle, and it carried a fair amount of non-matmul work; it reached only about 25–40% of the A100's theoretical throughput. FlashAttention-2 fixed this by changing the loop order and parallelising over the sequence. Inference decoding, with one new query per step, was also a poor fit for the original (Flash-Decoding addressed it).</li>
+<li><strong>"Exact" means no mathematical approximation, not bit-for-bit identity.</strong> The order of floating-point additions changes, so results differ from the standard implementation in the last bits. And it only addresses IO within one GPU; communication between GPUs is another matter (the paper lists multi-GPU IO-awareness as future work).</li>
+</ul>
+<h2>Crossovers</h2>
+<div class="crossx"><ul>
+<li><b>Biochemistry · substrate channeling</b>: tryptophan synthase is built of two subunits; the intermediate indole produced at the α site is not released into the cell but travels through a roughly 25 Å internal tunnel straight to the β site (Hyde et al. saw the tunnel when they solved the crystal structure in 1988). This is the same structure as kernel fusion: the intermediate never drops into the "big pool"; one step's exit feeds the next step's entrance. Where it differs: the enzyme does it mainly so the small, hydrophobic indole cannot diffuse away, whereas FlashAttention only saves bandwidth — an intermediate written to HBM is not lost.</li>
+<li><b>Cognitive psychology · working memory and chunking</b>: Miller's "seven, plus or minus two" (1956) and Cowan's estimate of about four chunks (2001) both say we can hold very little in mind at once, so big problems must be handled piece by piece. SRAM is the GPU's working memory. Where it differs: human chunking compresses information into larger units of meaning; tiling just slices, with no compression.</li>
+<li><b>Psychology · Bartlett's reconstructive memory</b>: in <i>Remembering</i> (1932), Bartlett used "The War of the Ghosts" to show that recall is not retrieving a stored copy but rebuilding it on the spot. FlashAttention's backward pass likewise stores nothing and recomputes on demand. Where it differs: human reconstruction drifts and distorts; FlashAttention's recomputation is mathematically identical to the original.</li>
+<li><b>Operations management · Toyota's just-in-time production</b>: Taiichi Ohno treated work-in-progress inventory as waste and let parts flow to the line only when needed, in small lots. FlashAttention likewise abolishes the work-in-progress inventory of intermediate matrices. Where it differs: JIT also relies on demand pull and on exposing defects, and FlashAttention would rather rebuild a half-finished part than shelve it — rarely a good trade in a factory.</li>
+</ul></div>
+<h2>Ten takeaways</h2>
+<ol class="takeaways">
+<li>FlashAttention (Dao et al., NeurIPS 2022) showed that attention on GPUs is slow mainly because of memory traffic, not arithmetic.</li>
+<li>Standard attention writes the N×N score matrix S and weight matrix P to HBM and reads them back, so traffic and memory grow with the square of sequence length.</li>
+<li>On an A100, on-chip SRAM delivers about 19 TB/s against about 1.5 TB/s for HBM, but each SM has only about 192 KB of SRAM.</li>
+<li>Earlier sparse and low-rank approximate attention cut FLOPs but mostly failed to deliver wall-clock speedups, and gave up accuracy.</li>
+<li>Tiling plus kernel fusion puts the whole attention computation in one kernel, so the full N×N matrix never exists in GPU memory.</li>
+<li>Online softmax keeps a running maximum m and exponential sum ℓ per row and rescales old results by e^(m−m′) when a larger maximum appears, keeping the output exact.</li>
+<li>The backward pass stores only the output and per-row statistics and recomputes S and P, doing more FLOPs yet running faster.</li>
+<li>HBM accesses drop from Θ(Nd + N²) to Θ(N²d²/M), which the authors prove is optimal over a wide range of SRAM sizes.</li>
+<li>FlashAttention trained GPT-2 about 3× faster with memory linear in length, but the quadratic amount of arithmetic is unchanged.</li>
+<li>Handing an intermediate straight to the next step instead of a shared pool mirrors substrate channeling in tryptophan synthase.</li>
+</ol>
+</div>
+<footer>CS Papers Deep-Read · Reading this page ≈ getting the core of the paper; for the full algorithm pseudocode, the IO-complexity proofs and the backward-pass derivation, go to the original.</footer>
+</div>
+<script>
+(function(){var KEY='cspapers-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script defer="" src="https://hub.cissychen.com/comments.js"></script>
+<script defer="" src="https://hub.cissychen.com/search.js"></script>
+<script defer="" src="https://hub.cissychen.com/index-button.js"></script>
+<script defer="" src="https://hub.cissychen.com/i18n-tts.js"></script>
+<script defer="" src="https://hub.cissychen.com/lightbox.js"></script>
+</body></html>

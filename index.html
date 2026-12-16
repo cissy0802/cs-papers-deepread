@@ -126,7 +126,7 @@ footer{text-align:center;padding:40px 0 12px;font-size:0.82rem;color:#5a6069}
 <a class="entry" href="firecracker-paper67.html"><span class="num"></span><span class="title">Firecracker — 把虚拟机的假硬件削到只剩四件，虚拟机级的隔离第一次跑出容器级的密度与 125 ms 启动</span><span class="meta">Agache 等 · 2020</span></a>
 <a class="entry" href="pivot-tracing-paper71.html"><span class="num"></span><span class="title">Pivot Tracing — 用一个「因果先后连接」把底层的开销和顶层的来路对上号，当场问出「这块盘现在被谁吃掉了」</span><span class="meta">Mace, Roelke, Fonseca · 2015</span></a>
 <div class="group">AI 系统与推理基础设施<span class="tag">— 算子优化 / 显存分页 / 分离式推理</span></div>
-<div class="entry todo"><span class="num"></span><span class="title">FlashAttention — 从 GPU HBM 与 SRAM 的带宽鸿沟出发，用分块与在线 softmax 消除 O(N²) 中间读写，零近似提速注意力</span><span class="meta">Dao 等 · 2022</span></div>
+<a class="entry" href="flash-attention-paper75.html"><span class="num"></span><span class="title">FlashAttention — 注意力慢在搬数据不在算：分块 + 在线 softmax 让 N×N 矩阵不落显存，零近似快数倍</span><span class="meta">Dao 等 · 2022</span></a>
 <div class="entry todo"><span class="num"></span><span class="title">vLLM (PagedAttention) — 把操作系统虚拟内存分页思想搬进 GPU KV Cache 管理，根治显存碎片并成倍拉高推理吞吐</span><span class="meta">Kwon 等 · 2023</span></div>
 <div class="entry todo"><span class="num"></span><span class="title">DistServe + Mooncake — 拆开算力密集的 Prefill 与带宽密集的 Decode，再把全集群闲置 DRAM / SSD / RDMA 织成全局分布式 KV 池（双篇对读）</span><span class="meta">Zhong 等 2024 · Qin 等 2025</span></div>
 </div>
