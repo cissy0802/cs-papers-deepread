@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>vLLM: Efficient Memory Management for LLM Serving with PagedAttention — CS Papers Deep-Read Paper 76</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display","Noto Sans SC",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#f0b429;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#f0b429 0%,#e8794b 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#f0b429;text-decoration:none;border:1px solid rgba(240,180,41,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#f0b429;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(240,180,41,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#f5c451;font-style:normal}
+code{background:#171b21;color:#f5c451;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(240,180,41,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(240,180,41,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#f0b429,#e8794b);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#f0b429;text-decoration:none;border-bottom:1px dashed rgba(240,180,41,0.5);cursor:pointer}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(240,180,41,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.tl{background:rgba(240,180,41,0.06);border-left:3px solid #f0b429;border-radius:6px;padding:14px 18px;margin-top:10px}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.16);font-size:0.82rem;color:#5a6069}
+.crossx{border:1px solid rgba(232,121,75,.32);border-radius:12px;padding:6px 22px;margin:22px 0;background:rgba(232,121,75,.05)}
+.crossx ul{list-style:none;margin-left:0}
+.crossx li{margin:14px 0;font-size:.95rem}
+.crossx b{color:#e8794b}
+.takeaways{counter-reset:tk;list-style:none;margin:18px 0 0;padding:0;border:1px solid rgba(240,180,41,.3);border-radius:12px;background:rgba(240,180,41,.04)}
+.takeaways li{counter-increment:tk;position:relative;margin:0;padding:11px 18px 11px 52px;border-top:1px solid rgba(240,180,41,.12);font-size:.96rem;line-height:1.75}
+.takeaways li:first-child{border-top:none}
+.takeaways li::before{content:counter(tk,decimal-leading-zero);position:absolute;left:18px;top:12px;font-family:"SF Mono",Menlo,monospace;font-size:.78rem;color:#f0b429}
+</style></head><body>
+<div class="container">
+<p class="top">CS PAPERS DEEP-READ · PAPER 76</p>
+<h1>vLLM: Efficient Memory Management for Large Language Model Serving with PagedAttention</h1>
+<p class="sub">Kwon, Li, Zhuang, Sheng, Zheng, Yu, Gonzalez, Zhang &amp; Stoica · UC Berkeley et al. · SOSP 2023</p>
+<p class="langbar"><a href="vllm-paged-attention-paper76.html">中文 →</a></p>
+<div class="modebar">
+<button data-mode="pop">Plain</button>
+<button data-mode="deep">Deep</button>
+</div>
+<div class="mode mode-pop">
+<h2>What did this paper do?</h2>
+<p>When you type a message into ChatGPT, the server behind it is writing answers for thousands of people at once. How many people one expensive graphics card can serve at the same time decides how much an AI service costs to run. This 2023 Berkeley paper found that <strong>most of the card's "note-taking space" was being held and never used</strong>. The authors borrowed a trick operating systems have used for more than half a century to manage that space properly, and <strong>the same card could suddenly serve two to four times as many people at once</strong>. The system is called vLLM, and today it is one of the most widely used engines for running open AI models.</p>
+<h2>An analogy: every guest gets a whole notebook</h2>
+<p>An AI model writes its answer one word at a time, and for each new word it looks back at everything written so far. To avoid rereading from scratch every time, it keeps a little "cheat sheet" note for each word, stored on the graphics card. The notes keep growing, and <strong>nobody knows in advance how long the answer will turn out to be</strong>.</p>
+<p>Older systems behaved like a very rigid stationery shop. Every new guest was handed a thick notebook sized for "the longest anyone could ever write", and its <strong>pages had to be numbered in one unbroken run</strong>. Some guests wrote two pages and left; the hundreds of empty pages could not be given to anyone else. Between notebooks there were also awkward gaps too small to fit another whole one. The paper measured that only <strong>two to four tenths</strong> of the space in those systems actually held notes.</p>
+<h2>What is new: loose-leaf pages and an index card</h2>
+<p>vLLM stops handing out whole notebooks. It hands out <strong>loose-leaf pages</strong>: each page holds a fixed handful of words, you get a new page only when the current one is full, and the page can come from anywhere there is a free one, not necessarily next door. Each guest carries an <strong>index card</strong> that says "my page 1 is in slot 7, my page 2 is in slot 1…". When the model needs to look back, it follows the index card page by page.</p>
+<p>This is exactly the "paging" trick computers have used for decades: a program believes it owns one long continuous stretch of memory, but it is really stitched together from scattered small slots. The only waste left is the half-empty last page of each guest.</p>
+<h2>How it works: share the first pages, photocopy only when you change one</h2>
+<p>Loose-leaf pages bring a bonus: <strong>they can be shared</strong>. Say the model writes three different versions of an answer to the same question. All three start from the identical question. Before, that opening was copied three times; now all three index cards point to the same stack of pages, with a note saying "three people are using this". Only when one version needs to write something different on a shared page does that page get <strong>photocopied</strong> for it alone. No change, no copy.</p>
+<p>If pages truly run out, vLLM asks the most recently arrived guest to pause and takes their pages back. When space frees up, it moves their notes back in or simply rewrites them, and the guest carries on.</p>
+<h2>What it brought</h2>
+<p>At the same answer speed, one card can handle two to four times as many requests, which cuts the cost of running a model by a large chunk. vLLM spread quickly once it was open-sourced, and the idea of "paging the notes" was picked up by other engines. To be honest, fetching notes page by page from scattered places is a bit slower than reading one unbroken notebook, but the space it saves makes the whole system much faster.</p>
+<h2>One line to remember</h2>
+<div class="tl">
+<p>The bottleneck in serving AI models is the card memory that holds the "cheat-sheet" notes, and older systems reserved a whole unbroken notebook per guest for the worst case, leaving most of it empty. vLLM uses loose-leaf pages and an index card: take only what you use, put it wherever there is room, share identical openings and photocopy only when something changes, and the same card serves two to four times as many people.</p>
+</div>
+<p class="switch-hint">Want the KV-cache memory math, the block-table diagram, and the details of copy-on-write and preemption? <a data-mode="deep">→ Switch to Deep</a></p>
+</div>
+<div class="mode mode-deep" hidden="">
+<h2>In one sentence</h2>
+<p class="lead">vLLM shows that the throughput ceiling of LLM serving is set mainly by <strong>how the KV cache is managed in GPU memory</strong>: existing systems reserve a <strong>contiguous region sized for the maximum length</strong> per request and waste 60–80% of it. The paper introduces <strong>PagedAttention</strong>, which splits the KV cache into fixed-size blocks and, like OS virtual-memory paging, uses a <strong>block table</strong> to map a logically contiguous sequence onto physically scattered blocks, with block-level <strong>sharing and copy-on-write</strong>. The vLLM engine built on it cuts waste below 4% and delivers 2–4× the throughput of FasterTransformer and Orca at the same latency.</p>
+<h2>Glossary</h2>
+<div class="glossary">
+<ul>
+<li><strong>LLM serving</strong>: running a trained model as an online service that keeps taking user requests and generating replies; what matters is throughput (requests per second) and latency.</li>
+<li><strong>Autoregressive generation</strong>: the model produces one token per step, appends it to the input, and repeats until it stops.</li>
+<li><strong>Prefill / decode</strong>: a request has two phases: the whole prompt goes through the model in one pass (prefill), then tokens are generated one at a time (decode).</li>
+<li><strong>Attention, K and V</strong>: when producing a new token, its query vector is scored against the "key" K of every earlier token, and their "values" V are mixed in proportion to those scores.</li>
+<li><strong>KV cache</strong>: the stored K and V of all earlier tokens at every layer, reused at the next step instead of recomputed; it grows linearly with sequence length and takes a lot of GPU memory.</li>
+<li><strong>Batching</strong>: running several requests through the GPU together so one read of the weights serves many requests; the more requests fit at once, the higher the throughput.</li>
+<li><strong>Virtual memory and paging</strong>: the operating system shows each process one contiguous "virtual" address space, but actually splits it into fixed-size pages mapped through a page table onto physical frames anywhere in memory.</li>
+<li><strong>Internal / external fragmentation</strong>: the former is unused space inside an allocated region; the latter is free space chopped into pieces, enough in total but never one contiguous region large enough.</li>
+<li><strong>Beam search / parallel sampling</strong>: keeping several candidate outputs for the same prompt; beam search keeps the top-scoring few at each step, parallel sampling draws several independent replies.</li>
+</ul>
+</div>
+<h2>Coordinates</h2>
+<p>Woosuk Kwon, Zhuohan Li and colleagues from Ion Stoica's and Joseph Gonzalez's group at UC Berkeley (with collaborators at Stanford and UCSD), published at SOSP 2023 (arXiv:2309.06180). It builds on NVIDIA's FasterTransformer and on <strong>Orca</strong> (Yu et al., OSDI 2022), which introduced <strong>iteration-level scheduling</strong> (re-forming the batch at every generation step, later called continuous batching); the inspiration the authors name themselves is OS virtual memory and paging. It was followed by SGLang's RadixAttention prefix-tree cache, the disaggregated serving of DistServe and Mooncake, and vAttention, which pushes back on paging.</p>
+<h2>Problem and motivation</h2>
+<p>In the decode phase each step computes a single token, so GPU compute sits mostly idle and <strong>throughput is decided by how many requests fit in one batch</strong>, which in turn depends on whether their KV caches fit. The paper's arithmetic: for OPT-13B one token's KV cache is <code>2 (K and V) × 5120 (hidden size) × 40 (layers) × 2 bytes ≈ 800 KB</code>; with sequences up to 2048 tokens, one request may need <strong>1.6 GB</strong>. Serving a 13B model on a 40 GB A100, the weights take about 65% and roughly 30% is left for the KV cache. That is the entire batch budget, and since GPU compute grows faster than memory capacity, it only gets tighter.</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 560 150" xmlns="http://www.w3.org/2000/svg">
+<text fill="#b9c0ca" font-size="12" font-weight="700" x="20" y="24">Memory layout serving a 13B model on an NVIDIA A100 40GB</text>
+<rect x="20" y="40" width="338" height="44" rx="4" fill="rgba(124,133,147,0.35)" stroke="#7c8593"/>
+<rect x="358" y="40" width="156" height="44" fill="rgba(240,180,41,0.28)" stroke="#f0b429"/>
+<rect x="514" y="40" width="26" height="44" rx="4" fill="rgba(255,255,255,0.05)" stroke="#5a6069"/>
+<text fill="#e7ebf1" font-size="13" text-anchor="middle" x="189" y="67">Parameters 26 GB (about 65%)</text>
+<text fill="#f5c451" font-size="12.5" text-anchor="middle" x="436" y="60">KV cache</text>
+<text fill="#f5c451" font-size="11.5" text-anchor="middle" x="436" y="76">&gt;30%</text>
+<text fill="#7c8593" font-size="11" text-anchor="middle" x="527" y="104">other</text>
+<text fill="#cfd6de" font-size="11.5" x="20" y="112">Weights are a fixed cost; the KV cache grows with requests in the batch × their length,</text>
+<text fill="#cfd6de" font-size="11.5" x="20" y="130">so how well it is managed sets how many requests fit, and therefore throughput.</text>
+</svg>
+<figcaption>Figure 1 · The memory budget (numbers from the paper's Figure 1): only about a third is left for the KV cache, so every bit wasted is a request not served.</figcaption>
+</figure>
+<p>And existing systems waste the most exactly there. Deep-learning frameworks expect tensors in contiguous memory, so FasterTransformer, Orca and others <strong>pre-allocate one contiguous region per request, sized for the maximum possible length</strong>. That causes three kinds of waste: <strong>reserved</strong> slots held now for tokens that will only be generated later; <strong>internal fragmentation</strong>, because the actual output is much shorter than the maximum; and <strong>external fragmentation</strong>, the gaps between regions of different sizes. The paper measured that only <strong>20.4%–38.2%</strong> of KV-cache memory in these systems actually held token states. On top of that, beam search and parallel sampling share one prompt across candidates, but a contiguous layout forces each to keep its own copy. The real question becomes: <strong>without knowing how long the output will be, can the KV cache take only what it uses, and be shared?</strong></p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 560 170" xmlns="http://www.w3.org/2000/svg">
+<text fill="#b9c0ca" font-size="12" font-weight="700" x="20" y="22">Contiguous pre-allocation: each request holds a max-length region</text>
+<text fill="#cfd6de" font-size="11.5" x="20" y="54">Req A</text>
+<rect x="76" y="38" width="90" height="26" fill="rgba(240,180,41,0.45)" stroke="#f0b429"/>
+<rect x="166" y="38" width="44" height="26" fill="rgba(232,121,75,0.25)" stroke="#e8794b" stroke-dasharray="4 2"/>
+<rect x="210" y="38" width="120" height="26" fill="rgba(124,133,147,0.18)" stroke="#7c8593" stroke-dasharray="4 2"/>
+<rect x="330" y="38" width="36" height="26" fill="none" stroke="#3a3f47"/>
+<text fill="#cfd6de" font-size="11.5" x="20" y="98">Req B</text>
+<rect x="76" y="82" width="60" height="26" fill="rgba(240,180,41,0.45)" stroke="#f0b429"/>
+<rect x="136" y="82" width="30" height="26" fill="rgba(232,121,75,0.25)" stroke="#e8794b" stroke-dasharray="4 2"/>
+<rect x="166" y="82" width="200" height="26" fill="rgba(124,133,147,0.18)" stroke="#7c8593" stroke-dasharray="4 2"/>
+<rect x="366" y="82" width="40" height="26" fill="none" stroke="#3a3f47"/>
+<text fill="#7c8593" font-size="10.5" text-anchor="middle" x="348" y="55">gap</text>
+<text fill="#7c8593" font-size="10.5" text-anchor="middle" x="386" y="99">gap</text>
+<rect x="428" y="40" width="12" height="12" fill="rgba(240,180,41,0.45)" stroke="#f0b429"/><text fill="#cfd6de" font-size="11" x="446" y="50">stored tokens</text>
+<rect x="428" y="62" width="12" height="12" fill="rgba(232,121,75,0.25)" stroke="#e8794b"/><text fill="#cfd6de" font-size="11" x="446" y="72">reserved</text>
+<rect x="428" y="84" width="12" height="12" fill="rgba(124,133,147,0.18)" stroke="#7c8593"/><text fill="#cfd6de" font-size="11" x="446" y="94">internal frag.</text>
+<rect x="428" y="106" width="12" height="12" fill="none" stroke="#3a3f47"/><text fill="#cfd6de" font-size="11" x="446" y="116">external frag.</text>
+<text fill="#e8794b" font-size="11.5" x="20" y="146">Only the solid gold part is useful data: the paper measured just 20.4%–38.2%</text>
+</svg>
+<figcaption>Figure 2 · Three kinds of waste: slots reserved for future tokens, internal fragmentation when the real length falls short of the maximum, and external fragmentation between regions.</figcaption>
+</figure>
+<h2>Core ideas and method</h2>
+<h3>Idea 1: PagedAttention, managing the KV cache like virtual memory</h3>
+<p>The central analogy is the authors' own: <strong>blocks ≈ pages, tokens ≈ bytes, requests ≈ processes</strong>. Each sequence's KV cache is cut into <strong>KV blocks</strong>, each holding the K and V of a fixed B tokens (default B = 16). The sequence sees a run of <strong>logical blocks</strong> numbered in order; GPU memory holds a pool of <strong>physical blocks</strong>, handed out to whoever needs one. A per-sequence <strong>block table</strong> maps between them, recording "logical block i → physical block j, k slots filled".</p>
+<p>A newly generated token goes into the free slot of the last logical block; only when that block is full does the block manager take a fresh physical block from the free pool and append it to the table. So <strong>reservation waste disappears</strong> (allocate on use), <strong>external fragmentation disappears</strong> (all blocks are the same size, so any free block fits), and <strong>internal fragmentation is limited to the unfilled part of each sequence's last block</strong>, at most B−1 tokens.</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 560 260" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="va1" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"/></marker></defs>
+<text fill="#f5c451" font-size="12.5" font-weight="700" text-anchor="middle" x="80" y="22">Logical blocks</text>
+<g font-size="11.5" fill="#e7ebf1">
+<rect x="20" y="36" width="120" height="34" rx="4" fill="rgba(240,180,41,0.22)" stroke="#f0b429"/><text x="30" y="58">Logical 0 · 4/4</text>
+<rect x="20" y="80" width="120" height="34" rx="4" fill="rgba(240,180,41,0.22)" stroke="#f0b429"/><text x="30" y="102">Logical 1 · 4/4</text>
+<rect x="20" y="124" width="120" height="34" rx="4" fill="rgba(240,180,41,0.10)" stroke="#f0b429" stroke-dasharray="4 2"/><text x="30" y="146">Logical 2 · 1/4</text>
+</g>
+<text fill="#f5c451" font-size="12.5" font-weight="700" text-anchor="middle" x="240" y="22">Block table</text>
+<rect x="180" y="36" width="120" height="122" rx="6" fill="rgba(255,255,255,0.03)" stroke="#7c8593"/>
+<g font-size="11.5" fill="#cfd6de">
+<text x="192" y="58">0 → phys 7</text>
+<text x="192" y="102">1 → phys 1</text>
+<text x="192" y="146">2 → phys 3</text>
+</g>
+<text fill="#f5c451" font-size="12.5" font-weight="700" text-anchor="middle" x="460" y="22">Physical blocks (GPU pool)</text>
+<g font-size="11" text-anchor="middle">
+<rect x="370" y="36" width="56" height="26" rx="3" fill="none" stroke="#3a3f47"/><text fill="#5a6069" x="398" y="53">0</text>
+<rect x="432" y="36" width="56" height="26" rx="3" fill="rgba(240,180,41,0.22)" stroke="#f0b429"/><text fill="#e7ebf1" x="460" y="53">1</text>
+<rect x="494" y="36" width="56" height="26" rx="3" fill="rgba(124,133,147,0.25)" stroke="#7c8593"/><text fill="#7c8593" x="522" y="53">2 other</text>
+<rect x="370" y="70" width="56" height="26" rx="3" fill="rgba(240,180,41,0.10)" stroke="#f0b429" stroke-dasharray="4 2"/><text fill="#e7ebf1" x="398" y="87">3</text>
+<rect x="432" y="70" width="56" height="26" rx="3" fill="none" stroke="#3a3f47"/><text fill="#5a6069" x="460" y="87">4</text>
+<rect x="494" y="70" width="56" height="26" rx="3" fill="rgba(124,133,147,0.25)" stroke="#7c8593"/><text fill="#7c8593" x="522" y="87">5 other</text>
+<rect x="370" y="104" width="56" height="26" rx="3" fill="rgba(124,133,147,0.25)" stroke="#7c8593"/><text fill="#7c8593" x="398" y="121">6 other</text>
+<rect x="432" y="104" width="56" height="26" rx="3" fill="rgba(240,180,41,0.22)" stroke="#f0b429"/><text fill="#e7ebf1" x="460" y="121">7</text>
+<rect x="494" y="104" width="56" height="26" rx="3" fill="none" stroke="#3a3f47"/><text fill="#5a6069" x="522" y="121">8</text>
+</g>
+<g stroke="#e8794b" stroke-width="1.4" fill="none" marker-end="url(#va1)">
+<line x1="141" y1="53" x2="178" y2="53"/><line x1="141" y1="97" x2="178" y2="97"/><line x1="141" y1="141" x2="178" y2="141"/>
+<path d="M300,53 C350,53 380,140 430,120"/>
+<path d="M300,97 C350,97 400,40 431,48"/>
+<path d="M300,141 C340,141 360,96 382,96"/>
+</g>
+<text fill="#cfd6de" font-size="11.5" x="20" y="194">The sequence thinks its KV cache is contiguous blocks 0, 1, 2; physically they sit in 7, 1, 3.</text>
+<text fill="#cfd6de" font-size="11.5" x="20" y="214">Once logical block 2 fills, the manager grabs another free block (e.g. 0, 4 or 8).</text>
+<text fill="#e8794b" font-size="11.5" x="20" y="240">Only the last block's empty slots are wasted (at most B−1 tokens); measured total waste &lt; 4%</text>
+</svg>
+<figcaption>Figure 3 · PagedAttention's block table (schematic, block size drawn as 4): logically contiguous, physically scattered, allocated on demand, the same shape as an OS page table.</figcaption>
+</figure>
+<p>The price is that attention can no longer assume K and V sit contiguously. PagedAttention is therefore <strong>a new attention kernel</strong>: to compute attention for token t, it walks the block table, fetches K and V from each physical block, computes scores <code>qᵀK_j</code> within the block, applies softmax and weights <code>V_j</code>, and combines the per-block results. Mathematically it is identical to ordinary attention; only "where to fetch the data from" gains a level of indirection. That indirection makes the kernel a little slower (see limitations), but it buys all the flexibility below.</p>
+<h3>Idea 2: block-level sharing and copy-on-write</h3>
+<p>With indirection in place, <strong>several logical blocks pointing at one physical block</strong> comes almost for free. vLLM keeps a <strong>reference count</strong> per physical block:</p>
+<ul>
+<li><strong>Parallel sampling</strong>: when n replies are sampled from one prompt, the prompt's KV blocks are stored once and all n block tables point at them.</li>
+<li><strong>Copy-on-write</strong>: when a sequence needs to write a new token into a block whose reference count exceeds 1, it first copies that block to a new physical block, repoints its own table, decrements the original's count, and then writes. <strong>No write, no copy</strong>: the same mechanism as parent and child processes sharing pages after an OS <code>fork()</code>.</li>
+<li><strong>Beam search</strong>: candidates share not only the prompt but stretches of generated text, branching like a tree with branches pruned at any time. Earlier systems copied large chunks of KV cache between candidates; in vLLM pruning a branch just decrements its blocks' counts and frees those that hit zero, and copying only ever touches the last block.</li>
+<li><strong>Shared prefix</strong>: many requests carry the same system prompt; its KV blocks can be computed once and mapped into each request.</li>
+</ul>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 560 220" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="va2" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#7c8593"/></marker></defs>
+<text fill="#f5c451" font-size="12.5" font-weight="700" x="20" y="22">Parallel sampling: two sequences share the prompt block</text>
+<rect x="20" y="40" width="96" height="30" rx="4" fill="rgba(255,255,255,0.03)" stroke="#7c8593"/><text fill="#e7ebf1" font-size="12" text-anchor="middle" x="68" y="60">Sequence A</text>
+<rect x="20" y="130" width="96" height="30" rx="4" fill="rgba(255,255,255,0.03)" stroke="#7c8593"/><text fill="#e7ebf1" font-size="12" text-anchor="middle" x="68" y="150">Sequence B</text>
+<rect x="196" y="72" width="120" height="56" rx="6" fill="rgba(240,180,41,0.22)" stroke="#f0b429"/>
+<text fill="#e7ebf1" font-size="12" text-anchor="middle" x="256" y="95">Prompt block 7</text>
+<text fill="#f5c451" font-size="11.5" text-anchor="middle" x="256" y="114">ref count 2 → 1</text>
+<g stroke="#7c8593" stroke-width="1.4" fill="none" marker-end="url(#va2)">
+<path d="M117,55 C150,55 160,90 194,92"/>
+<path d="M117,145 C150,145 160,112 194,110"/>
+</g>
+<rect x="396" y="40" width="144" height="30" rx="4" fill="rgba(232,121,75,0.10)" stroke="#e8794b" stroke-dasharray="4 2"/>
+<text fill="#e8794b" font-size="11.5" text-anchor="middle" x="468" y="60">Block 3: copy of 7</text>
+<path d="M117,50 C220,20 330,30 394,52" stroke="#e8794b" stroke-width="1.4" fill="none" marker-end="url(#va2)" stroke-dasharray="5 3"/>
+<text fill="#cfd6de" font-size="11.5" x="330" y="104">A writes into block 7's free slot:</text>
+<text fill="#cfd6de" font-size="11.5" x="330" y="122">count &gt; 1 → copy to block 3,</text>
+<text fill="#cfd6de" font-size="11.5" x="330" y="140">A repoints to 3, block 7 drops to 1;</text>
+<text fill="#cfd6de" font-size="11.5" x="330" y="158">B then writes in place.</text>
+<text fill="#7c8593" font-size="11.5" x="20" y="200">Full prompt blocks stay shared; copying only touches the last block being written</text>
+</svg>
+<figcaption>Figure 4 · Copy-on-write: a block with reference count above 1 is copied only when written, just as an OS shares pages after fork.</figcaption>
+</figure>
+<h3>Idea 3: scheduling and preemption, a whole group steps aside when memory runs out</h3>
+<p>On-demand allocation means memory can be "oversold": once a batch is running and outputs keep growing, physical blocks can run out. vLLM uses <strong>first-come-first-served (FCFS)</strong> and, when needed, <strong>preempts the most recently arrived requests</strong>, in an <strong>all-or-nothing</strong> way: a sequence's blocks (or a group sharing blocks, such as all beam candidates) either all stay on the GPU or all leave, because attention reads the whole context every step and keeping half is useless. A preempted request recovers in one of two ways:</p>
+<ul>
+<li><strong>Swapping</strong>: copy its blocks to CPU memory and copy them back when there is room, which is OS paging to disk in miniature.</li>
+<li><strong>Recomputation</strong>: drop the KV cache and, on resume, run "prompt + tokens generated so far" through prefill as a new prompt. Because prefill handles all tokens in parallel, it is usually far faster than generating them one by one, so this is cheaper than it sounds.</li>
+</ul>
+<p>The paper finds that with very small blocks, swapping suffers from many tiny PCIe transfers and recomputation wins; at medium block sizes of 16–64 the two perform about the same end to end.</p>
+<h3>Idea 4: one central scheduler for many GPUs</h3>
+<p>Large models often use Megatron-LM-style <strong>tensor parallelism</strong>, with each GPU owning a subset of attention heads. vLLM keeps <strong>a single centralized KV-cache manager</strong>, and all GPUs share one logical-to-physical mapping: each GPU stores, under the same physical block IDs, the K and V for its own heads. Each step the scheduler simply broadcasts the block tables along with the inputs, and the GPUs never negotiate memory among themselves.</p>
+<h3>Why block size 16</h3>
+<p>Block size B is a knob pulled two ways. Too small, and each block holds few tokens, so the kernel cannot read in parallel efficiently and block tables grow longer. Too large, and the last block wastes more and sharing gets coarser (only identical whole blocks can be shared). Sweeping it, the paper finds B = 16 works best for most workloads and makes it the default.</p>
+<h2>Key results</h2>
+<p>The evaluation uses OPT-13B / 66B / 175B and LLaMA-13B, with workloads from <strong>ShareGPT</strong> (real user conversations with ChatGPT, longer inputs and outputs) and <strong>Alpaca</strong> (instruction data, shorter), arrivals simulated as a Poisson process. The metric is <strong>normalized latency</strong> (end-to-end latency divided by output length) across request rates: how high a rate the system sustains before latency blows up. Baselines are FasterTransformer and three re-implemented Orca variants (Oracle knows the true output length, Pow2 reserves up to the next power of two, Max reserves the maximum). Representative findings (as reported in the paper):</p>
+<ul>
+<li><strong>Throughput</strong>: at similar latency, vLLM sustains <strong>1.7–2.7×</strong> the request rate of Orca-Oracle and 2.7–8× that of Orca-Max, and up to 22× that of FasterTransformer (ShareGPT); the abstract summarizes this as <strong>2–4×</strong> over the state of the art. The gap widens with longer sequences, larger models, and more complex decoding.</li>
+<li><strong>Requests per batch</strong>: on OPT-13B with ShareGPT, vLLM batches about 2.2× as many requests as Orca-Oracle and about 4.3× as many as Orca-Max on average.</li>
+<li><strong>Memory use</strong>: KV-cache waste falls from 60–80% in existing systems to under 4%.</li>
+<li><strong>Gains from sharing</strong>: on Alpaca, parallel sampling saves 6.1%–9.8% of KV blocks and beam search saves 37.6%–55.2%.</li>
+<li><strong>The cost</strong>: the PagedAttention kernel itself is about 20%–26% slower than FasterTransformer's contiguous attention kernel, from reading block tables and extra branches; end to end it still wins by a wide margin thanks to larger batches.</li>
+</ul>
+<h2>Why it matters</h2>
+<p>vLLM was open-sourced in June 2023 (it already powered LMSYS's Vicuna demo and Chatbot Arena before the paper appeared) and quickly became one of the de facto standards for serving open models; HuggingFace TGI and NVIDIA TensorRT-LLM later adopted paged KV caches too. <strong>"The KV cache is a first-class resource that needs OS-style management"</strong> became the consensus in serving systems: SGLang's RadixAttention reuses KV blocks across requests via a prefix tree, vLLM itself added automatic prefix caching, and Mooncake and others treat the KV cache as distributed storage across machines.</p>
+<p>At a deeper level, it widened inference optimization from "make one kernel fast" to <strong>"resource management and scheduling"</strong>: the throughput ceiling is set by how many requests can be alive in memory at once. Later work on prefill/decode disaggregation, KV-cache quantization and offloading, and speculative decoding mostly assumes this foundation of paged KV cache plus continuous batching.</p>
+<h2>Limitations and critiques</h2>
+<ul>
+<li><strong>Indirection overhead and intrusiveness</strong>: attention kernels must be rewritten to understand block tables, each kernel runs about 20%–26% slower, and every new attention variant or new hardware needs another paged version. vAttention (Prabhu et al., ASPLOS 2025) argues exactly this point: using CUDA's virtual-memory APIs, the KV cache can stay contiguous in virtual addresses while physical memory is allocated on demand, so off-the-shelf kernels such as FlashAttention work unchanged.</li>
+<li><strong>Saves memory, not compute</strong>: it solves "how many requests fit". Once the batch is big enough that compute is the bottleneck, or the weights themselves fill memory, the benefit of paging shrinks.</li>
+<li><strong>Preemption has a cost</strong>: a preempted request either crosses PCIe twice or recomputes its prefill, hurting tail latency; FCFS plus "evict the latest arrival" is a simple policy that ignores request priority or service-level objectives (SLOs).</li>
+<li><strong>Prefill–decode interference is left alone</strong>: a long new prompt in a batch slows down requests that are mid-generation. Later work targets this directly: chunked prefill (Sarathi-Serve) and DistServe's disaggregated deployment.</li>
+</ul>
+<h2>Crossovers</h2>
+<div class="crossx"><ul>
+<li><b>Economics · Kornai's "economics of shortage"</b>: In Economics of Shortage (1980) Kornai describes how firms in a planned economy, facing soft budget constraints and uncertain supply, hoard inputs, so the whole system suffers shortages while resources sit idle. Contiguous pre-allocation has the same structure: every request hoards a worst-case region, new requests cannot get in, and most of the held space stays empty. Unlike: firms hoard because of incentives, while a request over-reserves only because nobody knows in advance how long the reply will be. Nobody is gaming anything.</li>
+<li><b>Evolutionary biology · Ohno's gene duplication</b>: Ohno (1970) argued that duplicated genes start as redundant identical copies, after which one copy accumulates mutations and acquires a new function, and that this is a major source of new genes. Copy-on-write follows the same pattern: share first, diverge when something changes. Unlike: gene duplication makes a real copy up front, while vLLM copies only when a write actually happens.</li>
+<li><b>Airline economics · overbooking and volunteers</b>: Economist Julian Simon (1968) proposed that airlines that overbook should bid for passengers willing to give up their seats rather than bump people at random. vLLM also oversells memory and relies on preemption as the backstop. Unlike: a preempted request receives no compensation, only extra latency, and the choice of who steps aside depends only on arrival order.</li>
+<li><b>Neuroscience · Lashley's search for the engram</b>: Lashley (1950) removed different parts of rats' cortex and never found a fixed location for a memory, concluding it was spread across the cortex. A logically contiguous sequence scattered physically is the same "location is not content" idea. Unlike: the brain has no index like a block table; recall is triggered by content.</li>
+</ul></div>
+<h2>Ten takeaways</h2>
+<ol class="takeaways">
+<li>vLLM (Kwon et al., SOSP 2023) shows that LLM serving throughput is capped mainly by how the KV cache is managed in GPU memory.</li>
+<li>For OPT-13B the KV cache costs about 800 KB per token, so a single 2048-token request can take up to 1.6 GB.</li>
+<li>Contiguous max-length pre-allocation wastes memory three ways, reserved slots and internal and external fragmentation, leaving only 20.4%–38.2% actually used.</li>
+<li>PagedAttention cuts the KV cache into fixed-size blocks and uses a block table to map a logically contiguous sequence onto scattered physical blocks.</li>
+<li>Blocks are allocated on demand and all the same size, so the only waste is the last block of each sequence, under 4% in total.</li>
+<li>Physical blocks carry reference counts, so parallel sampling and beam search share prompt blocks and copy-on-write runs only when a shared block is written.</li>
+<li>When memory runs out, the latest-arrived sequence group is preempted FCFS-style and later restored by swapping to CPU or recomputing prefill.</li>
+<li>At equal latency vLLM gets 2–4× the throughput of FasterTransformer and Orca, while its attention kernel runs about 20%–26% slower.</li>
+<li>Paged KV caches became common ground for TGI, TensorRT-LLM and SGLang, while vAttention argues for keeping the cache contiguous through CUDA virtual memory.</li>
+<li>Every request hoarding worst-case memory, so the system is short and idle at once, mirrors the structure of Kornai's economics of shortage.</li>
+</ol>
+</div>
+<footer>CS Papers Deep-Read · Finish this page ≈ have the paper's core; for PagedAttention kernel details, full curves per workload, and ablations, go to the original.</footer>
+</div>
+<script>
+(function(){var KEY='cspapers-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script src="https://hub.cissychen.com/comments.js" defer></script>
+<script src="https://hub.cissychen.com/search.js" defer></script>
+<script src="https://hub.cissychen.com/index-button.js" defer></script>
+<script src="https://hub.cissychen.com/i18n-tts.js" defer></script>
+</body></html>

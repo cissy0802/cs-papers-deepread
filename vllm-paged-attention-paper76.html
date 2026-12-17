@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>vLLM：用 PagedAttention 为大模型推理高效管理显存 — IT 论文精读 Paper 76</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display","Noto Sans SC",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#f0b429;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#f0b429 0%,#e8794b 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#f0b429;text-decoration:none;border:1px solid rgba(240,180,41,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#f0b429;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(240,180,41,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#f5c451;font-style:normal}
+code{background:#171b21;color:#f5c451;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(240,180,41,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(240,180,41,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#f0b429,#e8794b);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#f0b429;text-decoration:none;border-bottom:1px dashed rgba(240,180,41,0.5);cursor:pointer}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(240,180,41,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.tl{background:rgba(240,180,41,0.06);border-left:3px solid #f0b429;border-radius:6px;padding:14px 18px;margin-top:10px}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.16);font-size:0.82rem;color:#5a6069}
+.crossx{border:1px solid rgba(232,121,75,.32);border-radius:12px;padding:6px 22px;margin:22px 0;background:rgba(232,121,75,.05)}
+.crossx ul{list-style:none;margin-left:0}
+.crossx li{margin:14px 0;font-size:.95rem}
+.crossx b{color:#e8794b}
+.takeaways{counter-reset:tk;list-style:none;margin:18px 0 0;padding:0;border:1px solid rgba(240,180,41,.3);border-radius:12px;background:rgba(240,180,41,.04)}
+.takeaways li{counter-increment:tk;position:relative;margin:0;padding:11px 18px 11px 52px;border-top:1px solid rgba(240,180,41,.12);font-size:.96rem;line-height:1.75}
+.takeaways li:first-child{border-top:none}
+.takeaways li::before{content:counter(tk,decimal-leading-zero);position:absolute;left:18px;top:12px;font-family:"SF Mono",Menlo,monospace;font-size:.78rem;color:#f0b429}
+</style></head><body>
+<div class="container">
+<p class="top">IT 论文精读 · PAPER 76</p>
+<h1>vLLM：用 PagedAttention 为大模型推理高效管理显存</h1>
+<p class="sub">Kwon, Li, Zhuang, Sheng, Zheng, Yu, Gonzalez, Zhang &amp; Stoica · UC Berkeley 等 · SOSP 2023</p>
+<p class="langbar"><a href="vllm-paged-attention-paper76.en.html">EN →</a></p>
+<div class="modebar">
+<button data-mode="pop">科普版</button>
+<button data-mode="deep">精读版</button>
+</div>
+<div class="mode mode-pop">
+<h2>这篇论文干了什么？</h2>
+<p>你在 ChatGPT 里打一句话，背后的服务器同时在给成千上万人「写回答」。一台昂贵的显卡能同时伺候多少人，直接决定了大模型服务贵不贵。2023 年伯克利的这篇论文发现：<strong>显卡里大半的「记事空间」其实被白白占着没用</strong>。他们借了一个操作系统里用了半个多世纪的老办法，把这块空间重新管起来——<strong>同一块显卡，能同时服务的人数一下子多了两到四倍</strong>。这套系统叫 vLLM，如今是开源大模型推理最常用的引擎之一。</p>
+<h2>打个比方：每位客人都占一整本笔记本</h2>
+<p>大模型写回答是一个字一个字往外蹦的，每写一个字都要回头看前面写过的全部内容。为了不每次都从头重读，它会给每个字记一张「小抄」，存在显卡里。小抄越写越多，<strong>谁也不知道这段回答最后会有多长</strong>。</p>
+<p>旧系统的做法像一家很死板的文具店：每来一位客人，先按「最长可能写多少」发给他一整本厚厚的、<strong>页码必须连号</strong>的笔记本。结果有人只写了两页就走了，剩下几百页空着，别人也不能用；本子之间还留下许多零碎的空当，塞不下新的整本。论文实测，旧系统里真正写着小抄的空间<strong>只有两到四成</strong>。</p>
+<h2>新在哪：活页纸 + 一张目录卡</h2>
+<p>vLLM 不再发整本，改发<strong>活页纸</strong>：每页只记固定的几个字，写满一页才去领下一页，哪儿有空页就用哪儿，不要求挨着。每位客人手里有一张<strong>目录卡</strong>，写着「我的第 1 页在 7 号位、第 2 页在 1 号位……」。模型要回看前文时，照着目录卡一页页去取就行。</p>
+<p>这正是电脑操作系统几十年前就在用的「分页」办法：程序以为自己拿到一整块连续的地方，其实是零散的小格子拼起来的。浪费于是只剩每人最后那半页没写满的纸。</p>
+<h2>怎么做到的：共用前几页，要改再复印</h2>
+<p>活页纸还带来一个意外的好处：<strong>可以共用</strong>。比如让模型对同一个问题写三个不同版本的回答，三个版本开头那段提问完全相同，以前要抄三份，现在三张目录卡直接指向同一叠纸，纸上再记一笔「有三个人在用」。等某个版本要往一页上写不一样的字了，才把那一页<strong>复印一份</strong>归它自己——不改就不复印。</p>
+<p>万一纸真的用光了，vLLM 就请最晚来的客人先暂停，把他的纸收回来；等有空了，再把他的内容挪回来或干脆重写一遍，然后接着往下写。</p>
+<h2>带来了什么</h2>
+<p>在同样的回答速度下，同一张显卡能同时处理的请求多了两到四倍，相当于把推理成本砍掉一大截。vLLM 开源后迅速流行，「分页管理小抄」也被其它推理引擎纷纷采用。诚实地说，按目录卡东一页西一页地取，单看取小抄这一步比连号的本子要慢一些，只是省下的空间让整体快得多。</p>
+<h2>一句话记住</h2>
+<div class="tl">
+<p>大模型推理的瓶颈是装「小抄」的显存，旧系统按最长可能给每人预留一整本连号本子，大半空着。vLLM 改用活页纸加目录卡：用多少领多少、哪儿有空放哪儿，相同的开头大家共用、要改才复印——同一张显卡能伺候的人多了两到四倍。</p>
+</div>
+<p class="switch-hint">想看 KV cache 的显存账、块表映射图、写时复制与抢占调度的细节？ <a data-mode="deep">→ 切到精读版</a></p>
+</div>
+<div class="mode mode-deep" hidden="">
+<h2>一句话</h2>
+<p class="lead">vLLM 指出大模型推理（serving）的吞吐上限主要卡在 <strong>KV cache 的显存管理</strong>上：现有系统为每个请求预留一段<strong>连续的、按最大长度分配</strong>的显存，60%–80% 被浪费。论文提出 <strong>PagedAttention</strong>——把 KV cache 切成固定大小的块（block），像操作系统的虚拟内存分页那样用<strong>块表</strong>把逻辑上连续的序列映射到物理上不连续的块，并支持块级的<strong>共享与写时复制</strong>；在此之上的 vLLM 引擎把浪费压到 4% 以下，在相同延迟下吞吐比 FasterTransformer、Orca 高 2–4 倍。</p>
+<h2>Glossary · 术语表</h2>
+<div class="glossary">
+<ul>
+<li><strong>推理服务（LLM serving）</strong>：把训练好的模型部署成在线服务，持续接收用户请求并生成回答；关心的是吞吐（每秒处理多少请求）与延迟。</li>
+<li><strong>自回归生成（autoregressive generation）</strong>：模型每一步只生成一个词元（token），再把它接到输入末尾去生成下一个，直到结束。</li>
+<li><strong>Prefill / Decode</strong>：一次请求分两段——先把整段提示词一次性过一遍模型（prefill），再一个词元一个词元地生成（decode）。</li>
+<li><strong>注意力与 K / V</strong>：生成新词时，它的查询向量要和之前每个词元的「键」K 打分，再按分数加权混合它们的「值」V。</li>
+<li><strong>KV cache</strong>：把之前所有词元在每一层算出的 K、V 存起来，下一步直接复用、不用重算；代价是它随序列长度线性增长，占大量显存。</li>
+<li><strong>批处理（batching）</strong>：把多个请求拼成一批一起送进 GPU，让一次读权重服务多个请求；同时容纳的请求越多，吞吐越高。</li>
+<li><strong>虚拟内存与分页（virtual memory / paging）</strong>：操作系统让每个进程看到一段连续的「虚拟」地址，实际把它切成固定大小的页，经页表映射到物理内存里任意位置的页框。</li>
+<li><strong>内部碎片 / 外部碎片（internal / external fragmentation）</strong>：前者是分出去的空间里没用上的部分；后者是空闲空间被切得零零碎碎，总量够、却凑不出一整块连续空间。</li>
+<li><strong>束搜索 / 并行采样（beam search / parallel sampling）</strong>：对同一个提示同时维护多条候选输出，前者每步保留得分最高的几条，后者独立采样出多个回答。</li>
+</ul>
+</div>
+<h2>坐标</h2>
+<p>作者 Woosuk Kwon、Zhuohan Li 等，来自 UC Berkeley 的 Ion Stoica 与 Joseph Gonzalez 团队（另有 Stanford、UCSD 合作者），发表于 SOSP 2023（arXiv:2309.06180）。它接续 NVIDIA 的 FasterTransformer 与 <strong>Orca</strong>（Yu 等，OSDI 2022）提出的<strong>迭代级调度</strong>（每生成一步就重新组批，即后来所说的 continuous batching）；思想来源是作者明说的操作系统虚拟内存与分页。后续有 SGLang 的 RadixAttention 前缀树缓存、DistServe / Mooncake 的分离式推理，以及反过来质疑分页做法的 vAttention。</p>
+<h2>问题与动机</h2>
+<p>大模型的 decode 阶段每步只算一个词元，算力利用率很低，<strong>决定吞吐的是一批能同时塞进多少请求</strong>，而能塞多少取决于 KV cache 放不放得下。论文给的账：OPT-13B 每个词元的 KV cache 是 <code>2 (K和V) × 5120 (隐藏维度) × 40 (层) × 2 字节 ≈ 800 KB</code>，序列最长 2048 个词元，单个请求就可能要 <strong>1.6 GB</strong>。在 40 GB 的 A100 上跑 13B 模型，权重约占 65%，剩下约 30% 给 KV cache——这就是全部的「批次预算」。更糟的是，GPU 算力增长得比显存容量快，这个瓶颈只会越来越紧。</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 560 150" xmlns="http://www.w3.org/2000/svg">
+<text fill="#b9c0ca" font-size="12" font-weight="700" x="20" y="24">NVIDIA A100 40GB 上服务 13B 模型时的显存分布</text>
+<rect x="20" y="40" width="338" height="44" rx="4" fill="rgba(124,133,147,0.35)" stroke="#7c8593"/>
+<rect x="358" y="40" width="156" height="44" fill="rgba(240,180,41,0.28)" stroke="#f0b429"/>
+<rect x="514" y="40" width="26" height="44" rx="4" fill="rgba(255,255,255,0.05)" stroke="#5a6069"/>
+<text fill="#e7ebf1" font-size="13" text-anchor="middle" x="189" y="67">模型权重 26 GB（约 65%）</text>
+<text fill="#f5c451" font-size="12.5" text-anchor="middle" x="436" y="60">KV cache</text>
+<text fill="#f5c451" font-size="11.5" text-anchor="middle" x="436" y="76">&gt;30%</text>
+<text fill="#7c8593" font-size="11" text-anchor="middle" x="527" y="104">其他</text>
+<text fill="#cfd6de" font-size="11.5" x="20" y="112">权重是固定开销；KV cache 随「批里有多少请求 × 每个多长」而涨，</text>
+<text fill="#cfd6de" font-size="11.5" x="20" y="130">它管得好不好，直接决定一批能装多少请求，也就决定了吞吐。</text>
+</svg>
+<figcaption>图 1 · 显存预算（数字取自论文图 1）：留给 KV cache 的只有三成左右，浪费其中一点就意味着少服务一批请求。</figcaption>
+</figure>
+<p>而现有系统恰恰浪费最多。深度学习框架要求张量存放在连续内存里，于是 FasterTransformer、Orca 等系统为每个请求<strong>按可能的最大长度预分配一整段连续空间</strong>，带来三种浪费：一是<strong>预留（reserved）</strong>——将来才会生成的词元的位置现在就被占着；二是<strong>内部碎片</strong>——实际输出远短于最大长度，多出的部分永远用不上；三是<strong>外部碎片</strong>——不同大小的段之间留下的零碎空隙。论文实测，这些系统里真正存着词元状态的显存只占 <strong>20.4%–38.2%</strong>。此外，束搜索、并行采样中多条候选共用同一段提示，按连续布局却只能各存一份。真问题于是是：<strong>能否在不知道输出多长的前提下，让 KV cache 用多少占多少、并且能共享？</strong></p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 560 170" xmlns="http://www.w3.org/2000/svg">
+<text fill="#b9c0ca" font-size="12" font-weight="700" x="20" y="22">连续预分配：每个请求按最大长度占一整段</text>
+<text fill="#cfd6de" font-size="11.5" x="20" y="54">请求 A</text>
+<rect x="76" y="38" width="90" height="26" fill="rgba(240,180,41,0.45)" stroke="#f0b429"/>
+<rect x="166" y="38" width="44" height="26" fill="rgba(232,121,75,0.25)" stroke="#e8794b" stroke-dasharray="4 2"/>
+<rect x="210" y="38" width="120" height="26" fill="rgba(124,133,147,0.18)" stroke="#7c8593" stroke-dasharray="4 2"/>
+<rect x="330" y="38" width="36" height="26" fill="none" stroke="#3a3f47"/>
+<text fill="#cfd6de" font-size="11.5" x="20" y="98">请求 B</text>
+<rect x="76" y="82" width="60" height="26" fill="rgba(240,180,41,0.45)" stroke="#f0b429"/>
+<rect x="136" y="82" width="30" height="26" fill="rgba(232,121,75,0.25)" stroke="#e8794b" stroke-dasharray="4 2"/>
+<rect x="166" y="82" width="200" height="26" fill="rgba(124,133,147,0.18)" stroke="#7c8593" stroke-dasharray="4 2"/>
+<rect x="366" y="82" width="40" height="26" fill="none" stroke="#3a3f47"/>
+<text fill="#7c8593" font-size="10.5" text-anchor="middle" x="348" y="55">空隙</text>
+<text fill="#7c8593" font-size="10.5" text-anchor="middle" x="386" y="99">空隙</text>
+<rect x="428" y="40" width="12" height="12" fill="rgba(240,180,41,0.45)" stroke="#f0b429"/><text fill="#cfd6de" font-size="11" x="446" y="50">已存词元</text>
+<rect x="428" y="62" width="12" height="12" fill="rgba(232,121,75,0.25)" stroke="#e8794b"/><text fill="#cfd6de" font-size="11" x="446" y="72">预留（将来用）</text>
+<rect x="428" y="84" width="12" height="12" fill="rgba(124,133,147,0.18)" stroke="#7c8593"/><text fill="#cfd6de" font-size="11" x="446" y="94">内部碎片</text>
+<rect x="428" y="106" width="12" height="12" fill="none" stroke="#3a3f47"/><text fill="#cfd6de" font-size="11" x="446" y="116">外部碎片</text>
+<text fill="#e8794b" font-size="11.5" x="20" y="146">只有实心金色部分是真正有用的数据：论文测得仅占 20.4%–38.2%</text>
+</svg>
+<figcaption>图 2 · 三种浪费：为未来词元预留、实际长度短于最大长度留下的内部碎片、段与段之间的外部碎片。</figcaption>
+</figure>
+<h2>核心思想 / 方法</h2>
+<h3>想法一：PagedAttention——把 KV cache 当虚拟内存来管</h3>
+<p>论文的核心类比是作者自己给的：<strong>块 ≈ 页，词元 ≈ 字节，请求 ≈ 进程</strong>。每个序列的 KV cache 被切成若干 <strong>KV 块</strong>，每块固定装 B 个词元的 K 和 V（默认 B = 16）。序列看到的是一串<strong>逻辑块</strong>，按顺序编号；GPU 显存里则是一池<strong>物理块</strong>，谁空用谁。中间由每个序列的一张<strong>块表（block table）</strong>做映射，记录「逻辑块 i → 物理块 j，已填 k 个位置」。</p>
+<p>新词元生成时，先写进最后一个逻辑块的空位；写满了，块管理器才从空闲池里拿一个新物理块挂到块表上。于是 <strong>预留浪费消失</strong>（用到才分配），<strong>外部碎片消失</strong>（所有块一样大，任意空块都能用），<strong>内部碎片只剩每个序列最后一个块没填满的部分</strong>——最多 B−1 个词元。</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 560 260" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="va1" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"/></marker></defs>
+<text fill="#f5c451" font-size="12.5" font-weight="700" text-anchor="middle" x="80" y="22">逻辑块（序列视角）</text>
+<g font-size="11.5" fill="#e7ebf1">
+<rect x="20" y="36" width="120" height="34" rx="4" fill="rgba(240,180,41,0.22)" stroke="#f0b429"/><text x="30" y="58">逻辑 0 · 满 4/4</text>
+<rect x="20" y="80" width="120" height="34" rx="4" fill="rgba(240,180,41,0.22)" stroke="#f0b429"/><text x="30" y="102">逻辑 1 · 满 4/4</text>
+<rect x="20" y="124" width="120" height="34" rx="4" fill="rgba(240,180,41,0.10)" stroke="#f0b429" stroke-dasharray="4 2"/><text x="30" y="146">逻辑 2 · 填 1/4</text>
+</g>
+<text fill="#f5c451" font-size="12.5" font-weight="700" text-anchor="middle" x="240" y="22">块表</text>
+<rect x="180" y="36" width="120" height="122" rx="6" fill="rgba(255,255,255,0.03)" stroke="#7c8593"/>
+<g font-size="11.5" fill="#cfd6de">
+<text x="192" y="58">0 → 物理 7</text>
+<text x="192" y="102">1 → 物理 1</text>
+<text x="192" y="146">2 → 物理 3</text>
+</g>
+<text fill="#f5c451" font-size="12.5" font-weight="700" text-anchor="middle" x="460" y="22">物理块（GPU 显存池）</text>
+<g font-size="11" text-anchor="middle">
+<rect x="370" y="36" width="56" height="26" rx="3" fill="none" stroke="#3a3f47"/><text fill="#5a6069" x="398" y="53">0</text>
+<rect x="432" y="36" width="56" height="26" rx="3" fill="rgba(240,180,41,0.22)" stroke="#f0b429"/><text fill="#e7ebf1" x="460" y="53">1</text>
+<rect x="494" y="36" width="56" height="26" rx="3" fill="rgba(124,133,147,0.25)" stroke="#7c8593"/><text fill="#7c8593" x="522" y="53">2 别人</text>
+<rect x="370" y="70" width="56" height="26" rx="3" fill="rgba(240,180,41,0.10)" stroke="#f0b429" stroke-dasharray="4 2"/><text fill="#e7ebf1" x="398" y="87">3</text>
+<rect x="432" y="70" width="56" height="26" rx="3" fill="none" stroke="#3a3f47"/><text fill="#5a6069" x="460" y="87">4</text>
+<rect x="494" y="70" width="56" height="26" rx="3" fill="rgba(124,133,147,0.25)" stroke="#7c8593"/><text fill="#7c8593" x="522" y="87">5 别人</text>
+<rect x="370" y="104" width="56" height="26" rx="3" fill="rgba(124,133,147,0.25)" stroke="#7c8593"/><text fill="#7c8593" x="398" y="121">6 别人</text>
+<rect x="432" y="104" width="56" height="26" rx="3" fill="rgba(240,180,41,0.22)" stroke="#f0b429"/><text fill="#e7ebf1" x="460" y="121">7</text>
+<rect x="494" y="104" width="56" height="26" rx="3" fill="none" stroke="#3a3f47"/><text fill="#5a6069" x="522" y="121">8</text>
+</g>
+<g stroke="#e8794b" stroke-width="1.4" fill="none" marker-end="url(#va1)">
+<line x1="141" y1="53" x2="178" y2="53"/><line x1="141" y1="97" x2="178" y2="97"/><line x1="141" y1="141" x2="178" y2="141"/>
+<path d="M300,53 C350,53 380,140 430,120"/>
+<path d="M300,97 C350,97 400,40 431,48"/>
+<path d="M300,141 C340,141 360,96 382,96"/>
+</g>
+<text fill="#cfd6de" font-size="11.5" x="20" y="194">序列以为自己的 KV cache 是连续的 0、1、2 号块；实际上散落在物理块 7、1、3。</text>
+<text fill="#cfd6de" font-size="11.5" x="20" y="214">逻辑块 2 写满后，块管理器才从空闲池（如 0、4、8）再取一块挂上去。</text>
+<text fill="#e8794b" font-size="11.5" x="20" y="240">浪费只剩最后一块的空位（最多 B−1 个词元），论文测得总浪费 &lt; 4%</text>
+</svg>
+<figcaption>图 3 · PagedAttention 的块表（示意，块大小画成 4）：逻辑上连续、物理上分散，按需分配，与操作系统页表同构。</figcaption>
+</figure>
+<p>代价是注意力计算不能再假设 K、V 连续存放。PagedAttention 因此是一个<strong>新写的注意力 kernel</strong>：计算第 t 个词元的注意力时，按块表逐块取出物理块里的 K、V，在块内算分数 <code>qᵀK_j</code>、做 softmax 并加权 <code>V_j</code>，再把各块的结果合起来——数学上与普通注意力完全相同，只是「去哪里取数据」多了一层间接寻址。这层间接性让 kernel 变慢了一点（见局限），但换来了下面所有的灵活性。</p>
+<h3>想法二：块级共享与写时复制</h3>
+<p>有了间接寻址，<strong>多个逻辑块指向同一个物理块</strong>就成了顺手的事。vLLM 给每个物理块记一个<strong>引用计数</strong>：</p>
+<ul>
+<li><strong>并行采样</strong>：同一提示要采样 n 个回答，提示部分的 KV 块只存一份，n 条序列的块表都指过去。</li>
+<li><strong>写时复制（copy-on-write）</strong>：某条序列要往一个引用计数大于 1 的块里写新词元时，先复制出一个新物理块、把自己的块表改指过去，原块计数减一，再写——<strong>不写就永远不复制</strong>，与操作系统 <code>fork()</code> 后父子进程共享页面同一机制。</li>
+<li><strong>束搜索</strong>：候选之间不仅共享提示，还共享一段段生成结果，树状分叉、随时有分支被淘汰。以前要在候选间频繁拷贝大段 KV cache；在 vLLM 里，淘汰一个分支只是把它的块计数减一、归零即回收，拷贝只发生在最后一个块上。</li>
+<li><strong>共享前缀</strong>：很多请求带同一段系统提示词，可预先算好这段的 KV 块，各请求直接映射过去。</li>
+</ul>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 560 220" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="va2" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#7c8593"/></marker></defs>
+<text fill="#f5c451" font-size="12.5" font-weight="700" x="20" y="22">并行采样：两条序列共享提示块</text>
+<rect x="20" y="40" width="96" height="30" rx="4" fill="rgba(255,255,255,0.03)" stroke="#7c8593"/><text fill="#e7ebf1" font-size="12" text-anchor="middle" x="68" y="60">序列 A</text>
+<rect x="20" y="130" width="96" height="30" rx="4" fill="rgba(255,255,255,0.03)" stroke="#7c8593"/><text fill="#e7ebf1" font-size="12" text-anchor="middle" x="68" y="150">序列 B</text>
+<rect x="196" y="72" width="120" height="56" rx="6" fill="rgba(240,180,41,0.22)" stroke="#f0b429"/>
+<text fill="#e7ebf1" font-size="12" text-anchor="middle" x="256" y="95">提示块 7</text>
+<text fill="#f5c451" font-size="11.5" text-anchor="middle" x="256" y="114">引用计数 2 → 1</text>
+<g stroke="#7c8593" stroke-width="1.4" fill="none" marker-end="url(#va2)">
+<path d="M117,55 C150,55 160,90 194,92"/>
+<path d="M117,145 C150,145 160,112 194,110"/>
+</g>
+<rect x="396" y="40" width="144" height="30" rx="4" fill="rgba(232,121,75,0.10)" stroke="#e8794b" stroke-dasharray="4 2"/>
+<text fill="#e8794b" font-size="11.5" text-anchor="middle" x="468" y="60">块 3：块 7 的副本</text>
+<path d="M117,50 C220,20 330,30 394,52" stroke="#e8794b" stroke-width="1.4" fill="none" marker-end="url(#va2)" stroke-dasharray="5 3"/>
+<text fill="#cfd6de" font-size="11.5" x="330" y="104">A 要在块 7 的空位写新词元：</text>
+<text fill="#cfd6de" font-size="11.5" x="330" y="122">计数 &gt; 1 → 先复制到块 3，</text>
+<text fill="#cfd6de" font-size="11.5" x="330" y="140">A 改指块 3，块 7 计数减一；</text>
+<text fill="#cfd6de" font-size="11.5" x="330" y="158">B 再写时计数已为 1，直接写。</text>
+<text fill="#7c8593" font-size="11.5" x="20" y="200">满的提示块一直共享，复制只发生在最后一个被写入的块上</text>
+</svg>
+<figcaption>图 4 · 写时复制：引用计数大于 1 的块被写时才复制一份，与操作系统 fork 后共享页面的做法相同。</figcaption>
+</figure>
+<h3>想法三：调度与抢占——显存不够时整组让路</h3>
+<p>按需分配意味着可能「超卖」：一批请求开跑后越写越长，物理块可能用光。vLLM 采用<strong>先来先服务（FCFS）</strong>，需要时<strong>抢占最晚到达的请求</strong>，并且是<strong>全有或全无</strong>：一个序列（或一组共享块的序列，如束搜索的全部候选）的块要么全部留在 GPU、要么全部被腾出，因为注意力每步都要读整个前文，留一半毫无意义。被腾出的请求有两种恢复方式：</p>
+<ul>
+<li><strong>换出（swapping）</strong>：把它的块拷到 CPU 内存，有空时再拷回来——就是操作系统的换页。</li>
+<li><strong>重算（recomputation）</strong>：直接丢掉 KV cache，恢复时把「提示 + 已生成的词」当作新提示跑一遍 prefill。因为 prefill 一次并行处理所有词元，往往比逐词生成快得多，这比听起来便宜。</li>
+</ul>
+<p>论文比较发现，块很小时换出要做大量零碎的 PCIe 小拷贝，重算更划算；在 16–64 的中等块大小下两者端到端性能相当。</p>
+<h3>想法四：一个中心调度器，管住多卡</h3>
+<p>大模型常用 Megatron-LM 式的<strong>张量并行</strong>（tensor parallelism）：每张卡负责一部分注意力头。vLLM 只设<strong>一个中心化的 KV cache 管理器</strong>，所有卡共用同一张逻辑→物理映射：每张卡在相同的物理块编号里存放自己负责那些头的 K、V。调度器每步只需把块表随输入一起广播，各卡无需在显存管理上互相协商。</p>
+<h3>为什么块大小取 16</h3>
+<p>块大小 B 是一个两头拉扯的旋钮：太小，一个块里装的词元少，kernel 难以充分并行读取，块表也更长；太大，最后一块的内部碎片变多，共享的粒度也变粗（只有整块相同才能共享）。论文扫描后发现 B = 16 在多数负载下表现最好，并把它设为默认值。</p>
+<h2>关键结果</h2>
+<p>评测用 OPT-13B / 66B / 175B 与 LLaMA-13B，负载取自 <strong>ShareGPT</strong>（真实用户与 ChatGPT 的对话，输入输出较长）与 <strong>Alpaca</strong>（指令数据，较短），按泊松过程模拟到达；指标是不同请求速率下的<strong>归一化延迟</strong>（端到端延迟除以输出长度），看系统在延迟不失控的前提下能扛多高的速率。基线是 FasterTransformer 和自行复现的 Orca 三个变体（Oracle 假设预知真实输出长度、Pow2 按 2 的幂预留、Max 按最大长度预留）。代表性结论（以论文报告为准）：</p>
+<ul>
+<li><strong>吞吐</strong>：相同延迟水平下，vLLM 可承受的请求速率比 Orca 高 <strong>1.7–2.7 倍</strong>（对 Orca-Oracle）乃至 2.7–8 倍（对 Orca-Max），比 FasterTransformer 高至多 22 倍（ShareGPT 负载）；摘要概括为相对最先进系统 <strong>2–4 倍</strong>。序列越长、模型越大、解码算法越复杂，优势越明显。</li>
+<li><strong>批内请求数</strong>：OPT-13B + ShareGPT 下，vLLM 平均同时处理的请求数是 Orca-Oracle 的约 2.2 倍、Orca-Max 的约 4.3 倍。</li>
+<li><strong>显存利用</strong>：KV cache 的浪费从现有系统的六到八成降到 4% 以内。</li>
+<li><strong>共享的收益</strong>：在 Alpaca 负载上，并行采样省下 6.1%–9.8% 的 KV 块，束搜索省下 37.6%–55.2%。</li>
+<li><strong>代价</strong>：PagedAttention kernel 本身比 FasterTransformer 的连续版注意力 kernel 慢约 20%–26%，来自块表读取和额外分支；但端到端因批次更大而大幅领先。</li>
+</ul>
+<h2>为什么重要 / 影响</h2>
+<p>vLLM 于 2023 年 6 月开源（论文发表前已用于 LMSYS 的 Vicuna 演示和 Chatbot Arena），迅速成为开源大模型推理的事实标准之一；HuggingFace TGI、NVIDIA TensorRT-LLM 等引擎也先后引入分页式 KV cache。<strong>「KV cache 是需要操作系统式管理的一等资源」</strong>从此成为推理系统的共识：SGLang 的 RadixAttention 用前缀树在请求之间自动复用 KV 块，vLLM 自己加上了自动前缀缓存，Mooncake 等把 KV cache 进一步当作跨机器的分布式存储来管。</p>
+<p>更深一层，它把推理优化的主战场从「把单个 kernel 做快」扩展到<strong>「资源管理与调度」</strong>：吞吐上限由显存里能同时活着多少请求决定。这也让后来的 prefill/decode 分离、KV cache 量化与卸载、投机解码等工作，都默认站在「分页 KV cache + 连续批处理」这块地基上。</p>
+<h2>局限与批评</h2>
+<ul>
+<li><strong>间接寻址的开销与侵入性</strong>：注意力 kernel 必须重写才能理解块表，单 kernel 慢约 20%–26%；每出现一种新注意力变体或新硬件，都要再写分页版本。vAttention（Prabhu 等，ASPLOS 2025）正是从这里反驳：利用 CUDA 的虚拟内存接口，让 KV cache 在虚拟地址上保持连续、只在物理上按需分配，就能直接复用 FlashAttention 等现成 kernel。</li>
+<li><strong>只省显存，不省计算</strong>：它解决的是「装得下多少请求」。当批次已经大到计算成为瓶颈，或模型权重本身就占满显存时，分页带来的收益会缩小。</li>
+<li><strong>抢占有代价</strong>：被抢占的请求要么走 PCIe 换出换入，要么重算 prefill，尾延迟会变差；FCFS 加「抢最晚来的」是简单策略，不考虑请求优先级或服务等级目标（SLO）。</li>
+<li><strong>没有处理 prefill 与 decode 的互相干扰</strong>：一批里新来的长提示会拖慢正在逐词生成的请求。这一问题由后来的 chunked prefill（Sarathi-Serve）与 DistServe 的分离式部署专门解决。</li>
+</ul>
+<h2>越界 · 跨学科的联想</h2>
+<div class="crossx"><ul>
+<li><b>经济学 · 科尔奈的「短缺经济」</b>：Kornai 在《短缺经济学》（1980）里描述，计划经济下的企业因为软预算约束和供应不确定，会尽量囤积原料，于是整个系统一边短缺一边闲置。连续预分配就是这种结构：每个请求都按最坏情况囤一整段显存，结果新请求进不来，已占的空间却大半空着。不像在：企业囤积是受激励驱动的，请求多占显存只是因为事先不知道回答会写多长，背后没有谁在算计。</li>
+<li><b>进化生物学 · 大野乾的基因复制</b>：Ohno（1970）认为，基因复制出的冗余拷贝起初功能相同，后来一份积累突变、走向新功能，这是演化出新基因的主要来源。写时复制也是这样，先共用，要改的时候才分开。不像在：基因复制是一开始就真的复制出一份，vLLM 要等到真有写入才复制。</li>
+<li><b>航空经济学 · 超售与「自愿让座」</b>：经济学家 Julian Simon（1968）提议，航空公司超售后应出价请乘客自愿改签，而不是随机拒载。vLLM 也是「超售」显存再靠抢占兜底；不像在：被抢占的请求得不到补偿，只承担额外延迟，选谁让路也只看到达先后。</li>
+<li><b>神经科学 · 拉什利寻找记忆痕迹</b>：Lashley（1950）切除大鼠皮层的不同部位，始终找不到某段记忆的固定存放点，提出记忆分布在皮层各处。逻辑上连续的序列、物理上散落各处，是同一种「位置不等于内容」；不像在：大脑没有块表这样的索引，回忆是按内容触发的。</li>
+</ul></div>
+<h2>十条要点</h2>
+<ol class="takeaways">
+<li>vLLM（Kwon 等，SOSP 2023）指出大模型推理吞吐的上限主要取决于 KV cache 的显存管理。</li>
+<li>OPT-13B 每个词元的 KV cache 约 800 KB，单个 2048 词元的请求最多要占 1.6 GB 显存。</li>
+<li>按最大长度连续预分配带来预留、内部碎片、外部碎片三种浪费，实际利用率只有 20.4%–38.2%。</li>
+<li>PagedAttention 把 KV cache 切成固定大小的块，用块表把逻辑连续的序列映射到不连续的物理块。</li>
+<li>块按需分配、大小一致，浪费只剩每个序列最后一块的空位，总浪费低于 4%。</li>
+<li>物理块带引用计数，并行采样与束搜索共享提示块，写入共享块时才写时复制。</li>
+<li>显存不够时按先来先服务抢占最晚到达的整组序列，恢复时选择换出到 CPU 或重算 prefill。</li>
+<li>相同延迟下，vLLM 的吞吐比 FasterTransformer 与 Orca 高 2–4 倍，代价是注意力 kernel 慢约 20%–26%。</li>
+<li>分页式 KV cache 成为 TGI、TensorRT-LLM、SGLang 等推理引擎的共同地基，vAttention 则主张改用 CUDA 虚拟内存保持连续。</li>
+<li>每个请求按最坏情况囤积显存导致整体短缺又闲置，结构上像科尔奈描述的短缺经济。</li>
+</ol>
+</div>
+<footer>IT 论文精读 · 读完这页 ≈ 拿到这篇论文的核心；想看 PagedAttention kernel 细节、各负载下的完整曲线与消融实验，再去翻原文。</footer>
+</div>
+<script>
+(function(){var KEY='cspapers-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script src="https://hub.cissychen.com/comments.js" defer></script>
+<script src="https://hub.cissychen.com/search.js" defer></script>
+<script src="https://hub.cissychen.com/index-button.js" defer></script>
+<script src="https://hub.cissychen.com/i18n-tts.js" defer></script>
+</body></html>
