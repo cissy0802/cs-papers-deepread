@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>DistServe + Mooncake：分离式大模型推理 — IT 论文精读 Paper 77</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display","Noto Sans SC",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#f0b429;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#f0b429 0%,#e8794b 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#f0b429;text-decoration:none;border:1px solid rgba(240,180,41,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#f0b429;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(240,180,41,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#f5c451;font-style:normal}
+code{background:#171b21;color:#f5c451;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(240,180,41,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(240,180,41,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#f0b429,#e8794b);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#f0b429;text-decoration:none;border-bottom:1px dashed rgba(240,180,41,0.5);cursor:pointer}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(240,180,41,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.tl{background:rgba(240,180,41,0.06);border-left:3px solid #f0b429;border-radius:6px;padding:14px 18px;margin-top:10px}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.16);font-size:0.82rem;color:#5a6069}
+.crossx{border:1px solid rgba(232,121,75,.32);border-radius:12px;padding:6px 22px;margin:22px 0;background:rgba(232,121,75,.05)}
+.crossx ul{list-style:none;margin-left:0}
+.crossx li{margin:14px 0;font-size:.95rem}
+.crossx b{color:#e8794b}
+.takeaways{counter-reset:tk;list-style:none;margin:18px 0 0;padding:0;border:1px solid rgba(240,180,41,.3);border-radius:12px;background:rgba(240,180,41,.04)}
+.takeaways li{counter-increment:tk;position:relative;margin:0;padding:11px 18px 11px 52px;border-top:1px solid rgba(240,180,41,.12);font-size:.96rem;line-height:1.75}
+.takeaways li:first-child{border-top:none}
+.takeaways li::before{content:counter(tk,decimal-leading-zero);position:absolute;left:18px;top:12px;font-family:"SF Mono",Menlo,monospace;font-size:.78rem;color:#f0b429}
+</style></head><body>
+<div class="container">
+<p class="top">IT 论文精读 · PAPER 77</p>
+<h1>DistServe + Mooncake：把大模型推理拆成两条流水线</h1>
+<p class="sub">Zhong 等 · 北京大学 / UCSD 等 · OSDI 2024 ｜ Qin 等 · Moonshot AI / 清华 · FAST 2025</p>
+<p class="langbar"><a href="distserve-mooncake-paper77.en.html">EN →</a></p>
+<div class="modebar">
+<button data-mode="pop">科普版</button>
+<button data-mode="deep">精读版</button>
+</div>
+<div class="mode mode-pop">
+<h2>这两篇论文干了什么？</h2>
+<p>你问 ChatGPT 或 Kimi 一个问题，它要做两件很不一样的事：先<strong>一口气读完你的问题</strong>（有时是一整份几十页的文档），再<strong>一个字一个字地往外写回答</strong>。以前，这两件事挤在同一块显卡上轮流做。2024 年北大等团队的 DistServe 发现：<strong>把它们拆到不同的显卡上分开做</strong>，同样多的机器能在不让用户等太久的前提下多接好几倍的请求。月之暗面（Kimi 背后的公司）的 Mooncake 更进一步：把整个机房里闲着的内存和硬盘连成一个大仓库，专门存「读过的东西」，下次遇到同样的开头就不用再读一遍。</p>
+<h2>先说个怪事：读得快的人反倒拖慢了写字的人</h2>
+<p>想象一个小餐馆只有一位厨师，既要<strong>备菜</strong>（把一整筐食材一次性洗好切好，很累但一会儿就完），又要<strong>出菜</strong>（每隔几秒给每桌端一小盘，动作轻但不能断）。来一位新客人，厨师就得停下出菜去备他那一大筐，所有正在吃的桌子都被晾着。反过来，为了不让吃着的桌子断档，新客人的备菜又得排队。</p>
+<p>显卡就是这位厨师。「读问题」像备菜：一次处理很多字，力气活；「写回答」像出菜：每次只写一个字，但每个字都要回头翻一遍笔记，主要卡在翻笔记的速度上。两件事挤在一起，<strong>谁都做不好</strong>。</p>
+<h2>新在哪：分成备菜间和出菜间</h2>
+<p>DistServe 的点子很朴素：<strong>开两个厨房</strong>。一批显卡只负责读问题，另一批只负责写回答，读完的人把笔记交给写的人。分开以后，两边可以按各自的脾气来安排：备菜间要「快」，就让几块显卡合力快速读完一个问题；出菜间要「稳」，就让一块显卡同时照顾很多桌。两边各需要多少台机器，也能根据用户最在意的两个时间——「多久看到第一个字」和「后面每个字出得多快」——分别算出来。</p>
+<h2>怎么做到的：交接笔记，再把笔记存进大仓库</h2>
+<p>拆开以后多了一道手续：读问题时记下的那堆「笔记」得搬到写回答的显卡上。这堆笔记不小，所以 DistServe 会尽量把搭档放在同一台机器里，走机器内部的快车道搬。</p>
+<p>Mooncake 看到了另一层浪费：Kimi 的用户经常拿同一份长文档反复提问，每次都从头读一遍太亏。于是它把所有机器上<strong>平时闲着的内存和硬盘</strong>拼成一个共享的「笔记仓库」，读过的开头存进去；新问题来时，调度员先查仓库里有没有现成的笔记，<strong>挑一台既不忙、又能少读一点的机器</strong>去接。忙不过来的时候，它会在开工之前就礼貌地请部分请求稍后再来，免得读到一半才发现写不过来、白读一场。</p>
+<h2>带来了什么</h2>
+<p>「读」和「写」分开做，如今已是大模型服务的常见做法，主流开源推理引擎都支持这种拆法，Mooncake 的搬运组件也被它们集成。代价也很实在：多了搬笔记这一步，对机器之间的网速要求高，系统也更复杂，小规模部署不一定划算。</p>
+<h2>一句话记住</h2>
+<div class="tl">
+<p>大模型回答分「读问题」和「写回答」两步，脾气完全不同，挤在一块显卡上会互相拖累。DistServe 把它们拆到两批显卡上、各按所需配置；Mooncake 再把全机房闲置的内存硬盘拼成笔记仓库，读过的不再重读——用多花一点存储，换少算很多遍。</p>
+</div>
+<p class="switch-hint">想看 TTFT / TPOT、goodput 的定义、并行配置搜索、KV cache 池与调度算法的细节？ <a data-mode="deep">→ 切到精读版</a></p>
+</div>
+<div class="mode mode-deep" hidden="">
+<h2>一句话</h2>
+<p class="lead">DistServe 证明：大模型推理的两个阶段——算力密集的 <strong>prefill</strong> 和显存带宽密集的 <strong>decode</strong>——放在同一批 GPU 上会<strong>互相干扰并被迫共用一套并行配置</strong>；把它们<strong>分离（disaggregate）</strong>到不同 GPU 上、各自优化，以「满足延迟 SLO 的吞吐」（goodput）计，可多服务 7.4 倍请求或承受严 12.6 倍的 SLO。Mooncake 在分离架构上再进一步，<strong>以 KV cache 为中心</strong>：把集群闲置的 CPU 内存、SSD 用 RDMA 织成全局 KV cache 池，调度围绕「缓存命中 + 负载」展开，用存储换计算，支撑 Kimi 的长上下文服务。</p>
+<h2>Glossary · 术语表</h2>
+<div class="glossary">
+<ul>
+<li><strong>推理服务（LLM serving）</strong>：把训练好的模型部署成在线服务，持续接收请求并生成回答。</li>
+<li><strong>词元（token）</strong>：模型处理文本的基本单位，大致相当于一个词或半个词。</li>
+<li><strong>KV cache</strong>：生成时，每个已处理词元在每一层算出的「键 K / 值 V」被存起来，后面的词元直接复用、不必重算；它随上下文长度线性增长，很占显存。</li>
+<li><strong>Prefill / Decode</strong>：一次请求的两段——先把整段输入一次性并行过一遍模型、建立 KV cache 并吐出第一个词元（prefill），再一个词元一个词元地自回归生成（decode）。</li>
+<li><strong>算力密集 vs 带宽密集（compute-bound / memory-bound）</strong>：前者瓶颈在 GPU 每秒能做多少乘加，后者瓶颈在每秒能从显存搬多少数据。</li>
+<li><strong>批处理（batching）</strong>：把多个请求拼成一批一起算，一次读权重服务多人；对 decode 尤其有效。</li>
+<li><strong>张量并行 / 流水线并行（tensor / pipeline parallelism）</strong>：前者把每一层的矩阵切开分给多卡同时算（论文称 intra-op），后者把不同层分给不同卡、像流水线一样接力（inter-op）。</li>
+<li><strong>SLO（service level objective）</strong>：服务等级目标，例如「90% 的请求首字延迟低于某值」。</li>
+<li><strong>RDMA</strong>：远程直接内存访问，让一台机器绕过对方 CPU、直接读写另一台机器的内存，延迟低、带宽高。</li>
+<li><strong>前缀缓存（prefix caching）</strong>：不同请求开头相同（同一系统提示、同一份文档）时，复用这段开头已算好的 KV cache。</li>
+</ul>
+</div>
+<h2>坐标</h2>
+<p>DistServe 由 Yinmin Zhong、Shengyu Liu 等完成，通讯作者包括北京大学金鑫与 UCSD 张昊，发表于 OSDI 2024（arXiv:2401.09670）。Mooncake 由 Moonshot AI 与清华大学的 Ruoyu Qin、Zheming Li 等完成，获 USENIX FAST 2025 最佳论文（arXiv:2407.00079），是 Kimi 线上服务的底座。两者接续 Orca 的迭代级调度与 vLLM 的分页 KV cache；同期有微软的 Splitwise（ISCA 2024）提出同样的分离思路，而 Sarathi-Serve 的 chunked prefill 则代表「不拆、在同卡上切碎 prefill」的另一条路。</p>
+<h2>问题与动机</h2>
+<p>大模型服务的用户体验由两个延迟刻画：<strong>TTFT</strong>（time to first token，从发出请求到看见第一个字，主要由 prefill 决定）和 <strong>TPOT</strong>（time per output token，之后每个字的平均间隔，由 decode 决定；Mooncake 用基本等价的 TBT，time between tokens）。不同应用侧重不同：代码补全最在意 TTFT，长文摘要更在意 TPOT。</p>
+<p>此前的系统（vLLM、DeepSpeed-MII 等）把两个阶段<strong>放在同一批 GPU 上</strong>，用连续批处理把新请求的 prefill 和老请求的 decode 混在一起跑，目标是把总吞吐做高。DistServe 指出这里有两个结构性问题：</p>
+<ul>
+<li><strong>互相干扰</strong>：prefill 一次处理成百上千个词元，一个 decode 步只处理每个请求的一个词元。把一个长 prefill 塞进 decode 批，这一步的耗时被拉长许多倍，所有正在生成的请求 TPOT 同时变差；若为保护 decode 而让 prefill 排队，TTFT 又变差。DeepSpeed-MII 的 chunked prefill 把 prefill 切成小块混入，缓和但不消除干扰，且切块越小、prefill 本身效率越低。</li>
+<li><strong>资源与并行配置被绑死</strong>：prefill 是算力密集，批稍大就把 GPU 算满；decode 是带宽密集，单个请求几乎用不动算力，需要大批次才划算。两者想要的并行策略也不同，同置时却只能共用一套张量并行 / 流水线并行配置、按同一比例扩容。</li>
+</ul>
+<p>于是在严格 SLO 下，同置系统只能压低负载或过量配置 GPU。DistServe 因此把优化目标从「总吞吐」换成 <strong>goodput</strong>：在满足 SLO 达成率（如 90% 请求同时满足 TTFT 与 TPOT 上限）的前提下，系统能承受的最大请求速率，并看<strong>每张 GPU 的 goodput</strong>。</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 560 250" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="ds1" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"/></marker></defs>
+<text fill="#b9c0ca" font-size="12" font-weight="700" x="20" y="22">同置：一块 GPU 轮流跑 prefill 和 decode</text>
+<text fill="#7c8593" font-size="11" x="20" y="52">GPU</text>
+<g fill="rgba(124,133,147,0.35)" stroke="#7c8593">
+<rect x="56" y="38" width="22" height="22" rx="2"/><rect x="82" y="38" width="22" height="22" rx="2"/><rect x="108" y="38" width="22" height="22" rx="2"/>
+<rect x="290" y="38" width="22" height="22" rx="2"/><rect x="316" y="38" width="22" height="22" rx="2"/><rect x="342" y="38" width="22" height="22" rx="2"/>
+</g>
+<rect x="134" y="38" width="152" height="22" rx="2" fill="rgba(240,180,41,0.40)" stroke="#f0b429"/>
+<text fill="#0f1216" font-size="11" font-weight="700" text-anchor="middle" x="210" y="53">新请求的 prefill</text>
+<path d="M130,72 L290,72" stroke="#e8794b" stroke-width="1.4" fill="none" marker-end="url(#ds1)"/>
+<text fill="#e8794b" font-size="11" x="138" y="88">正在生成的请求全被卡住：TPOT 飙升</text>
+<rect x="390" y="38" width="12" height="12" fill="rgba(240,180,41,0.40)" stroke="#f0b429"/><text fill="#cfd6de" font-size="11" x="408" y="48">prefill（算力密集）</text>
+<rect x="390" y="58" width="12" height="12" fill="rgba(124,133,147,0.35)" stroke="#7c8593"/><text fill="#cfd6de" font-size="11" x="408" y="68">decode 步（带宽密集）</text>
+<text fill="#b9c0ca" font-size="12" font-weight="700" x="20" y="126">分离：prefill 和 decode 各占一批 GPU</text>
+<text fill="#7c8593" font-size="11" x="20" y="156">GPU-P</text>
+<g fill="rgba(240,180,41,0.40)" stroke="#f0b429">
+<rect x="66" y="142" width="96" height="22" rx="2"/><rect x="166" y="142" width="96" height="22" rx="2"/><rect x="266" y="142" width="96" height="22" rx="2"/>
+</g>
+<text fill="#7c8593" font-size="11" x="20" y="212">GPU-D</text>
+<g fill="rgba(124,133,147,0.35)" stroke="#7c8593">
+<rect x="66" y="198" width="22" height="22" rx="2"/><rect x="92" y="198" width="22" height="22" rx="2"/><rect x="118" y="198" width="22" height="22" rx="2"/><rect x="144" y="198" width="22" height="22" rx="2"/><rect x="170" y="198" width="22" height="22" rx="2"/><rect x="196" y="198" width="22" height="22" rx="2"/><rect x="222" y="198" width="22" height="22" rx="2"/><rect x="248" y="198" width="22" height="22" rx="2"/><rect x="274" y="198" width="22" height="22" rx="2"/><rect x="300" y="198" width="22" height="22" rx="2"/><rect x="326" y="198" width="22" height="22" rx="2"/><rect x="352" y="198" width="22" height="22" rx="2"/>
+</g>
+<path d="M162,166 L180,196" stroke="#e8794b" stroke-width="1.3" fill="none" marker-end="url(#ds1)" stroke-dasharray="4 2"/>
+<path d="M262,166 L280,196" stroke="#e8794b" stroke-width="1.3" fill="none" marker-end="url(#ds1)" stroke-dasharray="4 2"/>
+<text fill="#e8794b" font-size="11" x="390" y="178">虚线：KV cache 交接</text>
+<text fill="#cfd6de" font-size="11" x="390" y="198">prefill 连续跑 → TTFT 稳</text>
+<text fill="#cfd6de" font-size="11" x="390" y="216">decode 不被打断 → TPOT 稳</text>
+<text fill="#7c8593" font-size="11" x="390" y="234">（示意，非真实比例）</text>
+</svg>
+<figcaption>图 1 · 同置时一个长 prefill 会把所有正在 decode 的请求卡住；分离后两边各跑各的，代价是要把 KV cache 从 prefill 卡搬到 decode 卡。</figcaption>
+</figure>
+<h2>核心思想 / 方法</h2>
+<h3>想法一（DistServe）：把 prefill 和 decode 拆成两类实例</h3>
+<p>DistServe 把一个模型部署成两类<strong>实例</strong>：prefill 实例只做 prefill，算完第一个词元后把这个请求的 KV cache 发给某个 decode 实例，后者接着逐词生成。<strong>拆开本身就消除了干扰</strong>：decode 批里再也不会突然插进一个长 prefill；prefill 也不必为了照顾 decode 而排队或切碎。</p>
+<p>直觉上，这像把混用的车道拆成货车道和小车道：混在一条道上，一辆货车（prefill）就能让后面所有小车（decode）停下。</p>
+<h3>想法二（DistServe）：每个阶段按自己的脾气选并行度与数量</h3>
+<p>拆开的真正红利是<strong>解耦</strong>：两类实例可以用<strong>不同的 GPU 数量、不同的并行策略、不同的副本数</strong>。论文的分析要点：</p>
+<ul>
+<li><strong>prefill 怕排队</strong>。论文用排队论（把 prefill 实例近似成 M/D/1 队列：请求随机到达、每个服务时间固定、一个服务台）说明：请求率低时，<strong>张量并行</strong>直接缩短每个请求的执行时间，TTFT 更低；请求率高时排队时间占主导，<strong>流水线并行</strong>能提升可承受的速率、更划算。</li>
+<li><strong>decode 要大批次</strong>。单个 decode 步主要在读权重和 KV cache，批越大，读一次权重服务的人越多。一个 prefill 实例的产出往往能喂饱 decode 实例的大批次；decode 侧加张量并行能降 TPOT，但收益递减，流水线并行则近乎线性地提升吞吐。</li>
+</ul>
+<p>具体配置由一个<strong>放置算法</strong>搜出来：给定模型、集群、SLO 和历史负载的输入/输出长度分布，DistServe 用一个基于性能模型的<strong>模拟器</strong>估计每种配置的 goodput，枚举 prefill 和 decode 各自的并行配置，再决定两类实例各复制几份，使「每张 GPU 的 goodput」最大。</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 560 240" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="ds2" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"/></marker></defs>
+<rect x="14" y="94" width="76" height="44" rx="6" fill="rgba(255,255,255,0.03)" stroke="#7c8593"/>
+<text fill="#e7ebf1" font-size="12" text-anchor="middle" x="52" y="114">请求</text><text fill="#7c8593" font-size="10.5" text-anchor="middle" x="52" y="130">输入提示</text>
+<rect x="124" y="30" width="150" height="172" rx="8" fill="rgba(240,180,41,0.06)" stroke="#f0b429"/>
+<text fill="#f5c451" font-size="12.5" font-weight="700" text-anchor="middle" x="199" y="50">Prefill 实例 ×2</text>
+<rect x="138" y="62" width="122" height="54" rx="5" fill="rgba(240,180,41,0.22)" stroke="#f0b429"/>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="199" y="84">实例 P1</text><text fill="#cfd6de" font-size="10.5" text-anchor="middle" x="199" y="102">4 卡张量并行</text>
+<rect x="138" y="126" width="122" height="54" rx="5" fill="rgba(240,180,41,0.22)" stroke="#f0b429"/>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="199" y="148">实例 P2</text><text fill="#cfd6de" font-size="10.5" text-anchor="middle" x="199" y="166">4 卡张量并行</text>
+<rect x="356" y="30" width="150" height="172" rx="8" fill="rgba(124,133,147,0.08)" stroke="#7c8593"/>
+<text fill="#cfd6de" font-size="12.5" font-weight="700" text-anchor="middle" x="431" y="50">Decode 实例 ×1</text>
+<rect x="370" y="62" width="122" height="118" rx="5" fill="rgba(124,133,147,0.25)" stroke="#7c8593"/>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="431" y="96">实例 D1</text><text fill="#cfd6de" font-size="10.5" text-anchor="middle" x="431" y="116">2 卡张量 × 2 段流水线</text><text fill="#cfd6de" font-size="10.5" text-anchor="middle" x="431" y="134">大批次逐词生成</text>
+<g stroke="#e8794b" stroke-width="1.4" fill="none" marker-end="url(#ds2)">
+<path d="M90,112 C110,100 118,92 136,89"/><path d="M90,120 C110,134 118,148 136,153"/>
+<path d="M261,89 C300,89 330,100 368,108"/><path d="M261,153 C300,153 330,140 368,134"/>
+<path d="M493,121 L540,121"/>
+</g>
+<text fill="#e8794b" font-size="11" text-anchor="middle" x="314" y="80">KV cache</text>
+<text fill="#cfd6de" font-size="10.5" text-anchor="middle" x="530" y="112">输出</text>
+<text fill="#cfd6de" font-size="11.5" x="20" y="226">两侧数量、并行方式各自独立，由模拟器在 SLO 约束下搜出（数字为示意）</text>
+</svg>
+<figcaption>图 2 · DistServe 的部署形态：prefill 与 decode 是两类独立实例，各有自己的并行配置与副本数，中间只交接 KV cache。</figcaption>
+</figure>
+<h3>想法三（DistServe）：让 KV cache 搬家走最快的路</h3>
+<p>拆开的代价是每个请求都要把 prefill 生成的 KV cache 搬到 decode 实例，长提示的 KV cache 动辄数百 MB 到 GB 级。论文分两种集群处理：<strong>机间带宽高</strong>（如 InfiniBand）时，可以自由放置；<strong>机间带宽低</strong>时，放置算法额外加一条约束——把 prefill 与 decode 中<strong>负责同一段模型层</strong>的那部分放在同一台机器内，这样 KV cache 只需通过机内的 NVLink 搬运，因为每段层只需要自己那几层的 KV cache。论文报告，在这种放置下传输开销在端到端延迟中占比很小（OPT-175B 上不到 0.1%）。</p>
+<h3>想法四（Mooncake）：以 KV cache 为中心，把闲置内存织成全局池</h3>
+<p>Mooncake 同样把 prefill 与 decode 分成两个集群，但它从 Kimi 的真实负载出发：<strong>输入远长于输出</strong>（长文档、长对话），且大量请求<strong>共享长前缀</strong>。此时最贵的是 prefill，而最便宜的节省方式是<strong>别重复算已经算过的前缀</strong>。论文的口号是<strong>「用更多存储换更少计算」</strong>。</p>
+<ul>
+<li><strong>Mooncake Store（分布式 KV cache 池）</strong>：GPU 服务器上的 CPU 内存和 SSD 平时大多闲着。Mooncake 把它们切成页式的 KV cache 块，用前缀的哈希作为块的身份，存进一个全集群共享的池子；块之间通过 <strong>RDMA</strong> 的传输引擎（Transfer Engine）在机器间高速搬运。热门前缀的块可以复制多份，分散访问压力。</li>
+<li><strong>逐层预填（layer-wise prefill）</strong>：prefill 算完一层就把这一层的 KV cache 异步写出，计算和传输重叠，长输入不必等全部算完再搬。</li>
+<li><strong>分块流水线并行（chunked pipeline parallelism）</strong>：特别长的输入切成若干块，在多台 prefill 节点组成的流水线上依次推进，缩短超长上下文的 TTFT。</li>
+</ul>
+<h3>想法五（Mooncake）：缓存感知调度与「过载时早点说不」</h3>
+<p>全局调度器 <strong>Conductor</strong> 为每个新请求挑 prefill 节点时，不只看谁闲：它估计每个候选节点的 TTFT ≈ <strong>排队时间 + 扣除缓存命中后的 prefill 时间 + 把缓存从别处搬过来的时间</strong>，选最小的。缓存命中长的节点能少算很多，但可能正忙；空闲节点没有缓存，要么重算、要么远程拉取——调度就是在这几项之间权衡。decode 节点则按 TBT 的余量挑。</p>
+<p>Kimi 的实际情况是 GPU 长期不够用，<strong>过载是常态而非例外</strong>。Mooncake 因此加入面向过载的调度：如果预计 decode 侧装不下，就<strong>在 prefill 之前拒绝</strong>请求，避免白白耗掉 prefill 算力。论文还发现，若按「此刻」的 decode 负载拒绝，会因为 prefill 与 decode 之间的时间差引发负载振荡（一会儿拒太多、一会儿拒太少），于是改成<strong>基于预测的提前拒绝</strong>：估计请求完成 prefill 时 decode 侧会是什么负载，再决定收不收。</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 560 260" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="ds3" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"/></marker></defs>
+<rect x="170" y="14" width="220" height="44" rx="8" fill="rgba(240,180,41,0.16)" stroke="#f0b429"/>
+<text fill="#f5c451" font-size="12.5" font-weight="700" text-anchor="middle" x="280" y="34">Conductor 全局调度器</text>
+<text fill="#cfd6de" font-size="10.5" text-anchor="middle" x="280" y="50">缓存命中 × 排队 × 搬运 → 选节点；过载早拒</text>
+<rect x="40" y="88" width="200" height="62" rx="8" fill="rgba(240,180,41,0.22)" stroke="#f0b429"/>
+<text fill="#e7ebf1" font-size="12" text-anchor="middle" x="140" y="112">Prefill 集群</text><text fill="#cfd6de" font-size="10.5" text-anchor="middle" x="140" y="130">逐层预填 · 分块流水线</text>
+<rect x="320" y="88" width="200" height="62" rx="8" fill="rgba(124,133,147,0.25)" stroke="#7c8593"/>
+<text fill="#e7ebf1" font-size="12" text-anchor="middle" x="420" y="112">Decode 集群</text><text fill="#cfd6de" font-size="10.5" text-anchor="middle" x="420" y="130">大批次逐词生成</text>
+<rect x="40" y="184" width="480" height="56" rx="8" fill="rgba(232,121,75,0.08)" stroke="#e8794b" stroke-dasharray="5 3"/>
+<text fill="#e8794b" font-size="12.5" font-weight="700" text-anchor="middle" x="280" y="206">Mooncake Store：全集群闲置 CPU 内存 + SSD 组成的 KV cache 池</text>
+<text fill="#cfd6de" font-size="10.5" text-anchor="middle" x="280" y="226">按前缀哈希寻址 · 热块多副本 · 经 RDMA 传输引擎在机器间搬运</text>
+<g stroke="#e8794b" stroke-width="1.4" fill="none" marker-end="url(#ds3)">
+<path d="M220,58 L170,86"/><path d="M340,58 L390,86"/>
+<path d="M100,182 L100,152"/>
+<path d="M180,152 L180,182"/>
+<path d="M440,182 L440,152"/>
+</g>
+<text fill="#cfd6de" font-size="10" x="20" y="172">复用前缀</text>
+<text fill="#cfd6de" font-size="10" x="188" y="172">写入新算的</text>
+<text fill="#cfd6de" font-size="10" x="448" y="172">取 KV 生成</text>
+</svg>
+<figcaption>图 3 · Mooncake 的 KV cache 中心架构：prefill 先查池子复用前缀、再把新算的 KV cache 逐层写入；decode 从池里取走继续生成，调度器围绕缓存与负载做决策。</figcaption>
+</figure>
+<h2>关键结果</h2>
+<p><strong>DistServe</strong> 在 OPT-13B / 66B / 175B 上评测三类负载：聊天（ShareGPT）、代码补全（HumanEval）、长文摘要（LongBench），每类有各自的 TTFT / TPOT SLO；基线是 vLLM 与带 chunked prefill 的 DeepSpeed-MII。以 90% SLO 达成率为准，DistServe 相对最好的基线能多服务至多 <strong>7.4 倍</strong>的请求速率，或在同样速率下承受严至多 <strong>12.6 倍</strong>的 SLO。优势在 SLO 严、两阶段延迟要求差异大的负载上最明显；KV cache 传输在合适放置下只占端到端延迟的极小部分。</p>
+<p><strong>Mooncake</strong> 的 arXiv 版本报告：在模拟的长上下文场景中，满足 SLO 的前提下吞吐比基线方法最高提升 <strong>525%</strong>；在真实负载下，新架构让 Kimi 能多处理约 <strong>75%</strong> 的请求（正式版另有在 A800、H800 集群上的数据，以论文为准）。论文还公开了脱敏的真实请求轨迹。</p>
+<h2>为什么重要 / 影响</h2>
+<p>这两篇（连同同期的 Splitwise）把「<strong>prefill / decode 分离</strong>」从一个想法变成了大规模推理的主流部署形态。DeepSeek 在 V3 技术报告里描述的线上部署就把 prefill 和 decode 分到不同规模的集群；vLLM、SGLang 相继支持 PD 分离，NVIDIA 2025 年开源的 Dynamo 推理框架也以分离式服务为核心卖点；Mooncake 的 Transfer Engine 与 Store 开源后被这些引擎集成。</p>
+<p>更深的影响在于<strong>思维方式</strong>：DistServe 让「满足 SLO 的单位成本」成为推理系统的标准评价方式；Mooncake 把 KV cache 从请求的临时内存升格为<strong>可共享、可调度、可跨机存储的数据资产</strong>，推理集群开始像分布式存储系统一样设计。</p>
+<h2>局限与批评</h2>
+<ul>
+<li><strong>小规模不一定划算</strong>：分离至少需要两类实例，GPU 少、请求稀时难以分别配满；Sarathi-Serve 等 chunked prefill 方案认为，同置并切碎 prefill 能以更简单的系统拿到相当一部分收益，在中小部署里往往更实用。</li>
+<li><strong>依赖网络带宽</strong>：KV cache 交接与远程缓存拉取都吃带宽；DistServe 的放置算法在低带宽集群上要牺牲一部分放置自由度，Mooncake 则依赖 RDMA。KV 量化、MLA 等压缩手段因此成了配套。</li>
+<li><strong>静态比例与负载漂移</strong>：prefill / decode 的最佳配比取决于输入输出长度分布，负载一变就可能失衡。DistServe 依赖周期性重新规划，后续工作在研究动态切换角色。</li>
+<li><strong>Mooncake 的结论绑定 Kimi 负载</strong>：长输入、高前缀复用、长期过载，是它的收益来源；输入短、前缀各不相同的负载上，KV 池的价值会小很多。提前拒绝也是 GPU 不足时以体验换稳定的取舍。</li>
+<li><strong>容错与复杂度</strong>：状态在机器间流动，故障处理更难；DistServe 论文自己也把容错列为待解决问题。</li>
+</ul>
+<h2>越界 · 跨学科的联想</h2>
+<div class="crossx"><ul>
+<li><b>经济学 · 斯密的分工与科斯的交易成本</b>：斯密在《国富论》开篇用制针工场说明，把工序拆给专人能成倍提高产量；科斯（1937）追问的则是另一面——分工越细，交接与协调的成本越高，所以企业的边界停在两者相抵之处。DistServe 正好落在这条线上：拆开 prefill 与 decode 是分工红利，KV cache 搬运就是交易成本，放置算法把搭档塞进同一台机器，等于把这笔交易「内部化」到企业里面。不像在：斯密的红利主要来自工人熟能生巧，而 GPU 不会越做越熟，红利来自不再互相打断、能各选各的配置。</li>
+<li><b>生物学 · 威尔逊研究的蚂蚁品级分工</b>：E. O. Wilson 研究过的切叶蚁等物种里，工蚁按体型分成不同品级，大个负责切割和防卫，小个照料菌圃，各自的身体结构就是为任务配置的。prefill 和 decode 实例也各有专门的「体型」（并行配置）。不像在：蚂蚁的品级由发育决定、成年后改不了，DistServe 的配比可以随负载重新规划。</li>
+<li><b>心灵哲学 · 克拉克与查默斯的「延展心灵」</b>：Clark 与 Chalmers（1998）用患遗忘症的 Otto 随身带笔记本举例，主张可靠的外部记录可以算作心智的一部分。Mooncake 把「读过的东西」外置到全集群的存储池，需要时取回，而不是每次重新理解一遍。不像在：Otto 的笔记记的是结论，KV cache 存的是逐层的中间计算，取回后与重算的结果完全一致。</li>
+<li><b>医学 · 急诊分诊（triage）</b>：急诊在投入治疗资源之前就先分级，决定谁先看、谁转走，以免资源耗在后面接不住的病人身上。Mooncake 在 prefill 之前就拒绝预计接不住的请求，是同一种「在花钱之前做决定」。不像在：分诊按病情轻重排序，Mooncake 只看预测的系统负载，不区分请求本身的轻重。</li>
+</ul></div>
+<h2>十条要点</h2>
+<ol class="takeaways">
+<li>大模型推理分为算力密集的 prefill 和显存带宽密集的 decode，两阶段分别决定首字延迟 TTFT 与逐字延迟 TPOT。</li>
+<li>prefill 与 decode 放在同一批 GPU 上会互相干扰：长 prefill 卡住 decode 批，保护 decode 又让 prefill 排队。</li>
+<li>同置还把两阶段绑在同一套并行配置和扩容比例上，即使它们想要的资源完全不同。</li>
+<li>DistServe（Zhong 等，OSDI 2024）以 goodput——满足 SLO 达成率下的最大请求速率——取代总吞吐作为优化目标。</li>
+<li>DistServe 把 prefill 与 decode 拆成独立实例，用模拟器在 SLO 约束下为每个阶段分别搜索并行策略与副本数。</li>
+<li>低带宽集群里，把负责同一段模型层的 prefill 与 decode 部分放在同一台机器，KV cache 只走机内 NVLink 搬运。</li>
+<li>相对 vLLM 与 DeepSpeed-MII，DistServe 可多服务至多 7.4 倍请求或承受严至多 12.6 倍的 SLO。</li>
+<li>Mooncake（Moonshot AI，FAST 2025 最佳论文）把集群闲置 CPU 内存与 SSD 经 RDMA 织成全局 KV cache 池，用存储换计算。</li>
+<li>Mooncake 的调度器按排队时间、缓存命中和搬运时间估计 TTFT 选节点，并在过载时基于预测在 prefill 之前拒绝请求。</li>
+<li>拆开两阶段是分工红利，KV cache 搬运是交易成本，放置算法把交易内部化到同一台机器，正是科斯式的权衡。</li>
+</ol>
+</div>
+<footer>IT 论文精读 · 读完这页 ≈ 拿到这两篇论文的核心；想看排队论推导、放置算法伪代码、各负载完整曲线与 Kimi 轨迹分析，再去翻原文。</footer>
+</div>
+<script>
+(function(){var KEY='cspapers-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script src="https://hub.cissychen.com/comments.js" defer></script>
+<script src="https://hub.cissychen.com/search.js" defer></script>
+<script src="https://hub.cissychen.com/index-button.js" defer></script>
+<script src="https://hub.cissychen.com/i18n-tts.js" defer></script>
+<script src="https://hub.cissychen.com/lightbox.js" defer></script>
+</body></html>

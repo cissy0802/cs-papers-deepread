@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>DistServe + Mooncake: Disaggregated LLM Inference — CS Papers Deep-Read Paper 77</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display","Noto Sans SC",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#f0b429;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#f0b429 0%,#e8794b 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#f0b429;text-decoration:none;border:1px solid rgba(240,180,41,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#f0b429;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(240,180,41,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#f5c451;font-style:normal}
+code{background:#171b21;color:#f5c451;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(240,180,41,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(240,180,41,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#f0b429,#e8794b);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#f0b429;text-decoration:none;border-bottom:1px dashed rgba(240,180,41,0.5);cursor:pointer}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(240,180,41,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.tl{background:rgba(240,180,41,0.06);border-left:3px solid #f0b429;border-radius:6px;padding:14px 18px;margin-top:10px}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.16);font-size:0.82rem;color:#5a6069}
+.crossx{border:1px solid rgba(232,121,75,.32);border-radius:12px;padding:6px 22px;margin:22px 0;background:rgba(232,121,75,.05)}
+.crossx ul{list-style:none;margin-left:0}
+.crossx li{margin:14px 0;font-size:.95rem}
+.crossx b{color:#e8794b}
+.takeaways{counter-reset:tk;list-style:none;margin:18px 0 0;padding:0;border:1px solid rgba(240,180,41,.3);border-radius:12px;background:rgba(240,180,41,.04)}
+.takeaways li{counter-increment:tk;position:relative;margin:0;padding:11px 18px 11px 52px;border-top:1px solid rgba(240,180,41,.12);font-size:.96rem;line-height:1.75}
+.takeaways li:first-child{border-top:none}
+.takeaways li::before{content:counter(tk,decimal-leading-zero);position:absolute;left:18px;top:12px;font-family:"SF Mono",Menlo,monospace;font-size:.78rem;color:#f0b429}
+</style></head><body>
+<div class="container">
+<p class="top">CS PAPERS DEEP-READ · PAPER 77</p>
+<h1>DistServe + Mooncake: Splitting LLM Inference into Two Assembly Lines</h1>
+<p class="sub">Zhong et al. · Peking University / UCSD et al. · OSDI 2024 | Qin et al. · Moonshot AI / Tsinghua · FAST 2025</p>
+<p class="langbar"><a href="distserve-mooncake-paper77.html">中文 →</a></p>
+<div class="modebar">
+<button data-mode="pop">Plain</button>
+<button data-mode="deep">Deep</button>
+</div>
+<div class="mode mode-pop">
+<h2>What did these papers do?</h2>
+<p>When you ask ChatGPT or Kimi a question, the model does two very different jobs: first it <strong>reads your whole question in one go</strong> (sometimes a document dozens of pages long), then it <strong>writes the answer one word at a time</strong>. Systems used to squeeze both jobs onto the same graphics card, taking turns. In 2024, DistServe, from a team at Peking University and UC San Diego, showed that <strong>putting the two jobs on separate cards</strong> lets the same hardware take several times more requests without making anyone wait too long. Mooncake, from Moonshot AI (the company behind Kimi), went a step further: it links the idle memory and disks across a whole data center into one big warehouse for "things already read", so the same opening never has to be read twice.</p>
+<h2>A strange thing first: the fast reader slows down the writer</h2>
+<p>Picture a small restaurant with one cook who has to do two kinds of work. <strong>Prep</strong> means washing and chopping a whole basket of ingredients at once: heavy, but over quickly. <strong>Serving</strong> means sending a small plate to every table every few seconds: light work, but it must never stop. When a new guest arrives, the cook has to stop serving to prep that guest's basket, and every table already eating is left waiting. Do it the other way round, and the new guest waits in line instead.</p>
+<p>The graphics card is that cook. "Reading the question" is prep: lots of words processed at once, pure muscle. "Writing the answer" is serving: one word at a time, but each word means flipping back through all the notes, so it is limited by how fast notes can be fetched. Mix them together and <strong>neither gets done well</strong>.</p>
+<h2>What is new: a prep kitchen and a serving kitchen</h2>
+<p>DistServe's idea is plain: <strong>open two kitchens</strong>. One group of cards only reads questions, another only writes answers, and the reader hands its notes to the writer. Once they are separate, each side can be set up for its own temperament. Prep wants speed, so several cards team up to read one question fast. Serving wants steadiness, so one card looks after many tables at once. How many machines each side needs can be worked out separately from the two waits users care about most: how long until the first word appears, and how quickly each later word follows.</p>
+<h2>How it works: hand over the notes, then store them in a warehouse</h2>
+<p>Splitting adds one chore: the "notes" made while reading must be moved to the card that writes. They are not small, so DistServe tries to put partners inside the same machine, where the internal express lane is fast.</p>
+<p>Mooncake spotted another kind of waste. Kimi's users often ask about the same long document again and again, and reading it from scratch every time is expensive. So it pools the <strong>memory and disks that normally sit idle</strong> on every machine into a shared notes warehouse and keeps openings it has already read there. When a new question arrives, a dispatcher checks the warehouse first and <strong>picks a machine that is not too busy and has the least left to read</strong>. When things get overloaded, it politely asks some requests to come back later before any work starts, rather than discovering halfway through that there is no room to write the answer.</p>
+<h2>What it brought</h2>
+<p>Doing "read" and "write" separately is now common practice for serving large models; mainstream open-source inference engines support the split, and they have adopted Mooncake's data-moving component. The cost is real too: the extra handover step needs fast networking between machines, the system gets more complicated, and small deployments may not come out ahead.</p>
+<h2>One line to remember</h2>
+<div class="tl">
+<p>A model's answer has two steps, reading the question and writing the reply, and they behave so differently that sharing one card makes each drag the other down. DistServe puts them on two groups of cards set up for each job; Mooncake pools idle memory and disks into a notes warehouse so nothing is read twice, paying a little storage to save a lot of recomputation.</p>
+</div>
+<p class="switch-hint">Want the definitions of TTFT, TPOT and goodput, the parallelism search, the KV-cache pool and the scheduling details? <a data-mode="deep">→ Switch to Deep</a></p>
+</div>
+<div class="mode mode-deep" hidden="">
+<h2>In one sentence</h2>
+<p class="lead">DistServe shows that the two phases of LLM inference, compute-bound <strong>prefill</strong> and memory-bandwidth-bound <strong>decode</strong>, <strong>interfere with each other and are forced to share one parallelism configuration</strong> when colocated on the same GPUs; <strong>disaggregating</strong> them onto separate GPUs and optimizing each lets a system serve up to 7.4× more requests, or meet 12.6× tighter SLOs, measured as goodput (throughput that meets latency SLOs). Mooncake builds on disaggregation with a <strong>KVCache-centric</strong> design: it weaves the cluster's idle CPU DRAM and SSDs into a global KV-cache pool over RDMA and schedules around cache hits and load, trading storage for compute to run Kimi's long-context service.</p>
+<h2>Glossary</h2>
+<div class="glossary">
+<ul>
+<li><strong>LLM serving</strong>: deploying a trained model as an online service that keeps taking requests and generating answers.</li>
+<li><strong>Token</strong>: the basic unit of text a model processes, roughly a word or part of a word.</li>
+<li><strong>KV cache</strong>: during generation, the key K and value V computed for every processed token in every layer are stored so later tokens reuse them instead of recomputing; it grows linearly with context length and eats a lot of GPU memory.</li>
+<li><strong>Prefill / decode</strong>: the two parts of a request. Prefill runs the whole input through the model in parallel, building the KV cache and emitting the first token; decode then generates one token at a time, autoregressively.</li>
+<li><strong>Compute-bound vs memory-bound</strong>: the bottleneck is either how many multiply-adds the GPU can do per second, or how much data it can move from memory per second.</li>
+<li><strong>Batching</strong>: running many requests together so one read of the weights serves many users; especially effective for decode.</li>
+<li><strong>Tensor / pipeline parallelism</strong>: tensor parallelism splits each layer's matrices across GPUs that compute at the same time (the paper's intra-op); pipeline parallelism gives different layers to different GPUs that pass work along like an assembly line (inter-op).</li>
+<li><strong>SLO (service level objective)</strong>: a latency target, such as "90% of requests see their first token within some bound".</li>
+<li><strong>RDMA</strong>: remote direct memory access, letting one machine read or write another machine's memory without involving its CPU, with low latency and high bandwidth.</li>
+<li><strong>Prefix caching</strong>: when requests start the same way (same system prompt, same document), reusing the KV cache already computed for that shared opening.</li>
+</ul>
+</div>
+<h2>Coordinates</h2>
+<p>DistServe is by Yinmin Zhong, Shengyu Liu and colleagues, with corresponding authors including Xin Jin (Peking University) and Hao Zhang (UCSD), published at OSDI 2024 (arXiv:2401.09670). Mooncake is by Ruoyu Qin, Zheming Li and colleagues at Moonshot AI and Tsinghua University, won the Best Paper award at USENIX FAST 2025 (arXiv:2407.00079), and underpins Kimi's production service. Both build on Orca's iteration-level scheduling and vLLM's paged KV cache. Microsoft's concurrent Splitwise (ISCA 2024) proposed the same split, while Sarathi-Serve's chunked prefill represents the other road: keep the phases together and chop prefill into pieces.</p>
+<h2>Problem and motivation</h2>
+<p>User experience in LLM serving comes down to two latencies: <strong>TTFT</strong> (time to first token, from request to first visible word, set mainly by prefill) and <strong>TPOT</strong> (time per output token, the average gap between later words, set by decode; Mooncake uses the near-equivalent TBT, time between tokens). Applications weigh them differently: code completion cares most about TTFT, long-document summarization more about TPOT.</p>
+<p>Earlier systems such as vLLM and DeepSpeed-MII <strong>colocate both phases on the same GPUs</strong>, using continuous batching to mix new requests' prefills with old requests' decodes, aiming for high total throughput. DistServe points to two structural problems:</p>
+<ul>
+<li><strong>Interference</strong>: a prefill processes hundreds or thousands of tokens at once, while a decode step handles one token per request. Insert a long prefill into a decode batch and that step takes many times longer, so the TPOT of every generating request suffers at once; queue the prefill to protect decode, and TTFT suffers instead. DeepSpeed-MII's chunked prefill slices prefill into small pieces to mix in, which softens interference without removing it, and the smaller the slices, the less efficient prefill itself becomes.</li>
+<li><strong>Coupled resources and parallelism</strong>: prefill is compute-bound and saturates the GPU with a modest batch; decode is bandwidth-bound, a single request barely touches the compute units, and only large batches pay off. The two phases also prefer different parallelism strategies, yet colocation forces one tensor/pipeline configuration and one scaling ratio on both.</li>
+</ul>
+<p>Under strict SLOs, a colocated system can only run at low load or over-provision GPUs. DistServe therefore changes the objective from total throughput to <strong>goodput</strong>: the highest request rate the system can sustain while meeting an SLO attainment target (say, 90% of requests meeting both the TTFT and TPOT bounds), and it optimizes <strong>goodput per GPU</strong>.</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 560 250" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="ds1" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"/></marker></defs>
+<text fill="#b9c0ca" font-size="12" font-weight="700" x="20" y="22">Colocated: one GPU alternates prefill and decode</text>
+<text fill="#7c8593" font-size="11" x="20" y="52">GPU</text>
+<g fill="rgba(124,133,147,0.35)" stroke="#7c8593">
+<rect x="56" y="38" width="22" height="22" rx="2"/><rect x="82" y="38" width="22" height="22" rx="2"/><rect x="108" y="38" width="22" height="22" rx="2"/>
+<rect x="290" y="38" width="22" height="22" rx="2"/><rect x="316" y="38" width="22" height="22" rx="2"/><rect x="342" y="38" width="22" height="22" rx="2"/>
+</g>
+<rect x="134" y="38" width="152" height="22" rx="2" fill="rgba(240,180,41,0.40)" stroke="#f0b429"/>
+<text fill="#0f1216" font-size="11" font-weight="700" text-anchor="middle" x="210" y="53">new request's prefill</text>
+<path d="M130,72 L290,72" stroke="#e8794b" stroke-width="1.4" fill="none" marker-end="url(#ds1)"/>
+<text fill="#e8794b" font-size="11" x="134" y="88">every generating request stalls: TPOT spikes</text>
+<rect x="390" y="38" width="12" height="12" fill="rgba(240,180,41,0.40)" stroke="#f0b429"/><text fill="#cfd6de" font-size="11" x="408" y="48">prefill (compute-bound)</text>
+<rect x="390" y="58" width="12" height="12" fill="rgba(124,133,147,0.35)" stroke="#7c8593"/><text fill="#cfd6de" font-size="11" x="408" y="68">decode step (bandwidth)</text>
+<text fill="#b9c0ca" font-size="12" font-weight="700" x="20" y="126">Disaggregated: prefill and decode each get their own GPUs</text>
+<text fill="#7c8593" font-size="11" x="20" y="156">GPU-P</text>
+<g fill="rgba(240,180,41,0.40)" stroke="#f0b429">
+<rect x="66" y="142" width="96" height="22" rx="2"/><rect x="166" y="142" width="96" height="22" rx="2"/><rect x="266" y="142" width="96" height="22" rx="2"/>
+</g>
+<text fill="#7c8593" font-size="11" x="20" y="212">GPU-D</text>
+<g fill="rgba(124,133,147,0.35)" stroke="#7c8593">
+<rect x="66" y="198" width="22" height="22" rx="2"/><rect x="92" y="198" width="22" height="22" rx="2"/><rect x="118" y="198" width="22" height="22" rx="2"/><rect x="144" y="198" width="22" height="22" rx="2"/><rect x="170" y="198" width="22" height="22" rx="2"/><rect x="196" y="198" width="22" height="22" rx="2"/><rect x="222" y="198" width="22" height="22" rx="2"/><rect x="248" y="198" width="22" height="22" rx="2"/><rect x="274" y="198" width="22" height="22" rx="2"/><rect x="300" y="198" width="22" height="22" rx="2"/><rect x="326" y="198" width="22" height="22" rx="2"/><rect x="352" y="198" width="22" height="22" rx="2"/>
+</g>
+<path d="M162,166 L180,196" stroke="#e8794b" stroke-width="1.3" fill="none" marker-end="url(#ds1)" stroke-dasharray="4 2"/>
+<path d="M262,166 L280,196" stroke="#e8794b" stroke-width="1.3" fill="none" marker-end="url(#ds1)" stroke-dasharray="4 2"/>
+<text fill="#e8794b" font-size="11" x="390" y="178">dashed: KV-cache handoff</text>
+<text fill="#cfd6de" font-size="11" x="390" y="198">prefill runs back to back</text>
+<text fill="#cfd6de" font-size="11" x="390" y="216">decode never interrupted</text>
+<text fill="#7c8593" font-size="11" x="390" y="234">(schematic, not to scale)</text>
+</svg>
+<figcaption>Figure 1 · Colocated, one long prefill stalls every request in decode; disaggregated, each side runs undisturbed, at the price of moving the KV cache from the prefill GPU to the decode GPU.</figcaption>
+</figure>
+<h2>Core ideas and method</h2>
+<h3>Idea 1 (DistServe): split prefill and decode into two kinds of instances</h3>
+<p>DistServe deploys a model as two kinds of <strong>instances</strong>. A prefill instance only runs prefill; after producing the first token it sends the request's KV cache to a decode instance, which continues generating token by token. <strong>The split alone removes the interference</strong>: no long prefill ever lands in a decode batch, and prefill never has to queue or be chopped up for decode's sake.</p>
+<p>Think of splitting one shared lane into a truck lane and a car lane: on a shared lane, one truck (a prefill) brings every car behind it (the decodes) to a halt.</p>
+<h3>Idea 2 (DistServe): give each phase its own parallelism and replica count</h3>
+<p>The real payoff of splitting is <strong>decoupling</strong>: the two kinds of instances can use <strong>different GPU counts, different parallelism strategies and different numbers of replicas</strong>. The paper's analysis:</p>
+<ul>
+<li><strong>Prefill hates queuing.</strong> Modeling a prefill instance as an M/D/1 queue (random arrivals, fixed service time, one server), the paper shows that at low request rates <strong>tensor parallelism</strong> cuts each request's execution time and lowers TTFT, while at high rates queuing dominates and <strong>pipeline parallelism</strong> sustains a higher rate more cheaply.</li>
+<li><strong>Decode wants big batches.</strong> A decode step mostly reads weights and KV cache, so a larger batch serves more users per weight read. One prefill instance's output can often feed a decode instance's large batch. Tensor parallelism on decode lowers TPOT with diminishing returns; pipeline parallelism raises throughput almost linearly.</li>
+</ul>
+<p>Concrete configurations come from a <strong>placement algorithm</strong>. Given the model, cluster, SLOs and the input/output length distribution of past traffic, DistServe uses a <strong>simulator</strong> built on a performance model to estimate each configuration's goodput, enumerates parallelism settings for prefill and decode separately, then picks how many replicas of each to run, maximizing goodput per GPU.</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 560 240" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="ds2" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"/></marker></defs>
+<rect x="14" y="94" width="76" height="44" rx="6" fill="rgba(255,255,255,0.03)" stroke="#7c8593"/>
+<text fill="#e7ebf1" font-size="12" text-anchor="middle" x="52" y="114">Requests</text><text fill="#7c8593" font-size="10.5" text-anchor="middle" x="52" y="130">prompts</text>
+<rect x="124" y="30" width="150" height="172" rx="8" fill="rgba(240,180,41,0.06)" stroke="#f0b429"/>
+<text fill="#f5c451" font-size="12.5" font-weight="700" text-anchor="middle" x="199" y="50">Prefill instances ×2</text>
+<rect x="138" y="62" width="122" height="54" rx="5" fill="rgba(240,180,41,0.22)" stroke="#f0b429"/>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="199" y="84">Instance P1</text><text fill="#cfd6de" font-size="10.5" text-anchor="middle" x="199" y="102">4-way tensor par.</text>
+<rect x="138" y="126" width="122" height="54" rx="5" fill="rgba(240,180,41,0.22)" stroke="#f0b429"/>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="199" y="148">Instance P2</text><text fill="#cfd6de" font-size="10.5" text-anchor="middle" x="199" y="166">4-way tensor par.</text>
+<rect x="356" y="30" width="150" height="172" rx="8" fill="rgba(124,133,147,0.08)" stroke="#7c8593"/>
+<text fill="#cfd6de" font-size="12.5" font-weight="700" text-anchor="middle" x="431" y="50">Decode instance ×1</text>
+<rect x="370" y="62" width="122" height="118" rx="5" fill="rgba(124,133,147,0.25)" stroke="#7c8593"/>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="431" y="96">Instance D1</text><text fill="#cfd6de" font-size="10.5" text-anchor="middle" x="431" y="116">2-way tensor ×</text><text fill="#cfd6de" font-size="10.5" text-anchor="middle" x="431" y="132">2-stage pipeline</text><text fill="#cfd6de" font-size="10.5" text-anchor="middle" x="431" y="150">large-batch decode</text>
+<g stroke="#e8794b" stroke-width="1.4" fill="none" marker-end="url(#ds2)">
+<path d="M90,112 C110,100 118,92 136,89"/><path d="M90,120 C110,134 118,148 136,153"/>
+<path d="M261,89 C300,89 330,100 368,108"/><path d="M261,153 C300,153 330,140 368,134"/>
+<path d="M493,121 L540,121"/>
+</g>
+<text fill="#e8794b" font-size="11" text-anchor="middle" x="314" y="80">KV cache</text>
+<text fill="#cfd6de" font-size="10.5" text-anchor="middle" x="530" y="112">output</text>
+<text fill="#cfd6de" font-size="11.5" x="20" y="226">Counts and parallelism on each side are independent, searched under SLOs (numbers illustrative)</text>
+</svg>
+<figcaption>Figure 2 · DistServe's deployment: prefill and decode are separate kinds of instances, each with its own parallelism and replica count, exchanging only the KV cache.</figcaption>
+</figure>
+<h3>Idea 3 (DistServe): move the KV cache over the fastest path</h3>
+<p>The price of splitting is that every request's KV cache must move from prefill to decode, and for long prompts that can be hundreds of megabytes to gigabytes. The paper handles two kinds of cluster. With <strong>high cross-node bandwidth</strong> (such as InfiniBand), instances can be placed freely. With <strong>low cross-node bandwidth</strong>, the placement algorithm adds a constraint: the prefill and decode parts <strong>responsible for the same group of layers</strong> go on the same machine, so the KV cache only crosses the in-node NVLink, since each stage needs only its own layers' KV cache. The paper reports that with this placement the transfer is a tiny share of end-to-end latency (under 0.1% for OPT-175B).</p>
+<h3>Idea 4 (Mooncake): put the KV cache at the center and pool idle memory</h3>
+<p>Mooncake also splits prefill and decode into separate clusters, but it starts from Kimi's real traffic: <strong>inputs are far longer than outputs</strong> (long documents, long chats), and many requests <strong>share long prefixes</strong>. There prefill is the expensive part, and the cheapest saving is <strong>not recomputing prefixes already computed</strong>. The paper's motto is <strong>"trading more storage for less computation"</strong>.</p>
+<ul>
+<li><strong>Mooncake Store (distributed KV-cache pool)</strong>: the CPU DRAM and SSDs on GPU servers mostly sit idle. Mooncake cuts them into paged KV-cache blocks identified by a hash of the prefix and stores them in a cluster-wide shared pool; an <strong>RDMA</strong>-based Transfer Engine moves blocks between machines at high speed. Hot prefixes can be replicated to spread the load.</li>
+<li><strong>Layer-wise prefill</strong>: as soon as a layer finishes, its KV cache is written out asynchronously, overlapping compute and transfer so long inputs need not wait until everything is done.</li>
+<li><strong>Chunked pipeline parallelism</strong>: very long inputs are cut into chunks that advance through a pipeline of several prefill nodes, cutting TTFT for extreme contexts.</li>
+</ul>
+<h3>Idea 5 (Mooncake): cache-aware scheduling and saying no early under overload</h3>
+<p>When the global scheduler, <strong>Conductor</strong>, picks a prefill node for a new request, it does not just look for the idlest one. It estimates each candidate's TTFT ≈ <strong>queuing time + prefill time after subtracting the cache hit + time to fetch the cache from elsewhere</strong>, and takes the smallest. A node with a long cache hit computes much less but may be busy; an idle node has no cache and must recompute or pull remotely, and scheduling is the trade-off between these terms. Decode nodes are chosen by TBT headroom.</p>
+<p>In Kimi's reality GPUs are chronically short, so <strong>overload is the norm, not the exception</strong>. Mooncake adds overload-oriented scheduling: if the decode side is expected to be full, the request is <strong>rejected before prefill</strong>, so prefill compute is not wasted. The paper also found that rejecting based on the decode load <em>right now</em> causes load oscillation, because of the delay between prefill and decode (too many rejections, then too few), so it switched to <strong>prediction-based early rejection</strong>: estimate what decode load will be when the request finishes prefill, then decide.</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 560 260" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="ds3" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"/></marker></defs>
+<rect x="150" y="14" width="260" height="44" rx="8" fill="rgba(240,180,41,0.16)" stroke="#f0b429"/>
+<text fill="#f5c451" font-size="12.5" font-weight="700" text-anchor="middle" x="280" y="34">Conductor (global scheduler)</text>
+<text fill="#cfd6de" font-size="10.5" text-anchor="middle" x="280" y="50">cache hit × queue × transfer → pick node; reject early</text>
+<rect x="40" y="88" width="200" height="62" rx="8" fill="rgba(240,180,41,0.22)" stroke="#f0b429"/>
+<text fill="#e7ebf1" font-size="12" text-anchor="middle" x="140" y="112">Prefill cluster</text><text fill="#cfd6de" font-size="10.5" text-anchor="middle" x="140" y="130">layer-wise · chunked pipeline</text>
+<rect x="320" y="88" width="200" height="62" rx="8" fill="rgba(124,133,147,0.25)" stroke="#7c8593"/>
+<text fill="#e7ebf1" font-size="12" text-anchor="middle" x="420" y="112">Decode cluster</text><text fill="#cfd6de" font-size="10.5" text-anchor="middle" x="420" y="130">large-batch generation</text>
+<rect x="40" y="184" width="480" height="56" rx="8" fill="rgba(232,121,75,0.08)" stroke="#e8794b" stroke-dasharray="5 3"/>
+<text fill="#e8794b" font-size="12.5" font-weight="700" text-anchor="middle" x="280" y="206">Mooncake Store: KV-cache pool from idle CPU DRAM + SSD</text>
+<text fill="#cfd6de" font-size="10.5" text-anchor="middle" x="280" y="226">addressed by prefix hash · hot blocks replicated · moved over RDMA</text>
+<g stroke="#e8794b" stroke-width="1.4" fill="none" marker-end="url(#ds3)">
+<path d="M220,58 L170,86"/><path d="M340,58 L390,86"/>
+<path d="M100,182 L100,152"/>
+<path d="M180,152 L180,182"/>
+<path d="M440,182 L440,152"/>
+</g>
+<text fill="#cfd6de" font-size="10" x="44" y="172">reuse prefix</text>
+<text fill="#cfd6de" font-size="10" x="188" y="172">write new KV</text>
+<text fill="#cfd6de" font-size="10" x="448" y="172">fetch KV</text>
+</svg>
+<figcaption>Figure 3 · Mooncake's KVCache-centric architecture: prefill checks the pool to reuse prefixes and writes new KV cache layer by layer; decode pulls it from the pool to keep generating, while the scheduler decides around cache and load.</figcaption>
+</figure>
+<h2>Key results</h2>
+<p><strong>DistServe</strong> is evaluated on OPT-13B, 66B and 175B across three workloads: chatbot (ShareGPT), code completion (HumanEval) and long-document summarization (LongBench), each with its own TTFT/TPOT SLOs; baselines are vLLM and DeepSpeed-MII with chunked prefill. At 90% SLO attainment, DistServe sustains up to <strong>7.4×</strong> the request rate of the best baseline, or meets SLOs up to <strong>12.6×</strong> tighter at the same rate. The gains are largest when SLOs are strict and the two phases' latency demands differ sharply; with suitable placement, KV-cache transfer is a negligible slice of end-to-end latency.</p>
+<p><strong>Mooncake</strong>'s arXiv version reports up to a <strong>525%</strong> throughput increase over baseline methods in simulated long-context scenarios while meeting SLOs, and that under real workloads the new architecture lets Kimi handle about <strong>75%</strong> more requests (the conference version adds figures from A800 and H800 clusters; consult the paper). It also released an anonymized trace of real requests.</p>
+<h2>Why it matters</h2>
+<p>Together with the concurrent Splitwise, these papers turned <strong>prefill/decode disaggregation</strong> from an idea into the mainstream way to deploy inference at scale. The production deployment DeepSeek describes in its V3 technical report splits prefill and decode into differently sized clusters; vLLM and SGLang added PD disaggregation, and NVIDIA's Dynamo inference framework, open-sourced in 2025, makes disaggregated serving a headline feature; Mooncake's open-sourced Transfer Engine and Store were integrated into these engines.</p>
+<p>The deeper impact is a <strong>way of thinking</strong>. DistServe made cost per SLO-compliant request the standard yardstick for inference systems; Mooncake promoted the KV cache from a request's scratch memory to a <strong>shareable, schedulable data asset stored across machines</strong>, and inference clusters began to be designed like distributed storage systems.</p>
+<h2>Limitations and critiques</h2>
+<ul>
+<li><strong>Not always worth it at small scale</strong>: disaggregation needs at least two kinds of instances, which are hard to keep busy with few GPUs or sparse traffic. Chunked-prefill approaches such as Sarathi-Serve argue that colocating and slicing prefill captures much of the benefit with a simpler system, often more practical for small and medium deployments.</li>
+<li><strong>Bandwidth hungry</strong>: KV-cache handoff and remote cache fetches both consume bandwidth. DistServe's placement gives up some freedom on low-bandwidth clusters, and Mooncake relies on RDMA. KV quantization and compression schemes such as MLA have become companions.</li>
+<li><strong>Static ratios versus drifting load</strong>: the best prefill/decode ratio depends on input and output length distributions and can fall out of balance when traffic changes. DistServe relies on periodic replanning; follow-up work explores switching roles dynamically.</li>
+<li><strong>Mooncake's conclusions are tied to Kimi's traffic</strong>: long inputs, heavy prefix reuse and chronic overload are where its gains come from. On short inputs with distinct prefixes, the KV pool is worth much less. Early rejection is also a trade of user experience for stability when GPUs are scarce.</li>
+<li><strong>Fault tolerance and complexity</strong>: state now flows between machines, making failure handling harder; the DistServe paper itself lists fault tolerance as an open problem.</li>
+</ul>
+<h2>Crossovers</h2>
+<div class="crossx"><ul>
+<li><b>Economics · Smith's division of labor and Coase's transaction costs</b>: Smith opens <i>The Wealth of Nations</i> with a pin factory, showing that splitting steps among specialists multiplies output. Coase (1937) asked about the other side: the finer the division, the more handoffs and coordination cost, so a firm's boundary sits where the two balance. DistServe lands right on that line: splitting prefill and decode is the specialization gain, moving the KV cache is the transaction cost, and placing partners on the same machine "internalizes" the transaction inside the firm. Where it differs: Smith's gains come mostly from workers getting better with practice, while GPUs never improve with repetition; the gain here comes from no longer interrupting each other and choosing separate configurations.</li>
+<li><b>Biology · the ant castes E. O. Wilson studied</b>: in species such as leafcutter ants, workers come in size castes; large ones cut and defend, small ones tend the fungus garden, each body built for its task. Prefill and decode instances likewise have specialized "bodies" (parallelism configurations). Where it differs: an ant's caste is fixed by development, while DistServe's ratio can be replanned as load changes.</li>
+<li><b>Philosophy of mind · Clark and Chalmers's extended mind</b>: Clark and Chalmers (1998) used Otto, an amnesiac who carries a notebook, to argue that reliable external records can count as part of the mind. Mooncake externalizes "what has already been read" into a cluster-wide pool and fetches it back instead of understanding it all over again. Where it differs: Otto's notebook holds conclusions, while the KV cache holds layer-by-layer intermediate computation that is identical to what recomputation would produce.</li>
+<li><b>Medicine · emergency triage</b>: an emergency department sorts patients before committing treatment resources, deciding who is seen first and who is sent elsewhere, so resources are not spent on cases it cannot follow through. Mooncake rejects requests it predicts it cannot finish before running prefill, the same "decide before you spend". Where it differs: triage ranks by medical severity, while Mooncake looks only at predicted system load, not at how important a request is.</li>
+</ul></div>
+<h2>Ten takeaways</h2>
+<ol class="takeaways">
+<li>LLM inference splits into compute-bound prefill and memory-bandwidth-bound decode, which set time to first token (TTFT) and time per output token (TPOT).</li>
+<li>Colocating prefill and decode on the same GPUs causes interference: a long prefill stalls the decode batch, and protecting decode makes prefill queue.</li>
+<li>Colocation also ties both phases to one parallelism configuration and one scaling ratio, even though they want entirely different resources.</li>
+<li>DistServe (Zhong et al., OSDI 2024) replaces total throughput with goodput, the highest request rate sustained while meeting an SLO attainment target.</li>
+<li>DistServe splits prefill and decode into separate instances and uses a simulator to search parallelism and replica counts for each phase under SLOs.</li>
+<li>On low-bandwidth clusters, placing the prefill and decode parts that serve the same layers on one machine keeps KV-cache transfer on in-node NVLink.</li>
+<li>Compared with vLLM and DeepSpeed-MII, DistServe serves up to 7.4× more requests or meets SLOs up to 12.6× tighter.</li>
+<li>Mooncake (Moonshot AI, FAST 2025 Best Paper) pools a cluster's idle CPU DRAM and SSDs over RDMA into a global KV cache, trading storage for compute.</li>
+<li>Mooncake's scheduler picks nodes by estimating TTFT from queuing, cache hits and transfer time, and under overload rejects requests before prefill based on predicted load.</li>
+<li>Splitting the phases is a specialization gain and KV-cache transfer is a transaction cost; placement that keeps both on one machine is a Coasean trade-off.</li>
+</ol>
+</div>
+<footer>CS Papers Deep-Read · Finish this page ≈ have the core of both papers; for the queuing derivations, placement pseudocode, full per-workload curves and the Kimi trace analysis, go to the originals.</footer>
+</div>
+<script>
+(function(){var KEY='cspapers-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script src="https://hub.cissychen.com/comments.js" defer></script>
+<script src="https://hub.cissychen.com/search.js" defer></script>
+<script src="https://hub.cissychen.com/index-button.js" defer></script>
+<script src="https://hub.cissychen.com/i18n-tts.js" defer></script>
+<script src="https://hub.cissychen.com/lightbox.js" defer></script>
+</body></html>

@@ -128,7 +128,7 @@ footer{text-align:center;padding:40px 0 12px;font-size:0.82rem;color:#5a6069}
 <div class="group">AI Systems · Inference Infrastructure<span class="tag">— IO-aware kernels / KV paging / disaggregated serving</span></div>
 <a class="entry" href="flash-attention-paper75.en.html"><span class="num"></span><span class="title">FlashAttention — attention is slow from moving data, not math: tiling and online softmax keep the N×N matrix out of HBM, exact and several times faster</span><span class="meta">Dao et al. · 2022</span></a>
 <a class="entry" href="vllm-paged-attention-paper76.en.html"><span class="num"></span><span class="title">vLLM (PagedAttention) — page the KV cache like virtual memory: allocate on demand, share common prefixes, and one GPU serves 2–4× the requests</span><span class="meta">Kwon et al. · 2023</span></a>
-<div class="entry todo"><span class="num"></span><span class="title">DistServe + Mooncake — disaggregate compute-bound prefill from bandwidth-bound decode, then pool idle cluster DRAM, SSD, and RDMA into a global KV-cache fabric (paired read)</span><span class="meta">Zhong et al. 2024 · Qin et al. 2025</span></div>
+<a class="entry" href="distserve-mooncake-paper77.en.html"><span class="num"></span><span class="title">DistServe + Mooncake — split prefill and decode onto separately tuned GPUs, then pool idle cluster memory into a KV-cache store that trades storage for compute</span><span class="meta">Zhong et al. 2024 · Qin et al. 2025</span></a>
 </div>
 <footer>Reading one paper thoroughly beats skimming ten abstracts.</footer>
 </div>
