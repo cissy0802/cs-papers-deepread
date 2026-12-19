@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>The LSM-Tree (Log-Structured Merge-Tree) — CS Papers Deep-Read Paper 78</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display","Noto Sans SC",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#f0b429;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#f0b429 0%,#e8794b 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#f0b429;text-decoration:none;border:1px solid rgba(240,180,41,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#f0b429;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(240,180,41,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#f5c451;font-style:normal}
+code{background:#171b21;color:#f5c451;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(240,180,41,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(240,180,41,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#f0b429,#e8794b);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#f0b429;text-decoration:none;border-bottom:1px dashed rgba(240,180,41,0.5);cursor:pointer}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(240,180,41,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.tl{background:rgba(240,180,41,0.06);border-left:3px solid #f0b429;border-radius:6px;padding:14px 18px;margin-top:10px}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.16);font-size:0.82rem;color:#5a6069}
+.crossx{border:1px solid rgba(232,121,75,.32);border-radius:12px;padding:6px 22px;margin:22px 0;background:rgba(232,121,75,.05)}
+.crossx ul{list-style:none;margin-left:0}
+.crossx li{margin:14px 0;font-size:.95rem}
+.crossx b{color:#e8794b}
+.takeaways{counter-reset:tk;list-style:none;margin:18px 0 0;padding:0;border:1px solid rgba(240,180,41,.3);border-radius:12px;background:rgba(240,180,41,.04)}
+.takeaways li{counter-increment:tk;position:relative;margin:0;padding:11px 18px 11px 52px;border-top:1px solid rgba(240,180,41,.12);font-size:.96rem;line-height:1.75}
+.takeaways li:first-child{border-top:none}
+.takeaways li::before{content:counter(tk,decimal-leading-zero);position:absolute;left:18px;top:12px;font-family:"SF Mono",Menlo,monospace;font-size:.78rem;color:#f0b429}
+</style></head><body>
+</head><body>
+<div class="container">
+<p class="top">CS PAPERS DEEP-READ · PAPER 78</p>
+<h1>The LSM-Tree: Turning Random Writes into Sequential Ones</h1>
+<p class="sub">Patrick O'Neil, Edward Cheng, Dieter Gawlick, Elizabeth O'Neil · Acta Informatica 1996</p>
+<p class="langbar"><a href="lsm-tree-paper78.html">中文 →</a></p>
+<div class="modebar">
+<button data-mode="pop">Plain</button>
+<button data-mode="deep">Deep</button>
+</div>
+<div class="mode mode-pop">
+<h2>What did this paper do?</h2>
+<p>Every like you tap, every message you send, every order that leaves a receipt behind — somewhere a database is "writing it down." Work like this, with <strong>lots of writes and few reads</strong>, is now mostly handed to storage engines such as RocksDB, Cassandra and HBase. Their common ancestor is this 1996 paper, the <strong>LSM-Tree</strong> (log-structured merge-tree). It says one thing: <strong>don't push records onto the disk one at a time — collect them first, and write them in as a batch.</strong></p>
+<h2>A strange fact first: finding the spot is slower than writing</h2>
+<p>A spinning hard disk is like a record player: before it can read or write, the arm has to swing to the right track and wait for the platter to rotate into place. <strong>That swing is the expensive part</strong>; the writing itself is quick. So writing a hundred small records scattered all over the disk is many times slower than writing a hundred in one continuous stretch.</p>
+<p>Picture a librarian who, every time a new book arrives, walks straight to the correct shelf and slots it into the right place. With ten thousand books a day, the librarian spends the whole day walking.</p>
+<h2>What's new: use a cart, then walk the shelves once</h2>
+<p>The old way (the B-tree index) is that walking librarian: for every new record, go to the place on disk where it belongs, read that page, change it, write it back — <strong>one arm swing per record</strong>. As data grows, the disk spends most of its time swinging.</p>
+<p>The LSM-Tree's idea: <strong>put new books on a cart first</strong> (the cart is memory, where adding things costs almost nothing). The cart is always kept in order. When it is full, the librarian <strong>walks the shelves once, end to end</strong>, merging the cart's books with the shelved ones in sorted order. One walk places thousands of books; per book, the walking cost nearly vanishes.</p>
+<h2>How it works: one cart, several ever-larger stacks</h2>
+<p><strong>One: layers.</strong> A full cart is merged into a "small stack." When the small stack fills, it is merged as a whole into a "medium stack" about ten times bigger, and so on down. Every layer only ever <strong>reads a long stretch and writes a long stretch</strong>, never poking at scattered spots. The paper also works out a rule: <strong>total moving work is lowest when each layer is the same multiple larger than the one above.</strong></p>
+<p><strong>Two: look from newest to oldest.</strong> To find a book, check the cart, then the small stack, then the big one. The newest copy is always on top; stop at the first hit. If a book appears in several layers, the newest one wins.</p>
+<p><strong>Three: to remove a book, don't pull it from the shelf — drop in a "void card."</strong> A deletion is just another new entry on the cart: "item 42 is void." A search that meets the card first knows the book is gone; when the merge reaches it, card and old book are thrown away together.</p>
+<p><strong>Four: merged results go to a new place.</strong> The re-sorted books go onto fresh shelves, and the old shelves are cleared only after the new ones are finished — if the power fails midway, the old copy is still intact, never half new and half old.</p>
+<h2>What it buys</h2>
+<p>Write speed jumps to "as fast as the disk can write continuously," and the same stream of records needs far fewer disks. That is what later gave Google's Bigtable, Facebook's RocksDB and countless time-series and messaging systems the confidence to "just write everything down." The price: a lookup may have to check several layers, and the background keeps recopying the data, so each record actually gets written many times.</p>
+<h2>Remember one thing</h2>
+<div class="tl">
+<p>Don't make the disk travel for every new record: collect records in memory as a sorted batch, then merge them, like merge sort, layer by layer into ever-larger sequential disk layers; look up from newest to oldest, delete by dropping in a void card — trading "copy it a few more times" for writes that are many times faster.</p>
+</div>
+<p class="switch-hint">Want the rolling-merge diagram, the geometric-sizing theorem and the write-amplification bill? <a data-mode="deep">→ switch to the deep read</a></p>
+</div>
+<div class="mode mode-deep" hidden>
+<h2>In one sentence</h2>
+<p class="lead">The LSM-Tree is a disk index <strong>optimized for high insert rates</strong>: new entries go into an in-memory component C<sub>0</sub>, then a <strong>rolling merge</strong> moves them into disk components C<sub>1</sub>, C<sub>2</sub>… in large multi-page blocks written <strong>sequentially</strong>; the disk cost of each insert is thereby <strong>amortized over a batch</strong> and converted from random to sequential I/O, making inserts far cheaper than in a B-tree, at the price of lookups that must consult several components.</p>
+<h2>Glossary</h2>
+<div class="glossary">
+<ul>
+<li><strong>Index</strong>: an auxiliary structure sorted by some key, so the database can find "the rows with account = 42" without scanning the whole table.</li>
+<li><strong>B-tree</strong>: the standard disk index, a short, wide sorted tree whose nodes are disk <strong>pages</strong> (a few KB each); an insert must find the leaf page for its key, read it in, modify it, and write it back.</li>
+<li><strong>Random vs. sequential I/O</strong>: before a spinning disk reads or writes, it must <strong>seek</strong> (move the head to the track) and wait for rotation, which costs far more than the transfer itself; reading or writing one long stretch pays the seek once, so the per-page cost is much lower.</li>
+<li><strong>Buffer (memory residence)</strong>: keeping frequently used disk pages in memory avoids I/O, but memory costs far more than disk, so how much to keep is an economic question.</li>
+<li><strong>Merge</strong>: combining two sorted sequences into one sorted sequence with a single front-to-back pass over each — the core step of merge sort.</li>
+<li><strong>Write-ahead log</strong>: before data is changed, the change is appended to a log and forced to disk, so it can be replayed after a crash (see this site's ARIES page).</li>
+<li><strong>Throughput / disk-arm cost</strong>: a disk can do only so many random I/Os per second; sustaining a higher insert rate means buying more disk "arms," and that is the main cost the paper accounts for.</li>
+</ul>
+</div>
+<h2>Where it sits</h2>
+<p>The authors are Patrick O'Neil and Elizabeth O'Neil of the University of Massachusetts Boston, with industry collaborators Edward Cheng and Dieter Gawlick; it appeared in <em>Acta Informatica</em> in 1996. The name echoes Rosenblum and Ousterhout's 1992 <em>Log-Structured File System (LFS)</em>, which turned all writes into appends; the idea also continues the older <em>differential file</em> approach of recording changes on the side and folding them back into the main file periodically. A decade later, Google's Bigtable (2006) brought it into the industrial mainstream with memtables and SSTables, and LevelDB and RocksDB then made it the default skeleton of write-heavy storage engines.</p>
+<h2>The problem</h2>
+<h3>Insert cost is dominated by seeks</h3>
+<p>The paper's motivating example comes from TPC-A-style banking benchmarks: every transaction appends one row to a <strong>history table</strong>, and people want an index on <code>account-ID || timestamp</code> to answer "recent activity for this account." The table itself is easy — append in time order. <strong>The index is the trouble</strong>: new keys (account IDs) arrive in random order, so a B-tree must read, modify and write back the matching leaf page for every insert, roughly <strong>two random I/Os</strong> each. There are too many leaves to fit in memory, so the cache barely helps.</p>
+<p>The bill is absurd: to maintain an index that is rarely queried, you buy several times more disks — not because the data won't fit, but because there <strong>aren't enough random I/Os per second</strong>. Using Gray-style "five-minute rule" accounting, which converts both disk arms and memory into dollars, the paper shows that this cost dominates everything else at high insert rates.</p>
+<figure>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 250" font-family="-apple-system,sans-serif">
+<defs><marker id="b1" markerwidth="9" markerheight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#7c8593"/></marker>
+<marker id="b2" markerwidth="9" markerheight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#f0b429"/></marker></defs>
+<text x="150" y="22" text-anchor="middle" fill="#b9c0ca" font-size="12.5" font-weight="700">B-tree: each insert finds its own page</text>
+<text x="450" y="22" text-anchor="middle" fill="#f0b429" font-size="12.5" font-weight="700">LSM: batch first, write in one block</text>
+<line x1="300" y1="10" x2="300" y2="240" stroke="#2a2f36"/>
+<text x="40" y="60" fill="#e7ebf1" font-size="11.5">k=731</text>
+<text x="40" y="90" fill="#e7ebf1" font-size="11.5">k=12</text>
+<text x="40" y="120" fill="#e7ebf1" font-size="11.5">k=508</text>
+<rect x="30" y="180" width="38" height="26" rx="3" fill="rgba(255,255,255,0.03)" stroke="#3a4048"/>
+<rect x="76" y="180" width="38" height="26" rx="3" fill="rgba(255,255,255,0.03)" stroke="#3a4048"/>
+<rect x="122" y="180" width="38" height="26" rx="3" fill="rgba(255,255,255,0.03)" stroke="#3a4048"/>
+<rect x="168" y="180" width="38" height="26" rx="3" fill="rgba(255,255,255,0.03)" stroke="#3a4048"/>
+<rect x="214" y="180" width="38" height="26" rx="3" fill="rgba(255,255,255,0.03)" stroke="#3a4048"/>
+<rect x="260" y="180" width="30" height="26" rx="3" fill="rgba(255,255,255,0.03)" stroke="#3a4048"/>
+<path d="M82,56 C150,70 250,120 272,178" fill="none" stroke="#7c8593" marker-end="url(#b1)"/>
+<path d="M74,86 C80,120 50,150 48,178" fill="none" stroke="#7c8593" marker-end="url(#b1)"/>
+<path d="M88,116 C150,130 180,150 186,178" fill="none" stroke="#7c8593" marker-end="url(#b1)"/>
+<text x="160" y="228" text-anchor="middle" fill="#7c8593" font-size="11">Leaf pages: ≈ 1 random read + 1 random write each</text>
+<rect x="330" y="44" width="110" height="98" rx="7" fill="rgba(240,180,41,0.08)" stroke="#f0b429"/>
+<text x="385" y="62" text-anchor="middle" fill="#f0b429" font-size="11">Memory C0 (sorted)</text>
+<text x="385" y="82" text-anchor="middle" fill="#e7ebf1" font-size="11">12 · 87 · 140</text>
+<text x="385" y="100" text-anchor="middle" fill="#e7ebf1" font-size="11">266 · 508 · 590</text>
+<text x="385" y="118" text-anchor="middle" fill="#e7ebf1" font-size="11">731 · 802 · …</text>
+<path d="M440,96 C480,96 480,170 470,178" fill="none" stroke="#f0b429" stroke-width="1.6" marker-end="url(#b2)"/>
+<rect x="320" y="180" width="260" height="26" rx="3" fill="rgba(240,180,41,0.12)" stroke="#f0b429"/>
+<text x="450" y="197" text-anchor="middle" fill="#e7ebf1" font-size="11">One multi-page block, written contiguously</text>
+<text x="450" y="228" text-anchor="middle" fill="#7c8593" font-size="11">One seek, shared by hundreds of inserts</text>
+</svg>
+<figcaption>Figure 1 · The same three inserts: a B-tree reads and rewrites three random pages; the LSM sorts them in memory, then writes them out sequentially together with the disk data.</figcaption>
+</figure>
+<h2>Core ideas</h2>
+<h3>The key insight: inserts can be deferred and batched</h3>
+<p>The whole paper grows from one sentence: <strong>an insert does not have to reach its final disk location right away.</strong> As long as queries can see both the "not yet settled" and the "already settled" entries, inserts can pile up in memory and be processed together once there are enough. When they are, many new entries land on the same disk page; the paper calls this number <code>M</code> — the average number of C<sub>0</sub> entries merged into each C<sub>1</sub> leaf page during a rolling merge. A B-tree pays one page read-and-write per insert; the LSM pays one per <code>M</code> inserts, and pays it inside large sequential blocks.</p>
+<p>The paper writes the insert cost relative to a B-tree as a product of two factors; in plain words: <strong>"how much cheaper a sequential page I/O is than a random one" × "how many inserts share each page I/O (1/M)."</strong> The first comes from multi-page blocks, the second from a large enough memory component. Both can be large, and multiplied together they give gaps from several-fold up to orders of magnitude.</p>
+<h3>Two components and the rolling merge</h3>
+<p>The simplest LSM-Tree has two levels:</p>
+<ul>
+<li><strong>C<sub>0</sub>: the memory component.</strong> Any sorted in-memory structure will do (the paper suggests an AVL tree or a 2-3 tree), since it need not match disk page layout. Inserts touch only C<sub>0</sub>, with no disk I/O (durability comes from a separate log; see below).</li>
+<li><strong>C<sub>1</sub>: the disk component.</strong> B-tree-like, but tuned for sequential access: nodes are <strong>packed 100% full</strong> (unlike a B-tree, which leaves room for inserts), and adjacent single-page leaves are grouped into <strong>multi-page blocks</strong>, so a sequential scan reads one big block at a time.</li>
+</ul>
+<p>When C<sub>0</sub> reaches a threshold, the <strong>rolling merge</strong> begins: a <strong>merge cursor</strong> sweeps through C<sub>0</sub> and C<sub>1</sub> in key order. It reads the next multi-page block of C<sub>1</sub> into memory as the <strong>emptying block</strong>, merges it with the C<sub>0</sub> entries in the same key range, and writes the result into a <strong>filling block</strong>, which, once full, is written back to a <strong>new location</strong> on disk — the old block is not overwritten. The C<sub>0</sub> entries just merged are then deleted, freeing memory. When the cursor reaches the end, it wraps around and starts again, like a conveyor belt that never stops.</p>
+<figure>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 270" font-family="-apple-system,sans-serif">
+<defs><marker id="c1" markerwidth="9" markerheight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#f0b429"/></marker>
+<marker id="c2" markerwidth="9" markerheight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"/></marker></defs>
+<text x="8" y="22" fill="#7c8593" font-size="11">Memory</text>
+<rect x="60" y="34" width="480" height="40" rx="7" fill="rgba(240,180,41,0.08)" stroke="#f0b429"/>
+<text x="80" y="58" fill="#e7ebf1" font-size="11.5">C0: already merged (deleted)</text>
+<line x1="300" y1="30" x2="300" y2="250" stroke="#e8794b" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="310" y="58" fill="#e7ebf1" font-size="11.5">C0: entries still to merge →</text>
+<text x="300" y="268" text-anchor="middle" fill="#e8794b" font-size="11">Merge cursor (advances in key order)</text>
+<rect x="196" y="104" width="96" height="40" rx="6" fill="rgba(232,121,75,0.14)" stroke="#e8794b"/>
+<text x="244" y="121" text-anchor="middle" fill="#e7ebf1" font-size="11">Filling block</text>
+<text x="244" y="136" text-anchor="middle" fill="#7c8593" font-size="10.5">merged output</text>
+<rect x="308" y="104" width="96" height="40" rx="6" fill="rgba(255,255,255,0.03)" stroke="#b9c0ca"/>
+<text x="356" y="121" text-anchor="middle" fill="#e7ebf1" font-size="11">Emptying block</text>
+<text x="356" y="136" text-anchor="middle" fill="#7c8593" font-size="10.5">C1 range read in</text>
+<path d="M330,74 C330,88 300,92 286,104" fill="none" stroke="#f0b429" marker-end="url(#c1)"/>
+<path d="M310,124 L296,124" fill="none" stroke="#f0b429" marker-end="url(#c1)"/>
+<text x="8" y="200" fill="#7c8593" font-size="11">Disk</text>
+<rect x="60" y="178" width="70" height="34" rx="4" fill="rgba(240,180,41,0.12)" stroke="#f0b429"/>
+<rect x="136" y="178" width="70" height="34" rx="4" fill="rgba(240,180,41,0.12)" stroke="#f0b429"/>
+<rect x="212" y="178" width="70" height="34" rx="4" fill="rgba(240,180,41,0.12)" stroke="#f0b429" stroke-dasharray="3 3"/>
+<rect x="318" y="178" width="70" height="34" rx="4" fill="rgba(255,255,255,0.03)" stroke="#3a4048"/>
+<rect x="394" y="178" width="70" height="34" rx="4" fill="rgba(255,255,255,0.03)" stroke="#3a4048"/>
+<rect x="470" y="178" width="70" height="34" rx="4" fill="rgba(255,255,255,0.03)" stroke="#3a4048"/>
+<path d="M244,144 L244,176" fill="none" stroke="#e8794b" marker-end="url(#c2)"/>
+<path d="M356,176 L356,146" fill="none" stroke="#b9c0ca" marker-end="url(#c2)"/>
+<text x="170" y="234" text-anchor="middle" fill="#f0b429" font-size="11">New C1 blocks: written to new places</text>
+<text x="430" y="234" text-anchor="middle" fill="#7c8593" font-size="11">Old C1 blocks: unmerged, still readable</text>
+</svg>
+<figcaption>Figure 2 · The two-component rolling merge: left of the cursor, merged data now sits in new C1 blocks (at new locations); to the right are old blocks still waiting; matching key ranges of C0 and C1 are merged in memory and written out as whole blocks.</figcaption>
+</figure>
+<p><strong>Why write to new locations?</strong> Concurrency: during a merge the old blocks stay intact and readable, so queries are undisturbed. Recovery: after a crash the old blocks are untouched, and the merge simply restarts from the last recorded cursor position. Sequentiality: new blocks are allocated in order, so the writes themselves are contiguous.</p>
+<h3>Multiple components and the geometric-sizing theorem</h3>
+<p>Two levels are not enough: if C<sub>1</sub> is huge, C<sub>0</sub> is relatively tiny, so <code>M</code> is small (each page absorbs only a few new entries) and the advantage thins out; making C<sub>0</sub> bigger means buying expensive memory. The fix is to add levels in between — C<sub>0</sub>, C<sub>1</sub>, …, C<sub>K</sub> — with <strong>a rolling merge running between each pair of adjacent components</strong>, each Ci pushing into C<sub>i+1</sub> when it reaches its threshold.</p>
+<p>The paper's key analytical result: <strong>for fixed sizes of the largest component and of C<sub>0</sub>, the total page I/O rate is minimized when every ratio between adjacent component sizes equals the same constant <code>r</code></strong> — that is, when sizes form a geometric progression. Intuition: each level's merge cost is roughly proportional to how many times bigger the next level is, and the total is the sum of those ratios; with their product (the total growth) fixed, <strong>splitting it evenly</strong> minimizes the sum. The number of levels is its own trade-off: more levels mean a smaller <code>r</code> and cheaper merges per level, but each entry is moved more times and lookups check more levels. The default in LevelDB and RocksDB today — each level about ten times the last — is this theorem in engineering form.</p>
+<figure>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 220" font-family="-apple-system,sans-serif">
+<defs><marker id="d1" markerwidth="9" markerheight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#f0b429"/></marker></defs>
+<rect x="270" y="20" width="60" height="30" rx="5" fill="rgba(240,180,41,0.14)" stroke="#f0b429"/>
+<text x="300" y="40" text-anchor="middle" fill="#e7ebf1" font-size="11.5">C0</text>
+<text x="345" y="40" fill="#7c8593" font-size="11">memory</text>
+<rect x="220" y="80" width="160" height="30" rx="5" fill="rgba(255,255,255,0.03)" stroke="#b9c0ca"/>
+<text x="300" y="100" text-anchor="middle" fill="#e7ebf1" font-size="11.5">C1 ≈ r × C0</text>
+<rect x="90" y="140" width="420" height="30" rx="5" fill="rgba(255,255,255,0.03)" stroke="#b9c0ca"/>
+<text x="300" y="160" text-anchor="middle" fill="#e7ebf1" font-size="11.5">C2 ≈ r × C1</text>
+<line x1="300" y1="50" x2="300" y2="78" stroke="#f0b429" stroke-width="1.6" marker-end="url(#d1)"/>
+<line x1="300" y1="110" x2="300" y2="138" stroke="#f0b429" stroke-width="1.6" marker-end="url(#d1)"/>
+<text x="312" y="68" fill="#f0b429" font-size="10.5">rolling merge</text>
+<text x="312" y="128" fill="#f0b429" font-size="10.5">rolling merge</text>
+<text x="300" y="200" text-anchor="middle" fill="#7c8593" font-size="11">Equal size ratio r between neighbors minimizes total I/O (the paper's theorem)</text>
+</svg>
+<figcaption>Figure 3 · A multi-component LSM-Tree: a rolling merge runs between each pair of adjacent levels, and level sizes grow geometrically.</figcaption>
+</figure>
+<h3>Lookups, deletes and updates</h3>
+<p><strong>A lookup</strong> starts at C<sub>0</sub> and then checks C<sub>1</sub>, C<sub>2</sub>… in turn: an exact-match search can stop at the newest copy it finds; a range query must scan a stretch of every component and merge the results. The paper admits this is costlier than a B-tree, so the LSM suits workloads where <strong>inserts far outnumber lookups</strong>; it also notes that queries such as "recent activity" are often answered from C<sub>0</sub> or the small levels, and so stay cheap.</p>
+<p><strong>A delete</strong> does not hunt for the original entry on disk; it inserts a <strong>delete node entry</strong> into C<sub>0</sub> (today called a tombstone). A lookup that meets the marker first knows the key is gone; when the merge carries the marker down to the level holding the original, <strong>both are annihilated</strong>. An update can be treated as "delete old + insert new," settled by merges in the same way. The paper also discusses <strong>predicate deletion</strong> — for example, "drop all history rows older than a given date" — which can be applied as the merge passes by, at no extra I/O.</p>
+<figure>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 190" font-family="-apple-system,sans-serif">
+<defs><marker id="e1" markerwidth="9" markerheight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#f0b429"/></marker></defs>
+<text x="20" y="28" fill="#e7ebf1" font-size="12">Look up key = 42</text>
+<rect x="20" y="50" width="150" height="56" rx="7" fill="rgba(240,180,41,0.08)" stroke="#f0b429"/>
+<text x="95" y="72" text-anchor="middle" fill="#f0b429" font-size="11.5">C0</text>
+<text x="95" y="92" text-anchor="middle" fill="#e7ebf1" font-size="11">42: tombstone</text>
+<rect x="225" y="50" width="150" height="56" rx="7" fill="rgba(255,255,255,0.03)" stroke="#3a4048"/>
+<text x="300" y="72" text-anchor="middle" fill="#b9c0ca" font-size="11.5">C1</text>
+<text x="300" y="92" text-anchor="middle" fill="#7c8593" font-size="11">no 42</text>
+<rect x="430" y="50" width="150" height="56" rx="7" fill="rgba(255,255,255,0.03)" stroke="#3a4048"/>
+<text x="505" y="72" text-anchor="middle" fill="#b9c0ca" font-size="11.5">C2</text>
+<text x="505" y="92" text-anchor="middle" fill="#7c8593" font-size="11">42 = old value</text>
+<line x1="170" y1="78" x2="222" y2="78" stroke="#3a4048" stroke-dasharray="4 4" marker-end="url(#e1)"/>
+<line x1="375" y1="78" x2="427" y2="78" stroke="#3a4048" stroke-dasharray="4 4" marker-end="url(#e1)"/>
+<text x="95" y="130" text-anchor="middle" fill="#f0b429" font-size="11">Marker found first: "deleted"</text>
+<text x="300" y="130" text-anchor="middle" fill="#7c8593" font-size="11">Search order: new → old</text>
+<text x="505" y="130" text-anchor="middle" fill="#7c8593" font-size="11">Shadowed, never read</text>
+<text x="300" y="170" text-anchor="middle" fill="#e8794b" font-size="11">When a later merge carries the marker into C2, marker and old value are both dropped</text>
+</svg>
+<figcaption>Figure 4 · Lookups go from newest to oldest and stop at the first hit; a delete inserts a marker that shadows the old value and is annihilated together with it during a merge.</figcaption>
+</figure>
+<h3>Concurrency and recovery</h3>
+<p>C<sub>0</sub> lives in memory and vanishes on power loss, so inserts are still recorded in a sequential, append-only <strong>log</strong> (which, like the history table itself, is written sequentially anyway); after a crash the log is replayed to rebuild C<sub>0</sub>. To keep the log from growing forever, the system checkpoints periodically, recording each merge cursor's position and the block directories of the components. Because merges always write to new locations and old blocks are reclaimed only after a checkpoint, recovery just resumes merging from the checkpointed cursors and replays the log written after it. For concurrency, queries and merges lock at node granularity, so only the small stretch the cursor is passing is briefly locked.</p>
+<h2>Key results</h2>
+<p>To be honest about it: <strong>this is an analytical paper, not a systems-measurement paper.</strong> Its evidence is an <strong>analytic cost model</strong>: using "cost of a disk arm's I/Os per second" and "cost of memory per MB," it puts B-tree and LSM-Tree insert costs on the same scale, then plugs in hardware prices of the day and TPC-A-style workloads as worked examples. Three conclusions:</p>
+<ul>
+<li>At high insert rates and low lookup rates, the LSM-Tree's disk I/O cost for maintaining an index is <strong>a small fraction</strong> of a B-tree's; the savings come from the two factors above (sequential vs. random I/O price × entries per page, <code>M</code>).</li>
+<li>With multiple components, <strong>equal size ratios between adjacent components</strong> minimize total I/O (the geometric-sizing theorem), together with a method for choosing the number of components and the size of C<sub>0</sub>.</li>
+<li>The cost is explicit: exact-match lookups must check several components and lose to a B-tree in lookup-heavy settings; the paper therefore scopes the design to workloads that write much more than they read, or that mostly read recent data.</li>
+</ul>
+<p>It gives no throughput curves from a prototype — what proved the LSM in real systems were the industrial implementations a decade later.</p>
+<h2>Why it matters</h2>
+<p><strong>It became the default skeleton of write-heavy storage engines.</strong> Bigtable (2006) puts each tablet's writes into an in-memory <em>memtable</em>, flushes full memtables into immutable sorted <em>SSTable</em> files, and merges them with minor and major compactions — the industrial version of the LSM, and Bigtable's paper cites it directly. HBase and Cassandra inherited the design; LevelDB (2011), open-sourced by Jeff Dean and Sanjay Ghemawat, turned the multiple components into "levels," and Facebook forked it into RocksDB, which in turn became the embedded engine under MySQL (MyRocks), TiKV, CockroachDB (in its earlier years), Kafka Streams and many others.</p>
+<p>The more abstract contribution is <strong>a way of thinking</strong>: <em>the write path can be decoupled from the data's final organization</em> — catch writes in the cheapest way possible (appending), then reorganize the data in the background into a shape that suits reads. Time-series databases, search-engine segment merging (Lucene's segment merge) and stream-processing state backends all use this pattern. It also made "write amplification / read amplification / space amplification" everyday vocabulary in storage engineering.</p>
+<p>One caveat: today's implementations are not quite the original. The paper describes a single cursor rolling continuously through the data; modern engines more often <strong>flush the whole memtable into one immutable file</strong>, compact at file granularity, and attach a <strong>Bloom filter</strong> to each file to skip files that cannot hold the key — the filter is not in the paper, and was added later to shore up lookups.</p>
+<h2>Limits and criticism</h2>
+<ul>
+<li><strong>Write amplification</strong>: each entry is rewritten every time it sinks a level, and under a leveling policy may be rewritten about <code>r</code> times per level, so total disk writes can reach tens of times the user's writes. On spinning disks this was a good trade of sequential for random; on SSDs, the extra writes wear out flash and eat bandwidth.</li>
+<li><strong>Read amplification and tail latency</strong>: a point lookup may touch several levels, and a range query needs a multi-way merge; background compaction competes with foreground requests for I/O, causing latency spikes and even write stalls — the most common operational pain in RocksDB.</li>
+<li><strong>Space amplification</strong>: old versions and tombstones occupy space until merges clear them; this is pronounced in delete-heavy workloads, where tombstones also slow down range scans.</li>
+<li><strong>No free lunch</strong>: the <em>RUM conjecture</em> of Athanassoulis et al. (2016) holds that read overhead, update overhead and memory (space) overhead cannot all be optimal at once — the LSM sits squarely at the update-friendly end. Follow-up work re-strikes the balance: WiscKey (2016) stores large values apart from keys to cut rewriting; Monkey (2017) tunes Bloom-filter memory across levels; hybrids of tiering and leveling turn a dial between write and read amplification.</li>
+<li><strong>The paper itself</strong>: it offers only analytic models and worked examples, no prototype measurements; the concurrency and recovery sections are comparatively brief, and much of the industrial detail (file formats, compaction scheduling, filters) was filled in by later work.</li>
+</ul>
+<h2>Crossovers</h2>
+<div class="crossx"><ul>
+<li><b>Neuroscience · Complementary learning systems</b>: McClelland, McNaughton and O'Reilly proposed in 1995 that the hippocampus rapidly records new experiences, which are later (including during sleep) slowly interleaved into the neocortex's long-term knowledge, so that new learning doesn't crash into and wreck the old structure. That is nearly isomorphic to "C<sub>0</sub> quickly absorbs writes, then merges in the background into a vast sorted store": a small, fast staging area paired with a large, slow, well-organized main store. Where it differs: the brain's consolidation is selective, abstracts and forgets; the LSM merge is faithful entry by entry and drops nothing but tombstones.</li>
+<li><b>Economics · Economic order quantity</b>: Harris's 1913 EOQ model balances the fixed cost of placing an order against the cost of holding inventory to find the best batch size. In the LSM, the seek is the "fixed ordering cost" and entries waiting in memory are the "inventory." Where it differs: EOQ has one warehouse; the LSM ships goods through several tiers, each with its own bill.</li>
+<li><b>Geology · Steno's law of superposition</b>: Steno stated in 1669 that in undisturbed strata, higher layers are younger. An LSM lookup goes top-down, newer shadowing older, exactly so. Where it differs: strata only accumulate, while the LSM periodically fuses adjacent layers into one and re-sorts them.</li>
+<li><b>Psychology · The GTD inbox</b>: in <em>Getting Things Done</em> (2001), David Allen argues that thoughts should go into an inbox rather than be handled on the spot, then be cleared and sorted in batches, so each small item doesn't break attention. Append first, organize later — the same rhythm. Where it differs: people delete most of their inbox when they process it; the LSM keeps everything by default.</li>
+</ul></div>
+<h2>Ten takeaways</h2>
+<ol class="takeaways">
+<li>The LSM-Tree, proposed by O'Neil and colleagues in 1996, is a disk index optimized for high insert rates that turns random writes into sequential ones.</li>
+<li>A B-tree reads and writes a random leaf page for every insert, so at high insert rates the disk's random-I/O capacity, not its size, becomes the cost bottleneck.</li>
+<li>The core insight is that inserts can be deferred and batched: new entries go into an in-memory component C0, and queries simply check memory and disk together.</li>
+<li>The rolling merge uses a cursor to merge matching key ranges of C0 and the disk component C1 in memory, writing results sequentially in multi-page blocks to new disk locations.</li>
+<li>The insert savings over a B-tree equal the price gap between sequential and random I/O, multiplied by the number of entries M that share each page write.</li>
+<li>A multi-component LSM-Tree minimizes total I/O when adjacent components have equal size ratios, i.e. geometric sizing, the origin of LevelDB's tenfold-per-level default.</li>
+<li>Lookups go from the newest component to the oldest, and a delete inserts a tombstone marker that is annihilated together with the old value during a merge.</li>
+<li>Bigtable's memtables and SSTables brought the LSM-Tree into industry, and LevelDB, RocksDB, Cassandra and HBase all reuse that skeleton.</li>
+<li>The price of the LSM-Tree is write, read and space amplification, and the RUM conjecture says read, update and space overheads cannot all be optimal at once.</li>
+<li>A small, fast C0 paired with a large, slow sorted store resembles the complementary learning systems view of fast hippocampal recording and slow neocortical consolidation.</li>
+</ol>
+</div>
+<footer>CS Papers Deep-Read · Finishing this page ≈ holding the core of the paper; for the full cost-model derivations and the multi-component optimality proof, go to the original.</footer>
+</div>
+<script>
+(function(){var KEY='cspapers-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script src="https://hub.cissychen.com/comments.js" defer></script>
+<script src="https://hub.cissychen.com/search.js" defer></script>
+<script src="https://hub.cissychen.com/index-button.js" defer></script>
+<script src="https://hub.cissychen.com/i18n-tts.js" defer></script>
+</body></html>
