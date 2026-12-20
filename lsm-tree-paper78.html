@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+
 <html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>LSM-Tree（日志结构合并树）— IT 论文精读 Paper 78</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -41,10 +42,10 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 .takeaways li:first-child{border-top:none}
 .takeaways li::before{content:counter(tk,decimal-leading-zero);position:absolute;left:18px;top:12px;font-family:"SF Mono",Menlo,monospace;font-size:.78rem;color:#f0b429}
 </style></head><body>
-</head><body>
+<body>
 <div class="container">
 <p class="top">IT 论文精读 · PAPER 78</p>
-<h1>LSM-Tree：把随机写变成顺序写</h1>
+<h1 data-tts="b29ee639dc47a46f">LSM-Tree：把随机写变成顺序写</h1>
 <p class="sub">Patrick O'Neil, Edward Cheng, Dieter Gawlick, Elizabeth O'Neil · Acta Informatica 1996</p>
 <p class="langbar"><a href="lsm-tree-paper78.en.html">EN →</a></p>
 <div class="modebar">
@@ -52,31 +53,31 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 <button data-mode="deep">精读版</button>
 </div>
 <div class="mode mode-pop">
-<h2>这篇论文干了什么？</h2>
+<h2 data-tts="32ba03ac2080ca5b">这篇论文干了什么？</h2>
 <p>你每点一次赞、每发一条消息、每产生一条订单流水，背后都有一个数据库在「记一笔」。像这种<strong>写得多、读得少</strong>的活，今天大量交给 RocksDB、Cassandra、HBase 这类存储引擎——它们共同的祖宗，就是 1996 年这篇 <strong>LSM-Tree</strong>（日志结构合并树）。它只讲了一件事：<strong>别一笔一笔地往硬盘里插，先攒着，攒够一批再整块写进去。</strong></p>
-<h2>先说个怪事：硬盘「找地方」比「写」慢得多</h2>
+<h2 data-tts="52dced157e39eae7">先说个怪事：硬盘「找地方」比「写」慢得多</h2>
 <p>机械硬盘像一台唱片机：读写之前，磁头得先挪到正确的那一圈、等盘片转到正确的位置。<strong>挪过去的这一下最费时间</strong>，真正写字反而很快。所以往硬盘上散落各处写一百条小记录，比在同一个地方连续写一百条，慢上许多倍。</p>
 <p>打个比方：图书馆每来一本新书，管理员就立刻跑到对应书架、找到正确位置插进去——一天来一万本，他一天都在来回跑。</p>
-<h2>新在哪：先放推车，攒满了顺着走一趟</h2>
+<h2 data-tts="7859b692f630e876">新在哪：先放推车，攒满了顺着走一趟</h2>
 <p>旧做法（B 树索引）就是那个来回跑的管理员：每来一条新记录，都要去硬盘上它该在的位置读出那一页、改好、写回——<strong>每一条都要「挪一次磁头」</strong>。数据一多，硬盘大半时间都花在挪上。</p>
 <p>LSM-Tree 的点子是：<strong>新书先放推车</strong>（推车就是内存，放东西几乎不花时间）。推车里的书随时按编号排好。等推车满了，管理员推着车<strong>顺着书架从头走到尾一趟</strong>，把车上的书和架上的书合在一起按顺序重新码好。一趟走下来插进去几千本，平均到每本书上，跑腿的成本几乎可以忽略。</p>
-<h2>怎么做到的：一辆推车，几层越来越大的书库</h2>
+<h2 data-tts="8e590dcca1a82535">怎么做到的：一辆推车，几层越来越大的书库</h2>
 <p><strong>一、分层。</strong>推车满了先并进一个「小书库」；小书库满了，再整体并进十倍大的「中书库」；中书库满了再往下并。每一层都只做<strong>整段顺读、整段顺写</strong>，从不东一处西一处地插。论文还算出一个规律：<strong>每层比上一层大同样的倍数时，总的搬运最省</strong>。</p>
 <p><strong>二、查书从新往旧翻。</strong>找一本书，先看推车，再看小书库，再看大书库——最新的总在最上面，一找到就停。同一本书若在几层都有，以最新那份为准。</p>
 <p><strong>三、删书不去书架上抽，而是放一张「作废卡」。</strong>删除也当成一条新记录先放进推车：「某某号作废」。查的时候先碰到作废卡，就知道这本已删；等合并走到那里，作废卡和旧书一起扔掉。</p>
 <p><strong>四、合并时写到新地方。</strong>重新码好的书放到新书架上，旧书架等新的码完才撤——中途停电，旧的还完好，不会弄成一半新一半旧。</p>
-<h2>它换来了什么</h2>
+<h2 data-tts="4d72c5d159645c7b">它换来了什么</h2>
 <p>写入速度一下子被抬到「硬盘能连续写多快，就能记多快」的级别，存同样的流水只要少得多的硬盘。这正是后来谷歌 Bigtable、Facebook 的 RocksDB、无数时序库和消息系统敢于「什么都先记下来」的底气。代价是：查一条可能要翻好几层，后台还得一遍遍重抄数据，同一份数据其实被写了好多次。</p>
-<h2>一句话记住</h2>
+<h2 data-tts="7ac057e425e2bdf8">一句话记住</h2>
 <div class="tl">
 <p>别让硬盘为每一条新数据跑一趟：先在内存里攒成按序的一批，再像归并排序一样一层层顺序合并到越来越大的磁盘层里；查的时候从新往旧翻，删的时候放一张作废卡——用「多抄几遍」换来写入快上许多倍。</p>
 </div>
 <p class="switch-hint">想看滚动归并的结构图、几何级数分层定理和写放大的账？ <a data-mode="deep">→ 切到精读版</a></p>
 </div>
-<div class="mode mode-deep" hidden>
-<h2>一句话</h2>
+<div class="mode mode-deep" hidden="">
+<h2 data-tts="9383ced07905f3bc">一句话</h2>
 <p class="lead">LSM-Tree 是一种<strong>为高频插入优化</strong>的磁盘索引：新条目先进内存组件 C<sub>0</sub>，再通过<strong>滚动归并（rolling merge）</strong>以多页大块<strong>顺序</strong>写入磁盘组件 C<sub>1</sub>、C<sub>2</sub>…；每条插入的磁盘代价因此被<strong>成批摊薄</strong>、且由随机 I/O 换成顺序 I/O，使插入开销远低于 B 树，代价是查找要查多个组件。</p>
-<h2>Glossary · 术语表</h2>
+<h2 data-tts="3058114964f60b4c">Glossary · 术语表</h2>
 <div class="glossary">
 <ul>
 <li><strong>索引（index）</strong>：按某个键排好序的辅助结构，让数据库不必翻遍整张表就能找到「账号=42 的那些行」。</li>
@@ -88,49 +89,49 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 <li><strong>吞吐 / 磁盘臂成本</strong>：一块硬盘每秒能做的随机 I/O 次数有限；要撑住更高的插入率，就得买更多硬盘「臂」，这是论文算账用的主要成本。</li>
 </ul>
 </div>
-<h2>坐标</h2>
+<h2 data-tts="e8ddc11798a5b9e3">坐标</h2>
 <p>作者是马萨诸塞大学波士顿分校的 Patrick O'Neil 与 Elizabeth O'Neil，以及工业界合作者 Edward Cheng 与 Dieter Gawlick，1996 年发表于 <em>Acta Informatica</em>。名字呼应 Rosenblum 与 Ousterhout 1992 年的<em>日志结构文件系统（LFS）</em>——把所有写都变成追加；思路上也接续更早「把改动先记在一边、定期并回主文件」的<em>差分文件</em>做法。十年后它被 Google Bigtable（2006）的 memtable + SSTable 设计带进工业主流，再经 LevelDB、RocksDB 成为写密集存储引擎的默认骨架。</p>
-<h2>问题与动机</h2>
-<h3>插入成本被「寻道」主宰</h3>
+<h2 data-tts="f2d5aa0681fc6774">问题与动机</h2>
+<h3 data-tts="f6d7e63f73f8e98c">插入成本被「寻道」主宰</h3>
 <p>论文的动机例子来自 TPC-A 一类的银行交易基准：每笔交易都往<strong>历史表</strong>追加一行，而人们想要按 <code>账号 || 时间戳</code> 建索引来查「某账户最近的流水」。表本身好办——按时间顺序追加即可；<strong>索引才是麻烦</strong>：新条目的键（账号）是随机分布的，B 树每插一条都要把对应的叶子页读进来、改、写回，大约<strong>两次随机 I/O</strong>。叶子页太多、内存放不下，缓存几乎命中不了。</p>
 <p>结果是一笔荒唐的账：为了维护一个很少被查的索引，要买成倍的硬盘——不是因为装不下数据，而是因为<strong>每秒的随机 I/O 次数不够</strong>。论文借用 Gray 式「五分钟法则」的算法，把磁盘臂与内存都折成钱来比较，指出这块成本在高插入率场景里压倒一切。</p>
 <figure>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 250" font-family="-apple-system,sans-serif">
-<defs><marker id="b1" markerwidth="9" markerheight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#7c8593"/></marker>
-<marker id="b2" markerwidth="9" markerheight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#f0b429"/></marker></defs>
-<text x="150" y="22" text-anchor="middle" fill="#b9c0ca" font-size="12.5" font-weight="700">B 树：每条插入都去找它的那一页</text>
-<text x="450" y="22" text-anchor="middle" fill="#f0b429" font-size="12.5" font-weight="700">LSM：先攒一批，再顺序整块写</text>
-<line x1="300" y1="10" x2="300" y2="240" stroke="#2a2f36"/>
-<text x="40" y="60" fill="#e7ebf1" font-size="11.5">k=731</text>
-<text x="40" y="90" fill="#e7ebf1" font-size="11.5">k=12</text>
-<text x="40" y="120" fill="#e7ebf1" font-size="11.5">k=508</text>
-<rect x="30" y="180" width="38" height="26" rx="3" fill="rgba(255,255,255,0.03)" stroke="#3a4048"/>
-<rect x="76" y="180" width="38" height="26" rx="3" fill="rgba(255,255,255,0.03)" stroke="#3a4048"/>
-<rect x="122" y="180" width="38" height="26" rx="3" fill="rgba(255,255,255,0.03)" stroke="#3a4048"/>
-<rect x="168" y="180" width="38" height="26" rx="3" fill="rgba(255,255,255,0.03)" stroke="#3a4048"/>
-<rect x="214" y="180" width="38" height="26" rx="3" fill="rgba(255,255,255,0.03)" stroke="#3a4048"/>
-<rect x="260" y="180" width="30" height="26" rx="3" fill="rgba(255,255,255,0.03)" stroke="#3a4048"/>
-<path d="M82,56 C150,70 250,120 272,178" fill="none" stroke="#7c8593" marker-end="url(#b1)"/>
-<path d="M74,86 C80,120 50,150 48,178" fill="none" stroke="#7c8593" marker-end="url(#b1)"/>
-<path d="M88,116 C150,130 180,150 186,178" fill="none" stroke="#7c8593" marker-end="url(#b1)"/>
-<text x="160" y="228" text-anchor="middle" fill="#7c8593" font-size="11">磁盘叶子页：每条 ≈ 1 次随机读 + 1 次随机写</text>
-<rect x="330" y="44" width="110" height="98" rx="7" fill="rgba(240,180,41,0.08)" stroke="#f0b429"/>
-<text x="385" y="62" text-anchor="middle" fill="#f0b429" font-size="11">内存 C0（有序）</text>
-<text x="385" y="82" text-anchor="middle" fill="#e7ebf1" font-size="11">12 · 87 · 140</text>
-<text x="385" y="100" text-anchor="middle" fill="#e7ebf1" font-size="11">266 · 508 · 590</text>
-<text x="385" y="118" text-anchor="middle" fill="#e7ebf1" font-size="11">731 · 802 · …</text>
-<path d="M440,96 C480,96 480,170 470,178" fill="none" stroke="#f0b429" stroke-width="1.6" marker-end="url(#b2)"/>
-<rect x="320" y="180" width="260" height="26" rx="3" fill="rgba(240,180,41,0.12)" stroke="#f0b429"/>
-<text x="450" y="197" text-anchor="middle" fill="#e7ebf1" font-size="11">一个多页大块，连续写出</text>
-<text x="450" y="228" text-anchor="middle" fill="#7c8593" font-size="11">寻道一次，摊给成百上千条插入</text>
+<svg font-family="-apple-system,sans-serif" viewbox="0 0 600 250" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="b1" markerheight="9" markerwidth="9" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#7c8593"></path></marker>
+<marker id="b2" markerheight="9" markerwidth="9" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#f0b429"></path></marker></defs>
+<text fill="#b9c0ca" font-size="12.5" font-weight="700" text-anchor="middle" x="150" y="22">B 树：每条插入都去找它的那一页</text>
+<text fill="#f0b429" font-size="12.5" font-weight="700" text-anchor="middle" x="450" y="22">LSM：先攒一批，再顺序整块写</text>
+<line stroke="#2a2f36" x1="300" x2="300" y1="10" y2="240"></line>
+<text fill="#e7ebf1" font-size="11.5" x="40" y="60">k=731</text>
+<text fill="#e7ebf1" font-size="11.5" x="40" y="90">k=12</text>
+<text fill="#e7ebf1" font-size="11.5" x="40" y="120">k=508</text>
+<rect fill="rgba(255,255,255,0.03)" height="26" rx="3" stroke="#3a4048" width="38" x="30" y="180"></rect>
+<rect fill="rgba(255,255,255,0.03)" height="26" rx="3" stroke="#3a4048" width="38" x="76" y="180"></rect>
+<rect fill="rgba(255,255,255,0.03)" height="26" rx="3" stroke="#3a4048" width="38" x="122" y="180"></rect>
+<rect fill="rgba(255,255,255,0.03)" height="26" rx="3" stroke="#3a4048" width="38" x="168" y="180"></rect>
+<rect fill="rgba(255,255,255,0.03)" height="26" rx="3" stroke="#3a4048" width="38" x="214" y="180"></rect>
+<rect fill="rgba(255,255,255,0.03)" height="26" rx="3" stroke="#3a4048" width="30" x="260" y="180"></rect>
+<path d="M82,56 C150,70 250,120 272,178" fill="none" marker-end="url(#b1)" stroke="#7c8593"></path>
+<path d="M74,86 C80,120 50,150 48,178" fill="none" marker-end="url(#b1)" stroke="#7c8593"></path>
+<path d="M88,116 C150,130 180,150 186,178" fill="none" marker-end="url(#b1)" stroke="#7c8593"></path>
+<text fill="#7c8593" font-size="11" text-anchor="middle" x="160" y="228">磁盘叶子页：每条 ≈ 1 次随机读 + 1 次随机写</text>
+<rect fill="rgba(240,180,41,0.08)" height="98" rx="7" stroke="#f0b429" width="110" x="330" y="44"></rect>
+<text fill="#f0b429" font-size="11" text-anchor="middle" x="385" y="62">内存 C0（有序）</text>
+<text fill="#e7ebf1" font-size="11" text-anchor="middle" x="385" y="82">12 · 87 · 140</text>
+<text fill="#e7ebf1" font-size="11" text-anchor="middle" x="385" y="100">266 · 508 · 590</text>
+<text fill="#e7ebf1" font-size="11" text-anchor="middle" x="385" y="118">731 · 802 · …</text>
+<path d="M440,96 C480,96 480,170 470,178" fill="none" marker-end="url(#b2)" stroke="#f0b429" stroke-width="1.6"></path>
+<rect fill="rgba(240,180,41,0.12)" height="26" rx="3" stroke="#f0b429" width="260" x="320" y="180"></rect>
+<text fill="#e7ebf1" font-size="11" text-anchor="middle" x="450" y="197">一个多页大块，连续写出</text>
+<text fill="#7c8593" font-size="11" text-anchor="middle" x="450" y="228">寻道一次，摊给成百上千条插入</text>
 </svg>
 <figcaption>图 1 · 同样三条插入：B 树要分别去三处随机页读改写；LSM 先在内存里排好，再与磁盘数据一起顺序整块写出。</figcaption>
 </figure>
-<h2>核心思想 / 方法</h2>
-<h3>核心洞察：插入可以推迟、可以成批</h3>
+<h2 data-tts="0442c072938fbeed">核心思想 / 方法</h2>
+<h3 data-tts="a5e388b1789fe504">核心洞察：插入可以推迟、可以成批</h3>
 <p>整篇的种子只有一句：<strong>一条插入不必立刻落到它在磁盘上的最终位置</strong>。只要查询能同时看到「还没落定的」和「已经落定的」，就可以把插入在内存里攒着，攒到足够多再一次性处理。一次处理时，同一个磁盘页上会落进很多条新条目——论文把这个数叫 <code>M</code>：滚动归并期间平均每个 C<sub>1</sub> 叶子页收进的 C<sub>0</sub> 条目数。B 树为每条插入付一次页读写；LSM 为每 <code>M</code> 条付一次，而且是在顺序大块里付的。</p>
 <p>论文把相对 B 树的插入成本比写成两个因子的乘积，白话是：<strong>「顺序页 I/O 比随机页 I/O 便宜多少」×「每次页 I/O 摊给了多少条插入（1/M）」</strong>。前者靠多页大块拿到，后者靠内存组件够大拿到。两个乘数都可以很大，乘起来就是成倍到数量级的差距。</p>
-<h3>两组件结构与滚动归并</h3>
+<h3 data-tts="97278b5e3941903e">两组件结构与滚动归并</h3>
 <p>最简单的 LSM-Tree 只有两层：</p>
 <ul>
 <li><strong>C<sub>0</sub>：内存组件</strong>。任何适合内存的有序结构都行（论文举 AVL 树、2-3 树），因为它不必贴合磁盘页布局。插入只碰 C<sub>0</sub>，没有磁盘 I/O（持久性交给另写的日志，见下）。</li>
@@ -138,87 +139,87 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 </ul>
 <p>当 C<sub>0</sub> 长到阈值，<strong>滚动归并</strong>开始：一个<strong>归并游标</strong>按键序循环扫过 C<sub>0</sub> 与 C<sub>1</sub>。它把 C<sub>1</sub> 的下一个多页块读进内存成为<strong>清空块（emptying block）</strong>，与 C<sub>0</sub> 里同一键段的条目归并，结果写进<strong>填充块（filling block）</strong>，填满后整块写回磁盘的<strong>新位置</strong>——不覆盖旧块。C<sub>0</sub> 中被并走的条目随即删掉、腾出内存。游标扫到末尾就从头再来，像一个永不停的传送带。</p>
 <figure>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 270" font-family="-apple-system,sans-serif">
-<defs><marker id="c1" markerwidth="9" markerheight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#f0b429"/></marker>
-<marker id="c2" markerwidth="9" markerheight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"/></marker></defs>
-<text x="20" y="22" fill="#7c8593" font-size="11">内存</text>
-<rect x="60" y="34" width="480" height="40" rx="7" fill="rgba(240,180,41,0.08)" stroke="#f0b429"/>
-<text x="80" y="58" fill="#e7ebf1" font-size="11.5">C0：已并走（已删）</text>
-<line x1="300" y1="30" x2="300" y2="250" stroke="#e8794b" stroke-width="1.6" stroke-dasharray="5 4"/>
-<text x="310" y="58" fill="#e7ebf1" font-size="11.5">C0：待并入的条目 →</text>
-<text x="300" y="268" text-anchor="middle" fill="#e8794b" font-size="11">归并游标（按键序前进）</text>
-<rect x="196" y="104" width="96" height="40" rx="6" fill="rgba(232,121,75,0.14)" stroke="#e8794b"/>
-<text x="244" y="121" text-anchor="middle" fill="#e7ebf1" font-size="11">填充块</text>
-<text x="244" y="136" text-anchor="middle" fill="#7c8593" font-size="10.5">归并结果</text>
-<rect x="308" y="104" width="96" height="40" rx="6" fill="rgba(255,255,255,0.03)" stroke="#b9c0ca"/>
-<text x="356" y="121" text-anchor="middle" fill="#e7ebf1" font-size="11">清空块</text>
-<text x="356" y="136" text-anchor="middle" fill="#7c8593" font-size="10.5">读入的 C1 段</text>
-<path d="M330,74 C330,88 300,92 286,104" fill="none" stroke="#f0b429" marker-end="url(#c1)"/>
-<path d="M310,124 L296,124" fill="none" stroke="#f0b429" marker-end="url(#c1)"/>
-<text x="20" y="190" fill="#7c8593" font-size="11">磁盘</text>
-<rect x="60" y="178" width="70" height="34" rx="4" fill="rgba(240,180,41,0.12)" stroke="#f0b429"/>
-<rect x="136" y="178" width="70" height="34" rx="4" fill="rgba(240,180,41,0.12)" stroke="#f0b429"/>
-<rect x="212" y="178" width="70" height="34" rx="4" fill="rgba(240,180,41,0.12)" stroke="#f0b429" stroke-dasharray="3 3"/>
-<rect x="318" y="178" width="70" height="34" rx="4" fill="rgba(255,255,255,0.03)" stroke="#3a4048"/>
-<rect x="394" y="178" width="70" height="34" rx="4" fill="rgba(255,255,255,0.03)" stroke="#3a4048"/>
-<rect x="470" y="178" width="70" height="34" rx="4" fill="rgba(255,255,255,0.03)" stroke="#3a4048"/>
-<path d="M244,144 L244,176" fill="none" stroke="#e8794b" marker-end="url(#c2)"/>
-<path d="M356,176 L356,146" fill="none" stroke="#b9c0ca" marker-end="url(#c2)"/>
-<text x="170" y="234" text-anchor="middle" fill="#f0b429" font-size="11">C1 新块：写到新位置</text>
-<text x="430" y="234" text-anchor="middle" fill="#7c8593" font-size="11">C1 旧块：待归并、仍可被查询</text>
+<svg font-family="-apple-system,sans-serif" viewbox="0 0 600 270" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="c1" markerheight="9" markerwidth="9" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#f0b429"></path></marker>
+<marker id="c2" markerheight="9" markerwidth="9" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"></path></marker></defs>
+<text fill="#7c8593" font-size="11" x="20" y="22">内存</text>
+<rect fill="rgba(240,180,41,0.08)" height="40" rx="7" stroke="#f0b429" width="480" x="60" y="34"></rect>
+<text fill="#e7ebf1" font-size="11.5" x="80" y="58">C0：已并走（已删）</text>
+<line stroke="#e8794b" stroke-dasharray="5 4" stroke-width="1.6" x1="300" x2="300" y1="30" y2="250"></line>
+<text fill="#e7ebf1" font-size="11.5" x="310" y="58">C0：待并入的条目 →</text>
+<text fill="#e8794b" font-size="11" text-anchor="middle" x="300" y="268">归并游标（按键序前进）</text>
+<rect fill="rgba(232,121,75,0.14)" height="40" rx="6" stroke="#e8794b" width="96" x="196" y="104"></rect>
+<text fill="#e7ebf1" font-size="11" text-anchor="middle" x="244" y="121">填充块</text>
+<text fill="#7c8593" font-size="10.5" text-anchor="middle" x="244" y="136">归并结果</text>
+<rect fill="rgba(255,255,255,0.03)" height="40" rx="6" stroke="#b9c0ca" width="96" x="308" y="104"></rect>
+<text fill="#e7ebf1" font-size="11" text-anchor="middle" x="356" y="121">清空块</text>
+<text fill="#7c8593" font-size="10.5" text-anchor="middle" x="356" y="136">读入的 C1 段</text>
+<path d="M330,74 C330,88 300,92 286,104" fill="none" marker-end="url(#c1)" stroke="#f0b429"></path>
+<path d="M310,124 L296,124" fill="none" marker-end="url(#c1)" stroke="#f0b429"></path>
+<text fill="#7c8593" font-size="11" x="20" y="190">磁盘</text>
+<rect fill="rgba(240,180,41,0.12)" height="34" rx="4" stroke="#f0b429" width="70" x="60" y="178"></rect>
+<rect fill="rgba(240,180,41,0.12)" height="34" rx="4" stroke="#f0b429" width="70" x="136" y="178"></rect>
+<rect fill="rgba(240,180,41,0.12)" height="34" rx="4" stroke="#f0b429" stroke-dasharray="3 3" width="70" x="212" y="178"></rect>
+<rect fill="rgba(255,255,255,0.03)" height="34" rx="4" stroke="#3a4048" width="70" x="318" y="178"></rect>
+<rect fill="rgba(255,255,255,0.03)" height="34" rx="4" stroke="#3a4048" width="70" x="394" y="178"></rect>
+<rect fill="rgba(255,255,255,0.03)" height="34" rx="4" stroke="#3a4048" width="70" x="470" y="178"></rect>
+<path d="M244,144 L244,176" fill="none" marker-end="url(#c2)" stroke="#e8794b"></path>
+<path d="M356,176 L356,146" fill="none" marker-end="url(#c2)" stroke="#b9c0ca"></path>
+<text fill="#f0b429" font-size="11" text-anchor="middle" x="170" y="234">C1 新块：写到新位置</text>
+<text fill="#7c8593" font-size="11" text-anchor="middle" x="430" y="234">C1 旧块：待归并、仍可被查询</text>
 </svg>
 <figcaption>图 2 · 两组件滚动归并：游标左侧已合并成新的 C1 大块（写到新位置），右侧是待合并的旧块；C0 与 C1 同一键段在内存里归并后整块顺序写出。</figcaption>
 </figure>
 <p><strong>为什么写到新位置？</strong>一是并发：归并进行中，旧块仍完整可读，查询不受干扰；二是恢复：崩溃时旧块原封未动，只需从最近记录的游标位置重新开始。三是顺序：新块按顺序分配，写盘本身就是连续的。</p>
-<h3>多组件与「几何级数」定理</h3>
+<h3 data-tts="7333fcf36d7f79b2">多组件与「几何级数」定理</h3>
 <p>两层不够：若 C<sub>1</sub> 很大，C<sub>0</sub> 相对就很小，<code>M</code> 也就小（每页只能并进少量新条目），优势变薄；把 C<sub>0</sub> 做大又要花大价钱买内存。办法是在中间加层：C<sub>0</sub>、C<sub>1</sub>、…、C<sub>K</sub>，<strong>每一对相邻组件之间各跑一个滚动归并</strong>，Ci 长到阈值就往 C<sub>i+1</sub> 推。</p>
 <p>论文的关键分析结论是：<strong>给定最大组件和 C<sub>0</sub> 的大小，当相邻组件的大小比都等于同一个常数 <code>r</code> 时，总的页 I/O 速率最小</strong>——即组件大小成几何级数。直觉：每一层的归并成本大致与「下一层比这一层大几倍」成正比，总成本是这些比值之和；在比值乘积（总放大倍数）固定的前提下，<strong>均分</strong>让和最小。层数本身也是一笔账：层越多 <code>r</code> 越小、每层越省，但每条数据要被多搬几次、查找要多查几层。今天 LevelDB / RocksDB 默认「每层约大 10 倍」，就是这条定理的工程落地。</p>
 <figure>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 220" font-family="-apple-system,sans-serif">
-<defs><marker id="d1" markerwidth="9" markerheight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#f0b429"/></marker></defs>
-<rect x="270" y="20" width="60" height="30" rx="5" fill="rgba(240,180,41,0.14)" stroke="#f0b429"/>
-<text x="300" y="40" text-anchor="middle" fill="#e7ebf1" font-size="11.5">C0</text>
-<text x="345" y="40" fill="#7c8593" font-size="11">内存</text>
-<rect x="220" y="80" width="160" height="30" rx="5" fill="rgba(255,255,255,0.03)" stroke="#b9c0ca"/>
-<text x="300" y="100" text-anchor="middle" fill="#e7ebf1" font-size="11.5">C1 ≈ r × C0</text>
-<rect x="90" y="140" width="420" height="30" rx="5" fill="rgba(255,255,255,0.03)" stroke="#b9c0ca"/>
-<text x="300" y="160" text-anchor="middle" fill="#e7ebf1" font-size="11.5">C2 ≈ r × C1</text>
-<line x1="300" y1="50" x2="300" y2="78" stroke="#f0b429" stroke-width="1.6" marker-end="url(#d1)"/>
-<line x1="300" y1="110" x2="300" y2="138" stroke="#f0b429" stroke-width="1.6" marker-end="url(#d1)"/>
-<text x="312" y="68" fill="#f0b429" font-size="10.5">滚动归并</text>
-<text x="312" y="128" fill="#f0b429" font-size="10.5">滚动归并</text>
-<text x="300" y="200" text-anchor="middle" fill="#7c8593" font-size="11">相邻层大小比都取同一个 r 时，总 I/O 最省（论文定理）</text>
+<svg font-family="-apple-system,sans-serif" viewbox="0 0 600 220" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="d1" markerheight="9" markerwidth="9" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#f0b429"></path></marker></defs>
+<rect fill="rgba(240,180,41,0.14)" height="30" rx="5" stroke="#f0b429" width="60" x="270" y="20"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="300" y="40">C0</text>
+<text fill="#7c8593" font-size="11" x="345" y="40">内存</text>
+<rect fill="rgba(255,255,255,0.03)" height="30" rx="5" stroke="#b9c0ca" width="160" x="220" y="80"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="300" y="100">C1 ≈ r × C0</text>
+<rect fill="rgba(255,255,255,0.03)" height="30" rx="5" stroke="#b9c0ca" width="420" x="90" y="140"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="300" y="160">C2 ≈ r × C1</text>
+<line marker-end="url(#d1)" stroke="#f0b429" stroke-width="1.6" x1="300" x2="300" y1="50" y2="78"></line>
+<line marker-end="url(#d1)" stroke="#f0b429" stroke-width="1.6" x1="300" x2="300" y1="110" y2="138"></line>
+<text fill="#f0b429" font-size="10.5" x="312" y="68">滚动归并</text>
+<text fill="#f0b429" font-size="10.5" x="312" y="128">滚动归并</text>
+<text fill="#7c8593" font-size="11" text-anchor="middle" x="300" y="200">相邻层大小比都取同一个 r 时，总 I/O 最省（论文定理）</text>
 </svg>
 <figcaption>图 3 · 多组件 LSM-Tree：每对相邻层之间各跑一个滚动归并，各层大小成几何级数增长。</figcaption>
 </figure>
-<h3>查找、删除与更新</h3>
+<h3 data-tts="6f1837f6aa7b76f0">查找、删除与更新</h3>
 <p><strong>查找</strong>要从 C<sub>0</sub> 开始，依次查 C<sub>1</sub>、C<sub>2</sub>…：精确匹配找到最新的一份即可停；范围查询则要在每个组件各扫一段再合并。论文坦言这比 B 树贵，所以 LSM 适合「<strong>插入远多于查找</strong>」的负载；但它也指出一个巧合：像「查最近的流水」这类查询，答案大多还在 C<sub>0</sub> 或小层里，代价并不高。</p>
 <p><strong>删除</strong>不去磁盘上找原条目，而是往 C<sub>0</sub> 插一条<strong>删除标记条目</strong>（今天叫 tombstone，墓碑）。查找先遇到标记就知道已删；归并把标记推到原条目所在的层时，两者<strong>同归于尽</strong>。更新可看作「删旧 + 插新」，同样随归并落定。论文还讨论了<strong>谓词删除</strong>：例如「删掉某个日期之前的所有流水」，可以在归并经过时顺手丢弃，完全不额外花 I/O。</p>
 <figure>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 190" font-family="-apple-system,sans-serif">
-<defs><marker id="e1" markerwidth="9" markerheight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#f0b429"/></marker></defs>
-<text x="20" y="28" fill="#e7ebf1" font-size="12">查 key = 42</text>
-<rect x="20" y="50" width="150" height="56" rx="7" fill="rgba(240,180,41,0.08)" stroke="#f0b429"/>
-<text x="95" y="72" text-anchor="middle" fill="#f0b429" font-size="11.5">C0</text>
-<text x="95" y="92" text-anchor="middle" fill="#e7ebf1" font-size="11">42：删除标记</text>
-<rect x="225" y="50" width="150" height="56" rx="7" fill="rgba(255,255,255,0.03)" stroke="#3a4048"/>
-<text x="300" y="72" text-anchor="middle" fill="#b9c0ca" font-size="11.5">C1</text>
-<text x="300" y="92" text-anchor="middle" fill="#7c8593" font-size="11">无 42</text>
-<rect x="430" y="50" width="150" height="56" rx="7" fill="rgba(255,255,255,0.03)" stroke="#3a4048"/>
-<text x="505" y="72" text-anchor="middle" fill="#b9c0ca" font-size="11.5">C2</text>
-<text x="505" y="92" text-anchor="middle" fill="#7c8593" font-size="11">42 = 旧值</text>
-<line x1="170" y1="78" x2="222" y2="78" stroke="#3a4048" stroke-dasharray="4 4" marker-end="url(#e1)"/>
-<line x1="375" y1="78" x2="427" y2="78" stroke="#3a4048" stroke-dasharray="4 4" marker-end="url(#e1)"/>
-<text x="95" y="130" text-anchor="middle" fill="#f0b429" font-size="11">先碰到标记：答「已删」，停</text>
-<text x="300" y="130" text-anchor="middle" fill="#7c8593" font-size="11">查找顺序：新 → 旧</text>
-<text x="505" y="130" text-anchor="middle" fill="#7c8593" font-size="11">被遮住，不会读到</text>
-<text x="300" y="170" text-anchor="middle" fill="#e8794b" font-size="11">日后归并把标记推到 C2 时，标记与旧值一起被丢弃</text>
+<svg font-family="-apple-system,sans-serif" viewbox="0 0 600 190" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="e1" markerheight="9" markerwidth="9" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#f0b429"></path></marker></defs>
+<text fill="#e7ebf1" font-size="12" x="20" y="28">查 key = 42</text>
+<rect fill="rgba(240,180,41,0.08)" height="56" rx="7" stroke="#f0b429" width="150" x="20" y="50"></rect>
+<text fill="#f0b429" font-size="11.5" text-anchor="middle" x="95" y="72">C0</text>
+<text fill="#e7ebf1" font-size="11" text-anchor="middle" x="95" y="92">42：删除标记</text>
+<rect fill="rgba(255,255,255,0.03)" height="56" rx="7" stroke="#3a4048" width="150" x="225" y="50"></rect>
+<text fill="#b9c0ca" font-size="11.5" text-anchor="middle" x="300" y="72">C1</text>
+<text fill="#7c8593" font-size="11" text-anchor="middle" x="300" y="92">无 42</text>
+<rect fill="rgba(255,255,255,0.03)" height="56" rx="7" stroke="#3a4048" width="150" x="430" y="50"></rect>
+<text fill="#b9c0ca" font-size="11.5" text-anchor="middle" x="505" y="72">C2</text>
+<text fill="#7c8593" font-size="11" text-anchor="middle" x="505" y="92">42 = 旧值</text>
+<line marker-end="url(#e1)" stroke="#3a4048" stroke-dasharray="4 4" x1="170" x2="222" y1="78" y2="78"></line>
+<line marker-end="url(#e1)" stroke="#3a4048" stroke-dasharray="4 4" x1="375" x2="427" y1="78" y2="78"></line>
+<text fill="#f0b429" font-size="11" text-anchor="middle" x="95" y="130">先碰到标记：答「已删」，停</text>
+<text fill="#7c8593" font-size="11" text-anchor="middle" x="300" y="130">查找顺序：新 → 旧</text>
+<text fill="#7c8593" font-size="11" text-anchor="middle" x="505" y="130">被遮住，不会读到</text>
+<text fill="#e8794b" font-size="11" text-anchor="middle" x="300" y="170">日后归并把标记推到 C2 时，标记与旧值一起被丢弃</text>
 </svg>
 <figcaption>图 4 · 查找从新往旧翻、遇到即停；删除是插入一条标记，它遮住旧值，并在归并时与旧值同归于尽。</figcaption>
 </figure>
-<h3>并发与恢复</h3>
+<h3 data-tts="0a88f0ce89f163a2">并发与恢复</h3>
 <p>C<sub>0</sub> 在内存里，断电即失，所以插入仍要写一条顺序追加的<strong>日志</strong>（与历史表本身的写入一起，本来就是顺序的），崩溃后重放日志重建 C<sub>0</sub>。为了不让日志无限增长，系统定期做检查点：记下各个归并游标的位置和各组件当前的块目录；由于归并总写到新位置、旧块直到检查点后才回收，恢复只需从检查点的游标处继续归并、并重放其后的日志。并发方面，查询与归并按节点粒度加锁，游标经过的那一小段才被短暂锁住。</p>
-<h2>关键结果</h2>
+<h2 data-tts="600d99733e5c1667">关键结果</h2>
 <p>诚实说明：<strong>这是一篇分析型论文，不是系统实测论文。</strong>它的证据是一套<strong>解析成本模型</strong>：用「磁盘臂每秒 I/O 的成本」与「内存每 MB 的成本」把 B 树与 LSM-Tree 的插入开销折成同一把尺子，再代入当时硬件价格与 TPC-A 式负载做算例。结论有三条：</p>
 <ul>
 <li>在高插入率、低查找率下，LSM-Tree 维护索引的磁盘 I/O 开销只是 B 树的<strong>一小部分</strong>，节省来自上面那两个乘数（顺序/随机 I/O 价差 × 每页摊到的条目数 <code>M</code>）。</li>
@@ -226,11 +227,11 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 <li>代价明确：精确查找要查多个组件，在查找密集的场景不如 B 树；论文据此把适用范围限定在「写多读少、或多读最近数据」的负载。</li>
 </ul>
 <p>它没有给出原型系统的吞吐曲线——证明 LSM 在真实系统中成立的，是十年后的工业实现。</p>
-<h2>为什么重要 / 影响</h2>
+<h2 data-tts="984eabe8d3de8370">为什么重要 / 影响</h2>
 <p><strong>它成了写密集存储引擎的默认骨架。</strong>Bigtable（2006）的 tablet 把写入先放进内存 <em>memtable</em>，满了刷成不可变的有序文件 <em>SSTable</em>，再用 minor / major compaction 归并——正是 LSM 的工业版，并且在论文中直接引了它。此后 HBase、Cassandra 继承了这套设计；Jeff Dean 与 Sanjay Ghemawat 开源的 LevelDB（2011）把多组件做成「层（level）」，Facebook 由此分叉出 RocksDB，后者又成了 MySQL（MyRocks）、TiKV、CockroachDB（早期）、Kafka Streams 等系统底下的嵌入式引擎。</p>
 <p>更抽象的贡献是一种<strong>思维方式</strong>：<em>写入路径与数据最终组织形态可以解耦</em>——先以最便宜的方式（追加）接住写入，再在后台把数据整理成适合读取的样子。时序数据库、搜索引擎的段合并（Lucene 的 segment merge）、流处理的状态后端都在用这个模式。它也把「写放大 / 读放大 / 空间放大」变成了存储工程的日常词汇。</p>
 <p>需要说明的是：今天的实现与原文并不完全一样。原文是一个游标连续滚动的归并；现代引擎更常把整个 memtable 一次<strong>刷成一个不可变文件</strong>，再按文件为单位做 compaction，并给每个文件配<strong>布隆过滤器（Bloom filter）</strong>来跳过不含目标键的文件——后者原文没有，是为补查找短板后加的。</p>
-<h2>局限与批评</h2>
+<h2 data-tts="0e4621c5c95dc0ea">局限与批评</h2>
 <ul>
 <li><strong>写放大</strong>：同一条数据每下沉一层就被重写一次，在「分层（leveling）」策略下每层可能被重写约 <code>r</code> 次，总写入量可达用户写入的数十倍。机械盘上这是用顺序换随机、划算；到了 SSD，额外写入会消耗闪存寿命、挤占带宽。</li>
 <li><strong>读放大与尾延迟</strong>：点查可能要碰多层，范围查询要多路归并；后台 compaction 与前台请求争抢 I/O，会造成延迟毛刺乃至写入停顿（write stall），是 RocksDB 运维最常见的痛点。</li>
@@ -238,14 +239,14 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 <li><strong>没有免费午餐</strong>：Athanassoulis 等 2016 年提出的 <em>RUM 猜想</em>认为，读开销、更新开销、内存（空间）开销三者不能同时最优——LSM 是明确偏向更新的那一端。后续工作都在三者间重新取舍：WiscKey（2016）把大 value 与 key 分开存以减少重写；Monkey（2017）按层优化布隆过滤器内存；分层（tiering）与分级（leveling）的混合策略则在写放大与读放大之间调旋钮。</li>
 <li><strong>原文本身</strong>：只有解析模型与算例，没有原型实测；并发与恢复部分写得相对简略，工业实现里的大量细节（文件格式、compaction 调度、过滤器）都是后人补上的。</li>
 </ul>
-<h2>越界 · 跨学科的联想</h2>
+<h2 data-tts="6cf4399d930e7722">越界 · 跨学科的联想</h2>
 <div class="crossx"><ul>
 <li><b>神经科学 · 互补学习系统</b>：McClelland、McNaughton 与 O'Reilly 1995 年提出，海马体快速记下新经历，再在之后（包括睡眠中）慢慢交错地并入新皮层的长期知识，以免新知识一股脑写进去冲垮旧的结构。这和「C<sub>0</sub> 快速接住写入、后台再归并进庞大的有序存储」几乎同构：一个小而快的暂存区，配一个大而慢、整理得井井有条的主存。不像在哪：大脑的整合是有选择、会抽象和遗忘的，LSM 的归并逐条保真，除了墓碑什么都不丢。</li>
 <li><b>经济学 · 经济订货批量</b>：Harris 1913 年的 EOQ 模型权衡每次下单的固定成本与库存的持有成本，算出最优批量。LSM 的寻道就是「下单固定成本」，内存里攒着的条目就是「库存」。不像在哪：EOQ 只有一级仓库，LSM 是层层转运、每层各算一笔。</li>
 <li><b>地质学 · 斯泰诺叠覆律</b>：Steno 1669 年提出，未受扰动的地层越往上越新。LSM 查找「从上往下、新的遮住旧的」正是如此。不像在哪：地层只沉积不重排，LSM 会定期把相邻层熔成一层重新排序。</li>
 <li><b>心理学 · GTD 的收件箱</b>：David Allen 在《Getting Things Done》（2001）里主张，念头先丢进收件箱、别当场处理，再定期成批清理归类，以免每件小事都打断注意力。先追加、后整理，同一个节奏。不像在哪：人清理收件箱时会删掉大半，LSM 默认什么都留。</li>
 </ul></div>
-<h2>十条要点</h2>
+<h2 data-tts="90fc9c7222124078">十条要点</h2>
 <ol class="takeaways">
 <li>LSM-Tree 由 O'Neil 等人 1996 年提出，是一种为高频插入优化、把随机写转成顺序写的磁盘索引。</li>
 <li>B 树每插一条都要随机读写一个叶子页，高插入率下磁盘的随机 I/O 能力而非容量成了成本瓶颈。</li>
@@ -264,9 +265,9 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 <script>
 (function(){var KEY='cspapers-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
 </script>
-<script src="https://hub.cissychen.com/comments.js" defer></script>
-<script src="https://hub.cissychen.com/search.js" defer></script>
-<script src="https://hub.cissychen.com/index-button.js" defer></script>
-<script src="https://hub.cissychen.com/i18n-tts.js" defer></script>
-<script src="https://hub.cissychen.com/lightbox.js" defer></script>
-</body></html>
+<script defer="" src="https://hub.cissychen.com/comments.js"></script>
+<script defer="" src="https://hub.cissychen.com/search.js"></script>
+<script defer="" src="https://hub.cissychen.com/index-button.js"></script>
+<script defer="" src="https://hub.cissychen.com/i18n-tts.js"></script>
+<script defer="" src="https://hub.cissychen.com/lightbox.js"></script>
+</body></body></html>

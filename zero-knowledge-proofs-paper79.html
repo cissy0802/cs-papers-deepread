@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+
 <html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>零知识证明（交互式证明的知识复杂度）— IT 论文精读 Paper 79</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -43,7 +44,7 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 </style></head><body>
 <div class="container">
 <p class="top">IT 论文精读 · PAPER 79</p>
-<h1>零知识证明：说服你，却什么都不告诉你</h1>
+<h1 data-tts="62dcdf64e4229a0a">零知识证明：说服你，却什么都不告诉你</h1>
 <p class="sub">Shafi Goldwasser, Silvio Micali, Charles Rackoff · STOC 1985 / SIAM J. Comput. 1989</p>
 <p class="langbar"><a href="zero-knowledge-proofs-paper79.en.html">EN →</a></p>
 <div class="modebar">
@@ -51,30 +52,30 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 <button data-mode="deep">精读版</button>
 </div>
 <div class="mode mode-pop">
-<h2>这篇论文干了什么？</h2>
+<h2 data-tts="4ea562ee3abb4c72">这篇论文干了什么？</h2>
 <p>你可能听过「区块链上的隐私转账」，或者「证明自己成年、却不用亮出身份证上的生日和住址」。它们共同的源头，是 1985 年这篇提出<strong>零知识证明</strong>的论文。它回答了一个听上去自相矛盾的问题：<strong>我能不能让你完全相信「我知道一个秘密」，同时让你对这个秘密一无所获？</strong>答案是能，而且论文把「一无所获」这件事说得清清楚楚。</p>
-<h2>打个比方：给色盲朋友证明两个球颜色不同</h2>
+<h2 data-tts="f72030ababd27e8d">打个比方：给色盲朋友证明两个球颜色不同</h2>
 <p>你手里有一红一绿两个球，模样完全一样。你的朋友是红绿色盲，坚信它们是同一个颜色。你怎么说服他？</p>
 <p>让他把两个球藏到背后，<strong>随便决定换不换手</strong>，再拿出来给你看，你说出他刚才换没换。你看得见颜色，所以每次都答得对。如果两个球真是同色，你只能瞎猜，每次有一半机会猜错。玩一次，你可能是蒙对的；连玩二十次全对，蒙对的机会已经不到百万分之一，他只好服气。</p>
 <p>关键在于：游戏结束后，<strong>他还是不知道哪个是红、哪个是绿</strong>。他只知道「它们确实不同」。</p>
-<h2>新在哪：「证明」从一张纸变成一场对话</h2>
+<h2 data-tts="a4c9c0bd63af35dd">新在哪：「证明」从一张纸变成一场对话</h2>
 <p>过去，证明是一张写好的纸，每一步都能检查，看完就信。但纸交出去，你的推理也就被学走了。</p>
 <p>这篇论文换了一种想法：<strong>证明可以是一场你来我往的问答</strong>，提问的一方偷偷抛硬币决定问什么；而且<strong>允许极小的出错可能</strong>，只要多问几轮，就能小到可以忽略。一旦接受这两点，就打开了一扇新门：有些对话能让人信服，却不留下任何可以带走的东西。</p>
-<h2>怎么做到的：两个关键设计</h2>
+<h2 data-tts="271a829520e8a782">怎么做到的：两个关键设计</h2>
 <p><strong>一、对方的问题，你事先猜不到。</strong>色盲朋友换不换手是他自己暗中决定的。骗子要想蒙混过关，就得提前准备好两种情况的答案，而能同时准备好两种答案，恰恰说明你真的知道秘密。所以每一轮，骗子都有一半机会露馅，几十轮下来就无处可藏。</p>
 <p><strong>二、「什么都没学到」的标准：这场对话他自己也能编出来。</strong>论文最妙的一步是给「学到东西」下了定义。设想色盲朋友回家后，想向邻居展示刚才的录像。邻居会说：这录像不算数，你们俩事先串通好了「换」「没换」，照着念就行。<strong>如果一段对话记录是验证者自己不靠任何秘密也能编造得一模一样的，那他从中就什么也没得到。</strong>这就是「零知识」：信服是真的，因为问题是现场随机出的；可留在他手里的，只是一段他本来就编得出来的东西。</p>
-<h2>它带来了什么</h2>
+<h2 data-tts="920a4aedf0a87fd0">它带来了什么</h2>
 <p>这个想法后来长成了密码学最热闹的一支：几年内人们证明，几乎任何「能快速检查答案」的问题都能这样证明，又发明了不用来回对话、谁都能验的版本。今天，它支撑着隐私加密货币、区块链的扩容方案、匿名身份凭证，也在被用来证明「这段计算确实算对了」。三位作者中的两位后来因这一类工作获得了计算机界的最高奖图灵奖。代价是：做一份这样的证明往往比直接算一遍慢得多、费得多，至今仍是工程上的主要瓶颈。</p>
-<h2>一句话记住</h2>
+<h2 data-tts="ce250f3a44f4cc20">一句话记住</h2>
 <div class="tl">
 <p>让对方随机出题、你每次都答对，他就不得不信；再让每一次回答本身都像随机噪声、他自己也编得出来，他就什么都学不走。说服和保密，原来可以同时做到。</p>
 </div>
 <p class="switch-hint">想看交互式证明的模型、二次剩余协议的每一步，以及「模拟器」到底怎么定义零知识？ <a data-mode="deep">→ 切到精读版</a></p>
 </div>
-<div class="mode mode-deep" hidden>
-<h2>一句话</h2>
+<div class="mode mode-deep" hidden="">
+<h2 data-tts="316796329c94d8ff">一句话</h2>
 <p class="lead">论文提出<strong>交互式证明系统（interactive proof system）</strong>：一个能力不受限的证明者与一个会抛硬币的多项式时间验证者通过多轮对话决定一个命题是否成立，允许可忽略的出错概率；并在此之上定义了<strong>知识复杂度（knowledge complexity）</strong>——用「验证者能否不靠证明者、自己<strong>模拟</strong>出整段对话」来衡量证明泄露了多少知识，其中泄露为零的就是<strong>零知识证明（zero-knowledge proof）</strong>。</p>
-<h2>Glossary · 术语表</h2>
+<h2 data-tts="9f8959c6ceef35c3">Glossary · 术语表</h2>
 <div class="glossary">
 <ul>
 <li><strong>NP</strong>：一类问题，答案可能很难找，但只要给你一个「证据」（如数独的填法），你就能很快验证它对不对。</li>
@@ -86,15 +87,15 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 <li><strong>不可区分（indistinguishable）</strong>：两个概率分布，任何高效的判别程序都分辨不出样本来自哪一个（或只能以可忽略的优势分辨）。</li>
 </ul>
 </div>
-<h2>坐标</h2>
+<h2 data-tts="7c8dae20316f4326">坐标</h2>
 <p>Goldwasser 与 Micali（MIT）和 Rackoff（多伦多大学）的工作，草稿 1982–83 年就在流传，据流传早期版本屡遭会议拒稿，最终发表于 STOC 1985，期刊版见 SIAM J. Comput. 1989。同年 Babai 独立提出等价思路的 <em>Arthur–Merlin 博弈</em>；两组人共同获得 1993 年首届哥德尔奖。它接续 Cook 的 NP 理论（见本站 Paper 52）与作者自己的概率加密；被 Goldreich–Micali–Wigderson（1986，所有 NP 问题都有零知识证明）、Fiat–Shamir（1986）、IP = PSPACE（1990）一路接续，直到今天的 zk-SNARK。Goldwasser 与 Micali 因此类工作获 2012 年图灵奖。</p>
-<h2>问题与动机</h2>
-<h3>旧世界：证明 = 一张静态的纸</h3>
+<h2 data-tts="f2d5aa0681fc6774">问题与动机</h2>
+<h3 data-tts="7e1dbd8fe05d1d22">旧世界：证明 = 一张静态的纸</h3>
 <p>在 NP 的框架里，证明就是一个<strong>证据（witness）</strong>：证明者写下它，验证者确定性地逐步检查。这个模型干净，但有两个盲点。其一，<strong>它不允许互动和随机性</strong>，而真实的数学交流恰恰是问答式的。其二，<strong>证据就是知识</strong>：要证明「我知道 <code>N</code> 的分解」，最直接的办法是把 <code>p</code>、<code>q</code> 交出去，证明完成的那一刻，秘密也没了。</p>
-<h3>真实的痛：密码协议需要「只证明、不泄露」</h3>
+<h3 data-tts="d49385fee68d1cbc">真实的痛：密码协议需要「只证明、不泄露」</h3>
 <p>1980 年代初的密码协议（身份认证、电子投票、多方计算）里，一方经常需要向另一方证明「我遵守了协议」「这个密文里装的是合法值」「我就是密钥的主人」。如果证明本身泄露了秘密，协议就自毁；而当时没有任何严格语言去说「这个证明泄露了多少」。论文的出发点正是：<strong>知识（knowledge）和信息（information）不是一回事</strong>。在香农意义上，一个对 <code>N</code> 分解的「是/否」回答只有 1 比特信息，但若你自己算不出来，它可能价值连城；反过来，一长串随机比特的信息量很大，却没有给你任何你算不出来的东西。需要一种以<strong>计算能力</strong>为尺度的「知识」概念。</p>
-<h2>核心思想 / 方法</h2>
-<h3>想法一：交互式证明系统，证明是一场带随机性的对话</h3>
+<h2 data-tts="0442c072938fbeed">核心思想 / 方法</h2>
+<h3 data-tts="f9d7db52179a58eb">想法一：交互式证明系统，证明是一场带随机性的对话</h3>
 <p>论文把证明重新建模为两个程序的对话：<strong>证明者 P</strong> 计算能力不受限，<strong>验证者 V</strong> 只能做多项式时间计算，但手里有<strong>私有的随机硬币</strong>。双方就输入 <code>x</code>（「<code>x</code> 属于语言 <code>L</code>」这个命题）交换若干轮消息，最后 V 输出接受或拒绝。一个合格的系统要满足两条：</p>
 <ul>
 <li><strong>完备性（completeness）</strong>：命题为真时，诚实的 P 能让 V 以压倒性概率接受。</li>
@@ -102,65 +103,65 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 </ul>
 <p>这里有两处对传统「证明」的松动：允许互动，允许可忽略的错误。<strong>为什么这样设计？</strong>因为随机提问是对付作弊者的利器：作弊者事先不知道会被问哪一题，只能押宝；每轮押错的概率是常数，独立重复 <code>k</code> 轮后蒙混过关的概率就指数级下降到 <code>2⁻ᵏ</code> 这种量级。由此定义的复杂度类叫 <strong>IP</strong>。</p>
 <figure>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 250" font-family="-apple-system,sans-serif">
-<defs><marker id="a1" markerwidth="9" markerheight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#f0b429"/></marker>
-<marker id="a2" markerwidth="9" markerheight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"/></marker></defs>
-<rect x="30" y="40" width="150" height="150" rx="10" fill="rgba(240,180,41,0.08)" stroke="#f0b429"/>
-<text x="105" y="70" text-anchor="middle" fill="#f0b429" font-size="14" font-weight="700">证明者 P</text>
-<text x="105" y="96" text-anchor="middle" fill="#e7ebf1" font-size="11.5">算力不受限</text>
-<text x="105" y="116" text-anchor="middle" fill="#e7ebf1" font-size="11.5">知道秘密 w</text>
-<text x="105" y="136" text-anchor="middle" fill="#7c8593" font-size="11">（也可能是骗子）</text>
-<rect x="420" y="40" width="150" height="150" rx="10" fill="rgba(232,121,75,0.08)" stroke="#e8794b"/>
-<text x="495" y="70" text-anchor="middle" fill="#e8794b" font-size="14" font-weight="700">验证者 V</text>
-<text x="495" y="96" text-anchor="middle" fill="#e7ebf1" font-size="11.5">多项式时间</text>
-<text x="495" y="116" text-anchor="middle" fill="#e7ebf1" font-size="11.5">私有随机硬币</text>
-<text x="495" y="170" text-anchor="middle" fill="#f0b429" font-size="11.5">接受 / 拒绝</text>
-<line x1="185" y1="70" x2="414" y2="70" stroke="#f0b429" stroke-width="1.5" marker-end="url(#a1)"/>
-<text x="300" y="63" text-anchor="middle" fill="#b9c0ca" font-size="11">消息 1</text>
-<line x1="414" y1="105" x2="185" y2="105" stroke="#e8794b" stroke-width="1.5" marker-end="url(#a2)"/>
-<text x="300" y="98" text-anchor="middle" fill="#b9c0ca" font-size="11">随机挑战</text>
-<line x1="185" y1="140" x2="414" y2="140" stroke="#f0b429" stroke-width="1.5" marker-end="url(#a1)"/>
-<text x="300" y="133" text-anchor="middle" fill="#b9c0ca" font-size="11">回应 …（重复 k 轮）</text>
-<text x="300" y="20" text-anchor="middle" fill="#e7ebf1" font-size="12">公共输入：命题「x 属于 L」</text>
-<text x="300" y="222" text-anchor="middle" fill="#7c8593" font-size="11">完备性：真命题几乎必被接受 · 可靠性：假命题任何作弊者都几乎必被拒</text>
+<svg font-family="-apple-system,sans-serif" viewbox="0 0 600 250" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a1" markerheight="9" markerwidth="9" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#f0b429"></path></marker>
+<marker id="a2" markerheight="9" markerwidth="9" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"></path></marker></defs>
+<rect fill="rgba(240,180,41,0.08)" height="150" rx="10" stroke="#f0b429" width="150" x="30" y="40"></rect>
+<text fill="#f0b429" font-size="14" font-weight="700" text-anchor="middle" x="105" y="70">证明者 P</text>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="105" y="96">算力不受限</text>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="105" y="116">知道秘密 w</text>
+<text fill="#7c8593" font-size="11" text-anchor="middle" x="105" y="136">（也可能是骗子）</text>
+<rect fill="rgba(232,121,75,0.08)" height="150" rx="10" stroke="#e8794b" width="150" x="420" y="40"></rect>
+<text fill="#e8794b" font-size="14" font-weight="700" text-anchor="middle" x="495" y="70">验证者 V</text>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="495" y="96">多项式时间</text>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="495" y="116">私有随机硬币</text>
+<text fill="#f0b429" font-size="11.5" text-anchor="middle" x="495" y="170">接受 / 拒绝</text>
+<line marker-end="url(#a1)" stroke="#f0b429" stroke-width="1.5" x1="185" x2="414" y1="70" y2="70"></line>
+<text fill="#b9c0ca" font-size="11" text-anchor="middle" x="300" y="63">消息 1</text>
+<line marker-end="url(#a2)" stroke="#e8794b" stroke-width="1.5" x1="414" x2="185" y1="105" y2="105"></line>
+<text fill="#b9c0ca" font-size="11" text-anchor="middle" x="300" y="98">随机挑战</text>
+<line marker-end="url(#a1)" stroke="#f0b429" stroke-width="1.5" x1="185" x2="414" y1="140" y2="140"></line>
+<text fill="#b9c0ca" font-size="11" text-anchor="middle" x="300" y="133">回应 …（重复 k 轮）</text>
+<text fill="#e7ebf1" font-size="12" text-anchor="middle" x="300" y="20">公共输入：命题「x 属于 L」</text>
+<text fill="#7c8593" font-size="11" text-anchor="middle" x="300" y="222">完备性：真命题几乎必被接受 · 可靠性：假命题任何作弊者都几乎必被拒</text>
 </svg>
 <figcaption>图 1 · 交互式证明系统：全能但不可信的证明者，对上会抛硬币、算力有限的验证者；证明是一场多轮对话，而不是一张静态的纸。</figcaption>
 </figure>
-<h3>想法二：用「模拟器」给「什么都没学到」下定义</h3>
+<h3 data-tts="0958c59d83a46ed2">想法二：用「模拟器」给「什么都没学到」下定义</h3>
 <p>这是整篇最深的一步。如何严格地说「V 在对话里没学到任何知识」？论文的答案是一个反事实测试：</p>
 <p><strong>如果存在一个高效的模拟器（simulator）S，它只拿到公共输入 <code>x</code>、不接触证明者和秘密，就能独自产生一份与真实对话记录（V 看到的全部消息加上 V 自己的随机硬币）不可区分的「假记录」，那么这场证明就是零知识的。</strong></p>
 <p>直觉是：V 在对话后能做的任何计算，本来就可以先跑 S、再在假记录上做同样的计算，得到（几乎）同样的结果。既然对话的「产物」V 自己就造得出来，那它就没有带给 V 任何<strong>他原本算不出的东西</strong>。注意定义要求的是，对<strong>任何</strong>多项式时间验证者 V*（包括不按规定抛硬币、故意刁钻出题、想套话的）都存在相应的模拟器；只对守规矩的验证者成立的叫「诚实验证者零知识」，是一个更弱的性质。</p>
 <p>按「不可区分」的强弱，论文区分了三档：<strong>完美零知识</strong>（模拟分布与真实分布完全相同）、<strong>统计零知识</strong>（差别可忽略）、<strong>计算零知识</strong>（分布可能不同，但任何高效算法都分不出来）。更一般地，论文把「需要额外给模拟器多少比特帮助才能模拟」定义为<strong>知识复杂度</strong>，零知识是它等于零的特例；不过后来学界几乎只沿用了零这一档。</p>
 <figure>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 260" font-family="-apple-system,sans-serif">
-<defs><marker id="s1" markerwidth="9" markerheight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#f0b429"/></marker></defs>
-<text x="150" y="24" text-anchor="middle" fill="#f0b429" font-size="12.5" font-weight="700">真实世界</text>
-<text x="450" y="24" text-anchor="middle" fill="#e8794b" font-size="12.5" font-weight="700">模拟世界</text>
-<line x1="300" y1="10" x2="300" y2="200" stroke="#2a2f36"/>
-<rect x="30" y="44" width="100" height="44" rx="7" fill="rgba(240,180,41,0.08)" stroke="#f0b429"/>
-<text x="80" y="64" text-anchor="middle" fill="#e7ebf1" font-size="11.5">P（有秘密 w）</text>
-<text x="80" y="80" text-anchor="middle" fill="#7c8593" font-size="10.5">真实对话</text>
-<rect x="170" y="44" width="100" height="44" rx="7" fill="rgba(255,255,255,0.03)" stroke="#b9c0ca"/>
-<text x="220" y="70" text-anchor="middle" fill="#e7ebf1" font-size="11.5">任意 V*</text>
-<line x1="132" y1="66" x2="168" y2="66" stroke="#f0b429"/>
-<rect x="60" y="120" width="180" height="44" rx="7" fill="rgba(240,180,41,0.12)" stroke="#f0b429"/>
-<text x="150" y="140" text-anchor="middle" fill="#e7ebf1" font-size="11.5">V* 的视图</text>
-<text x="150" y="156" text-anchor="middle" fill="#7c8593" font-size="10.5">收到的消息 + 自己的硬币</text>
-<line x1="150" y1="90" x2="150" y2="118" stroke="#f0b429" marker-end="url(#s1)"/>
-<rect x="360" y="44" width="180" height="44" rx="7" fill="rgba(232,121,75,0.10)" stroke="#e8794b"/>
-<text x="450" y="64" text-anchor="middle" fill="#e7ebf1" font-size="11.5">模拟器 S（无秘密）</text>
-<text x="450" y="80" text-anchor="middle" fill="#7c8593" font-size="10.5">只知道 x，可调用并「倒带」V*</text>
-<rect x="360" y="120" width="180" height="44" rx="7" fill="rgba(232,121,75,0.14)" stroke="#e8794b"/>
-<text x="450" y="140" text-anchor="middle" fill="#e7ebf1" font-size="11.5">伪造的视图</text>
-<text x="450" y="156" text-anchor="middle" fill="#7c8593" font-size="10.5">S 独自生成</text>
-<line x1="450" y1="90" x2="450" y2="118" stroke="#e8794b" marker-end="url(#s1)"/>
-<line x1="242" y1="142" x2="358" y2="142" stroke="#f0b429" stroke-dasharray="5 4"/>
-<text x="300" y="190" text-anchor="middle" fill="#f0b429" font-size="13" font-weight="700">≈ 不可区分</text>
-<text x="300" y="236" text-anchor="middle" fill="#7c8593" font-size="11">V* 能从真实对话里算出的，从伪造视图里也能算出：它没得到任何新知识</text>
+<svg font-family="-apple-system,sans-serif" viewbox="0 0 600 260" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="s1" markerheight="9" markerwidth="9" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#f0b429"></path></marker></defs>
+<text fill="#f0b429" font-size="12.5" font-weight="700" text-anchor="middle" x="150" y="24">真实世界</text>
+<text fill="#e8794b" font-size="12.5" font-weight="700" text-anchor="middle" x="450" y="24">模拟世界</text>
+<line stroke="#2a2f36" x1="300" x2="300" y1="10" y2="200"></line>
+<rect fill="rgba(240,180,41,0.08)" height="44" rx="7" stroke="#f0b429" width="100" x="30" y="44"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="80" y="64">P（有秘密 w）</text>
+<text fill="#7c8593" font-size="10.5" text-anchor="middle" x="80" y="80">真实对话</text>
+<rect fill="rgba(255,255,255,0.03)" height="44" rx="7" stroke="#b9c0ca" width="100" x="170" y="44"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="220" y="70">任意 V*</text>
+<line stroke="#f0b429" x1="132" x2="168" y1="66" y2="66"></line>
+<rect fill="rgba(240,180,41,0.12)" height="44" rx="7" stroke="#f0b429" width="180" x="60" y="120"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="150" y="140">V* 的视图</text>
+<text fill="#7c8593" font-size="10.5" text-anchor="middle" x="150" y="156">收到的消息 + 自己的硬币</text>
+<line marker-end="url(#s1)" stroke="#f0b429" x1="150" x2="150" y1="90" y2="118"></line>
+<rect fill="rgba(232,121,75,0.10)" height="44" rx="7" stroke="#e8794b" width="180" x="360" y="44"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="450" y="64">模拟器 S（无秘密）</text>
+<text fill="#7c8593" font-size="10.5" text-anchor="middle" x="450" y="80">只知道 x，可调用并「倒带」V*</text>
+<rect fill="rgba(232,121,75,0.14)" height="44" rx="7" stroke="#e8794b" width="180" x="360" y="120"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="450" y="140">伪造的视图</text>
+<text fill="#7c8593" font-size="10.5" text-anchor="middle" x="450" y="156">S 独自生成</text>
+<line marker-end="url(#s1)" stroke="#e8794b" x1="450" x2="450" y1="90" y2="118"></line>
+<line stroke="#f0b429" stroke-dasharray="5 4" x1="242" x2="358" y1="142" y2="142"></line>
+<text fill="#f0b429" font-size="13" font-weight="700" text-anchor="middle" x="300" y="190">≈ 不可区分</text>
+<text fill="#7c8593" font-size="11" text-anchor="middle" x="300" y="236">V* 能从真实对话里算出的，从伪造视图里也能算出：它没得到任何新知识</text>
 </svg>
 <figcaption>图 2 · 零知识的定义：对每个验证者 V*，都存在一个不知道秘密的模拟器，能造出与真实对话不可区分的记录。</figcaption>
 </figure>
-<h3>落地示例：二次剩余的零知识证明</h3>
+<h3 data-tts="4a0728aa3f1b4ca7">落地示例：二次剩余的零知识证明</h3>
 <p>论文的具体构造围绕<strong>二次剩余</strong>及其补问题（二次非剩余）。下面是这一路线中最常讲的协议，证明「<code>x</code> 是模 <code>N</code> 的二次剩余」，P 秘密知道 <code>w</code>，满足 <code>w² ≡ x</code>。每一轮：</p>
 <ul>
 <li><strong>承诺</strong>：P 随机选 <code>r</code>，发送 <code>y = r² mod N</code>。（<code>y</code> 只是一个随机的平方数。）</li>
@@ -169,32 +170,32 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 <li><strong>检查</strong>：V 验证 <code>z² ≡ y·xᵇ (mod N)</code>。白话：<code>b=0</code> 时查「<code>z</code> 确实是 <code>y</code> 的平方根」，<code>b=1</code> 时查「<code>z</code> 是 <code>y·x</code> 的平方根」。</li>
 </ul>
 <figure>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 250" font-family="-apple-system,sans-serif">
-<defs><marker id="q1" markerwidth="9" markerheight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#f0b429"/></marker>
-<marker id="q2" markerwidth="9" markerheight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"/></marker></defs>
-<text x="90" y="24" text-anchor="middle" fill="#f0b429" font-size="13" font-weight="700">P（知道 w，w² = x）</text>
-<text x="510" y="24" text-anchor="middle" fill="#e8794b" font-size="13" font-weight="700">V</text>
-<line x1="90" y1="34" x2="90" y2="226" stroke="#3a4048"/>
-<line x1="510" y1="34" x2="510" y2="226" stroke="#3a4048"/>
-<text x="20" y="62" fill="#e7ebf1" font-size="11">随机选 r</text>
-<line x1="100" y1="72" x2="500" y2="72" stroke="#f0b429" stroke-width="1.5" marker-end="url(#q1)"/>
-<text x="300" y="66" text-anchor="middle" fill="#e7ebf1" font-size="11.5">① 承诺 y = r² mod N</text>
-<text x="525" y="112" fill="#e7ebf1" font-size="11">抛硬币</text>
-<line x1="500" y1="118" x2="100" y2="118" stroke="#e8794b" stroke-width="1.5" marker-end="url(#q2)"/>
-<text x="300" y="112" text-anchor="middle" fill="#e7ebf1" font-size="11.5">② 挑战 b ∈ {0, 1}</text>
-<line x1="100" y1="164" x2="500" y2="164" stroke="#f0b429" stroke-width="1.5" marker-end="url(#q1)"/>
-<text x="300" y="158" text-anchor="middle" fill="#e7ebf1" font-size="11.5">③ 回应 z = r（b=0）或 z = r·w（b=1）</text>
-<text x="510" y="196" text-anchor="middle" fill="#f0b429" font-size="11.5">④ 检查 z² ≡ y·xᵇ</text>
-<text x="300" y="244" text-anchor="middle" fill="#7c8593" font-size="11">每轮骗子至多答得出一种挑战 → 被抓概率 ≥ 1/2；重复 k 轮，蒙混率 ≤ 2⁻ᵏ</text>
+<svg font-family="-apple-system,sans-serif" viewbox="0 0 600 250" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="q1" markerheight="9" markerwidth="9" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#f0b429"></path></marker>
+<marker id="q2" markerheight="9" markerwidth="9" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"></path></marker></defs>
+<text fill="#f0b429" font-size="13" font-weight="700" text-anchor="middle" x="90" y="24">P（知道 w，w² = x）</text>
+<text fill="#e8794b" font-size="13" font-weight="700" text-anchor="middle" x="510" y="24">V</text>
+<line stroke="#3a4048" x1="90" x2="90" y1="34" y2="226"></line>
+<line stroke="#3a4048" x1="510" x2="510" y1="34" y2="226"></line>
+<text fill="#e7ebf1" font-size="11" x="20" y="62">随机选 r</text>
+<line marker-end="url(#q1)" stroke="#f0b429" stroke-width="1.5" x1="100" x2="500" y1="72" y2="72"></line>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="300" y="66">① 承诺 y = r² mod N</text>
+<text fill="#e7ebf1" font-size="11" x="525" y="112">抛硬币</text>
+<line marker-end="url(#q2)" stroke="#e8794b" stroke-width="1.5" x1="500" x2="100" y1="118" y2="118"></line>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="300" y="112">② 挑战 b ∈ {0, 1}</text>
+<line marker-end="url(#q1)" stroke="#f0b429" stroke-width="1.5" x1="100" x2="500" y1="164" y2="164"></line>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="300" y="158">③ 回应 z = r（b=0）或 z = r·w（b=1）</text>
+<text fill="#f0b429" font-size="11.5" text-anchor="middle" x="510" y="196">④ 检查 z² ≡ y·xᵇ</text>
+<text fill="#7c8593" font-size="11" text-anchor="middle" x="300" y="244">每轮骗子至多答得出一种挑战 → 被抓概率 ≥ 1/2；重复 k 轮，蒙混率 ≤ 2⁻ᵏ</text>
 </svg>
 <figcaption>图 3 · 二次剩余协议的一轮：承诺、随机挑战、回应、检查。随机数 r 在 b=1 时像「面具」一样罩住秘密 w。</figcaption>
 </figure>
 <p><strong>为什么可靠？</strong>假如 P 能对同一个 <code>y</code> 同时答出两种挑战，即拿得出 <code>z₀² = y</code> 和 <code>z₁² = y·x</code>，那么 <code>(z₁/z₀)² = x</code>，<code>z₁/z₀</code> 就是 <code>x</code> 的平方根。所以若 <code>x</code> 根本不是二次剩余，骗子发出 <code>y</code> 之后最多只能应付一种 <code>b</code>，被抓的概率至少一半。这个论证还说明了更多：<strong>能同时答出两题 = 能算出秘密</strong>，这正是后来 Feige、Fiat、Shamir 等人形式化的<strong>知识证明（proof of knowledge）</strong>的雏形。</p>
 <p><strong>为什么零知识？</strong><code>b=0</code> 时 V 拿到的 <code>r</code> 只是一个随机数的平方根，和 <code>w</code> 毫无关系；<code>b=1</code> 时拿到 <code>r·w</code>，因为 <code>r</code> 是均匀随机的，乘上去之后的结果也是均匀随机的，<code>r</code> 像一次性面具把 <code>w</code> 完全罩住。模拟器则可以<strong>倒着造</strong>：先猜一个 <code>b′</code>，随机选 <code>z</code>，再反推 <code>y = z²·x⁻ᵇ′</code>。这样造出的三元组 <code>(y, b′, z)</code> 与真实记录分布完全相同。若面对的是刁钻的 V*、它实际问的 <code>b</code> 与猜测不符，S 就把 V*「倒带」重来，平均两次就成，所以这个协议是<strong>完美零知识</strong>。</p>
 <p>这里藏着一个耐人寻味的推论：<strong>真实对话的说服力完全来自时间顺序</strong>：<code>y</code> 必须先于 <code>b</code> 发出。录像拿给第三方看毫无说服力，因为第三方知道这样的录像可以倒着伪造。证明只对亲身参与、亲手抛硬币的人有效。</p>
-<h3>二次非剩余：交互还带来了 NP 之外的东西</h3>
+<h3 data-tts="275a4078be83ad98">二次非剩余：交互还带来了 NP 之外的东西</h3>
 <p>论文也给了「<code>x</code> <strong>不是</strong>二次剩余」的交互式证明。思路与科普版的色盲游戏同构：V 秘密抛硬币，送出一个随机平方数或「<code>x</code> 乘一个随机平方数」，让 P 说出是哪一种；只有当 <code>x</code> 确实是非剩余时，全能的 P 才能每次都分辨出来。这个问题当时并不知道属于 NP，即没有已知的短证据，却有交互式证明。这是一个早期信号：<strong>互动加随机性，能证明静态证明证明不了的东西</strong>。</p>
-<h2>关键结果</h2>
+<h2 data-tts="5c03748e8d5601fb">关键结果</h2>
 <p>这是一篇<strong>纯理论论文</strong>，没有实验数据，它的「结果」是定义与定理：</p>
 <ul>
 <li><strong>定义</strong>：交互式证明系统（完备性 + 可靠性）、知识复杂度，以及完美 / 统计 / 计算三档零知识。这些定义几乎原封不动沿用至今，是论文最持久的贡献。</li>
@@ -202,11 +203,11 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 <li><strong>可靠性放大</strong>：顺序重复 <code>k</code> 轮把出错概率压到指数级小，同时保持零知识。</li>
 </ul>
 <p>它的分量要靠后续定理来衡量：Goldreich–Micali–Wigderson（1986）在单向函数存在的假设下证明<strong>所有 NP 语言都有（计算）零知识证明</strong>（经由图三着色协议）；Lund–Fortnow–Karloff–Nisan 与 Shamir（1990）证明 <strong>IP = PSPACE</strong>，即交互式证明能验证的范围远超 NP。</p>
-<h2>为什么重要 / 影响</h2>
+<h2 data-tts="fadcdaab749241d1">为什么重要 / 影响</h2>
 <p><strong>它改变了「证明」的定义。</strong>交互、随机、允许可忽略的错误，这三点松动直接开出了复杂度理论的一条主干：IP、Arthur–Merlin、多证明者交互证明（MIP），再到 <strong>PCP 定理</strong>（只随机看证明的几个比特就能以高概率判断真伪）和近似算法的难度理论。</p>
 <p><strong>它给密码学提供了「模拟范式」。</strong>「若对手看到的一切都能被模拟，那他就什么都没学到」，这一论证方式后来成为安全多方计算、可组合安全（UC）等几乎所有现代密码协议安全定义的模板。</p>
 <p><strong>它最终走进了工程。</strong>Fiat–Shamir（1986）把交互里的随机挑战替换成哈希函数输出，得到非交互证明与签名（Schnorr 签名属于这一路）；Blum–Feldman–Micali（1988）在公共随机串模型下给出非交互零知识。三十年后，<strong>zk-SNARK</strong>（简洁非交互知识论证）让一份证明只有几百字节、毫秒级可验，落地为 Zcash 的隐私交易（2016）、以太坊的 zk-rollup 扩容、匿名凭证与「可验证计算」。</p>
-<h2>局限与批评</h2>
+<h2 data-tts="fe2dc8b9d979eabc">局限与批评</h2>
 <ul>
 <li><strong>需要互动</strong>：原始模型要求双方在线、多轮往返；没有公共随机串或「把哈希当随机预言机」的假设，非平凡语言无法做到非交互零知识。而 Fiat–Shamir 的随机预言机启发式在理论上已知存在反例（Canetti–Goldreich–Halevi 1998）。</li>
 <li><strong>组合不安全</strong>：顺序重复保持零知识，但<strong>并行</strong>重复一般不保持；Goldreich–Krawczyk（1990）证明三轮黑盒零知识只对平凡语言存在。多个会话<strong>并发</strong>交错时还会出新问题（Dwork–Naor–Sahai 1998 的并发零知识）。</li>
@@ -214,7 +215,7 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 <li><strong>原始协议不实用</strong>：每轮只把作弊概率减半，要几十上百轮；从理论到 zk-SNARK 花了近三十年，至今证明者开销往往仍比直接计算高出几个数量级，很多 SNARK 还需要「可信设置」。</li>
 <li><strong>零知识不等于正确</strong>：它只保证「被证明的那条命题为真」，若命题本身写错了（例如电路实现有漏洞），零知识证明会忠实地证明一个错误的东西，近年 zk 电路的 bug 就是这类问题。</li>
 </ul>
-<h2>越界 · 跨学科的联想</h2>
+<h2 data-tts="2fc4e0f156f7676d">越界 · 跨学科的联想</h2>
 <div class="crossx"><ul>
 <li><b>数学史 · 塔尔塔利亚的三次方程</b>：1535 年，Niccolò Tartaglia 与 Antonio Fior 公开比赛解三次方程，各出三十道题给对方。Tartaglia 全部解出，证明自己掌握了解法却不透露方法：对方出题、他作答、众人信服。不像在哪：每个答案都泄露一点信息，并非零知识；秘密也没守住，1539 年他把公式告诉 Cardano，后者 1545 年在《大术》里公之于世。</li>
 <li><b>神经科学 · 预测编码</b>：Rao 与 Ballard（1999）的预测编码模型认为，大脑高层不断预测输入，只有预测不了的残差才被当作新信息往上传。零知识的模拟器正是同一把尺子：你自己能预测出来的东西不算知识。不像在哪：预测编码讲的是高效表征，零知识讲的是保密。</li>
@@ -222,7 +223,7 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 <li><b>佛学 · 禅宗「不立文字」</b>：禅门勘验弟子的开悟靠当面机锋问答，背下来的标准答案换个问法就露馅，悟境也无法写成文字转交他人。这与「录像对第三方无效、只对亲身出题者有效」相通。不像在哪：禅师并不是在防弟子窃取秘密，问答也没有概率可算。</li>
 <li><b>科学哲学 · 波普尔的证伪</b>：Popper 主张理论的可信度来自经受住了本可驳倒它的严苛检验。验证者的随机挑战就是一次次可能证伪的检验。不像在哪：波普尔认为理论永远不会被证实，这里每过一轮，信心都以确定的倍率增加。</li>
 </ul></div>
-<h2>十条要点</h2>
+<h2 data-tts="20690d7d06baa275">十条要点</h2>
 <ol class="takeaways">
 <li>Goldwasser、Micali、Rackoff 1985 年的论文提出交互式证明系统，把证明从一张静态的纸变成验证者随机提问的多轮对话。</li>
 <li>交互式证明要满足完备性与可靠性：真命题几乎必被接受，假命题无论证明者怎样作弊都几乎必被拒。</li>
@@ -241,9 +242,9 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 <script>
 (function(){var KEY='cspapers-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
 </script>
-<script src="https://hub.cissychen.com/comments.js" defer></script>
-<script src="https://hub.cissychen.com/search.js" defer></script>
-<script src="https://hub.cissychen.com/index-button.js" defer></script>
-<script src="https://hub.cissychen.com/i18n-tts.js" defer></script>
-<script src="https://hub.cissychen.com/lightbox.js" defer></script>
+<script defer="" src="https://hub.cissychen.com/comments.js"></script>
+<script defer="" src="https://hub.cissychen.com/search.js"></script>
+<script defer="" src="https://hub.cissychen.com/index-button.js"></script>
+<script defer="" src="https://hub.cissychen.com/i18n-tts.js"></script>
+<script defer="" src="https://hub.cissychen.com/lightbox.js"></script>
 </body></html>
