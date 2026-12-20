@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>Zero-Knowledge Proofs (The Knowledge Complexity of Interactive Proof-Systems) — CS Papers Deep-Read Paper 79</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display","Noto Sans SC",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#f0b429;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#f0b429 0%,#e8794b 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#f0b429;text-decoration:none;border:1px solid rgba(240,180,41,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#f0b429;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(240,180,41,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#f5c451;font-style:normal}
+code{background:#171b21;color:#f5c451;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(240,180,41,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(240,180,41,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#f0b429,#e8794b);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#f0b429;text-decoration:none;border-bottom:1px dashed rgba(240,180,41,0.5);cursor:pointer}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(240,180,41,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.tl{background:rgba(240,180,41,0.06);border-left:3px solid #f0b429;border-radius:6px;padding:14px 18px;margin-top:10px}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.16);font-size:0.82rem;color:#5a6069}
+.crossx{border:1px solid rgba(232,121,75,.32);border-radius:12px;padding:6px 22px;margin:22px 0;background:rgba(232,121,75,.05)}
+.crossx ul{list-style:none;margin-left:0}
+.crossx li{margin:14px 0;font-size:.95rem}
+.crossx b{color:#e8794b}
+.takeaways{counter-reset:tk;list-style:none;margin:18px 0 0;padding:0;border:1px solid rgba(240,180,41,.3);border-radius:12px;background:rgba(240,180,41,.04)}
+.takeaways li{counter-increment:tk;position:relative;margin:0;padding:11px 18px 11px 52px;border-top:1px solid rgba(240,180,41,.12);font-size:.96rem;line-height:1.75}
+.takeaways li:first-child{border-top:none}
+.takeaways li::before{content:counter(tk,decimal-leading-zero);position:absolute;left:18px;top:12px;font-family:"SF Mono",Menlo,monospace;font-size:.78rem;color:#f0b429}
+</style></head><body>
+<div class="container">
+<p class="top">CS PAPERS DEEP-READ · PAPER 79</p>
+<h1>Zero-Knowledge Proofs: Convince Me, Tell Me Nothing</h1>
+<p class="sub">Shafi Goldwasser, Silvio Micali, Charles Rackoff · STOC 1985 / SIAM J. Comput. 1989</p>
+<p class="langbar"><a href="zero-knowledge-proofs-paper79.html">中文 →</a></p>
+<div class="modebar">
+<button data-mode="pop">Plain</button>
+<button data-mode="deep">Deep</button>
+</div>
+<div class="mode mode-pop">
+<h2>What did this paper do?</h2>
+<p>You may have heard of "private transactions on a blockchain", or of proving you are over 18 without showing the birth date and address on your ID. Those ideas share one ancestor: this 1985 paper, which introduced <strong>zero-knowledge proofs</strong>. It answers a question that sounds self-contradictory: <strong>can I make you fully believe that I know a secret, while you learn nothing at all about the secret?</strong> Yes, and the paper says exactly what "learn nothing" means.</p>
+<h2>An analogy: proving two balls differ to a colour-blind friend</h2>
+<p>You hold two balls, one red and one green, otherwise identical. Your friend is red-green colour-blind and insists they are the same colour. How do you convince him?</p>
+<p>He hides both balls behind his back, <strong>secretly decides whether to swap them</strong>, then shows them to you, and you tell him whether he swapped. You can see the colours, so you are always right. If the balls really were the same colour, you could only guess, and you would be wrong half the time. One round proves little; twenty correct rounds in a row would happen by luck less than once in a million tries, so he gives in.</p>
+<p>The key point: when the game is over, <strong>he still does not know which ball is red</strong>. All he knows is that they differ.</p>
+<h2>What was new: a proof becomes a conversation</h2>
+<p>A proof used to be a finished sheet of paper: you check each step and are convinced. But hand over the paper and your reasoning goes with it.</p>
+<p>This paper suggested something else: <strong>a proof can be a back-and-forth conversation</strong> in which the questioner secretly flips coins to decide what to ask, and <strong>a tiny chance of error is allowed</strong>, shrinking to almost nothing after enough rounds. Accept those two things, and a new door opens: some conversations can convince you without leaving behind anything you can carry away.</p>
+<h2>How it works: two key moves</h2>
+<p><strong>One: you cannot predict the next question.</strong> Your friend chooses in private whether to swap. A cheater who wants to pass would need answers ready for both cases, and having both answers ready is exactly what knowing the secret means. So each round a cheater has an even chance of being caught, and after a few dozen rounds there is nowhere left to hide.</p>
+<p><strong>Two: "learned nothing" means "could have made it up alone".</strong> The paper's most beautiful step is a definition of what it means to learn something. Imagine your friend goes home and shows a video of the game to a neighbour. The neighbour shrugs: "That proves nothing. You two could have agreed in advance on 'swapped' and 'not swapped' and acted it out." <strong>If a record of the conversation is something the checker could have faked perfectly without any secret, then he gained nothing from it.</strong> That is zero knowledge. The conviction is real, because the questions were random and asked live, but what he is left holding is something he could have produced himself.</p>
+<h2>What it led to</h2>
+<p>The idea grew into one of the busiest branches of cryptography. Within a few years researchers showed that almost any problem whose answers are quick to check can be proved this way, and they invented versions that need no conversation, where anyone can check a single proof. Today it underpins privacy coins, blockchain scaling systems and anonymous credentials, and it is used to prove that a computation was carried out correctly. Two of the three authors later won the Turing Award, computing's top honour, for this line of work. The cost: producing such a proof is usually far slower and more expensive than just doing the computation, and that is still the main engineering bottleneck.</p>
+<h2>One line to remember</h2>
+<div class="tl">
+<p>Let the other side ask random questions and answer every one correctly, and they have to believe you; make every answer look like random noise they could have invented themselves, and they take nothing away. Convincing and keeping a secret turn out to be possible at the same time.</p>
+</div>
+<p class="switch-hint">Want the interactive-proof model, every step of the quadratic-residue protocol, and how a "simulator" defines zero knowledge? <a data-mode="deep">→ switch to the deep read</a></p>
+</div>
+<div class="mode mode-deep" hidden>
+<h2>In one sentence</h2>
+<p class="lead">The paper introduces <strong>interactive proof systems</strong>, in which a computationally unbounded prover and a coin-flipping polynomial-time verifier decide through a multi-round conversation whether a statement holds, with a negligible probability of error. On top of that it defines <strong>knowledge complexity</strong>, which measures how much knowledge a proof leaks by asking whether the verifier could have <strong>simulated</strong> the entire conversation without the prover. A proof that leaks none is a <strong>zero-knowledge proof</strong>.</p>
+<h2>Glossary</h2>
+<div class="glossary">
+<ul>
+<li><strong>NP</strong>: problems whose answers may be hard to find, but where a given "certificate" (say, a filled-in Sudoku) can be checked quickly.</li>
+<li><strong>Polynomial time</strong>: running time that grows like a fixed power of the input length; complexity theory's standard for "efficient".</li>
+<li><strong>Randomized algorithm</strong>: an algorithm allowed to flip coins as it runs; it may err with small probability, and repetition can push that probability as low as you like.</li>
+<li><strong>Square root mod N</strong>: <code>w</code> is a square root of <code>x</code> modulo <code>N</code> if <code>w² ≡ x (mod N)</code>. When <code>N</code> is a product of two large primes and its factors are unknown, finding square roots is believed to be as hard as factoring <code>N</code>.</li>
+<li><strong>Quadratic residue</strong>: a number that has a square root mod <code>N</code>. Without the factorization, even deciding whether a number is a quadratic residue is believed hard; Goldwasser and Micali's 1982 probabilistic encryption rests on that assumption.</li>
+<li><strong>Negligible</strong>: a probability that shrinks faster than the inverse of any polynomial in the input length, such as <code>2⁻¹⁰⁰</code>; in cryptography it counts as "never happens".</li>
+<li><strong>Indistinguishable</strong>: two probability distributions are indistinguishable if no efficient test can tell which one a sample came from, except with negligible advantage.</li>
+</ul>
+</div>
+<h2>Context</h2>
+<p>This is work by Goldwasser and Micali (MIT) and Rackoff (University of Toronto). Drafts circulated from 1982–83, and the early versions are widely reported to have been rejected by several conferences; it finally appeared at STOC 1985, with the journal version in SIAM J. Comput. 1989. The same year Babai independently proposed the closely related <em>Arthur–Merlin games</em>, and the two groups shared the first Gödel Prize in 1993. It builds on Cook's theory of NP (Paper 52 on this site) and on the authors' own probabilistic encryption. It was carried forward by Goldreich–Micali–Wigderson (1986, every NP problem has a zero-knowledge proof), Fiat–Shamir (1986), IP = PSPACE (1990), and eventually today's zk-SNARKs. Goldwasser and Micali received the 2012 Turing Award for this body of work.</p>
+<h2>Problem and motivation</h2>
+<h3>The old world: a proof is a static sheet of paper</h3>
+<p>In the NP framework a proof is a <strong>witness</strong>: the prover writes it down and the verifier checks it step by step, deterministically. The model is clean but has two blind spots. First, <strong>it allows no interaction and no randomness</strong>, although real mathematical exchange is a dialogue. Second, <strong>the witness is the knowledge</strong>: the obvious way to prove "I know the factorization of <code>N</code>" is to hand over <code>p</code> and <code>q</code>, and the moment the proof is complete, the secret is gone.</p>
+<h3>The real pain: cryptographic protocols need "prove without revealing"</h3>
+<p>Early-1980s protocols for identification, electronic voting and multi-party computation constantly needed one party to show another "I followed the protocol", "this ciphertext holds a legal value" or "I own this key". If the proof leaked the secret, the protocol destroyed itself, and there was no rigorous language for saying how much a proof leaked. The paper's starting point is that <strong>knowledge is not the same as information</strong>. In Shannon's sense, a yes/no answer about the factorization of <code>N</code> carries one bit, yet if you could not compute it yourself it may be priceless; conversely, a long random string carries plenty of information but gives you nothing you could not have generated. What was needed was a notion of knowledge measured against <strong>computational power</strong>.</p>
+<h2>Core ideas and method</h2>
+<h3>Idea one: interactive proof systems, where a proof is a randomized conversation</h3>
+<p>The paper remodels a proof as a conversation between two programs. The <strong>prover P</strong> has unlimited computing power; the <strong>verifier V</strong> runs in polynomial time but holds <strong>private random coins</strong>. On a common input <code>x</code> (the claim "<code>x</code> is in language <code>L</code>") they exchange several rounds of messages, and V finally accepts or rejects. A valid system needs two properties:</p>
+<ul>
+<li><strong>Completeness</strong>: when the claim is true, the honest P makes V accept with overwhelming probability.</li>
+<li><strong>Soundness</strong>: when the claim is false, <strong>however P cheats</strong> (even with unlimited power), V accepts only with small probability.</li>
+</ul>
+<p>Two things are loosened relative to a classical proof: interaction is allowed, and so is negligible error. <strong>Why design it this way?</strong> Random questions are the weapon against cheaters. A cheater does not know which question is coming and has to gamble; each round the gamble fails with constant probability, so after <code>k</code> independent rounds the chance of slipping through falls exponentially, to something like <code>2⁻ᵏ</code>. The resulting complexity class is called <strong>IP</strong>.</p>
+<figure>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 250" font-family="-apple-system,sans-serif">
+<defs><marker id="a1" markerwidth="9" markerheight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#f0b429"/></marker>
+<marker id="a2" markerwidth="9" markerheight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"/></marker></defs>
+<rect x="30" y="40" width="150" height="150" rx="10" fill="rgba(240,180,41,0.08)" stroke="#f0b429"/>
+<text x="105" y="70" text-anchor="middle" fill="#f0b429" font-size="14" font-weight="700">Prover P</text>
+<text x="105" y="96" text-anchor="middle" fill="#e7ebf1" font-size="11.5">unbounded power</text>
+<text x="105" y="116" text-anchor="middle" fill="#e7ebf1" font-size="11.5">knows secret w</text>
+<text x="105" y="136" text-anchor="middle" fill="#7c8593" font-size="11">(or may be a cheater)</text>
+<rect x="420" y="40" width="150" height="150" rx="10" fill="rgba(232,121,75,0.08)" stroke="#e8794b"/>
+<text x="495" y="70" text-anchor="middle" fill="#e8794b" font-size="14" font-weight="700">Verifier V</text>
+<text x="495" y="96" text-anchor="middle" fill="#e7ebf1" font-size="11.5">polynomial time</text>
+<text x="495" y="116" text-anchor="middle" fill="#e7ebf1" font-size="11.5">private random coins</text>
+<text x="495" y="170" text-anchor="middle" fill="#f0b429" font-size="11.5">accept / reject</text>
+<line x1="185" y1="70" x2="414" y2="70" stroke="#f0b429" stroke-width="1.5" marker-end="url(#a1)"/>
+<text x="300" y="63" text-anchor="middle" fill="#b9c0ca" font-size="11">message 1</text>
+<line x1="414" y1="105" x2="185" y2="105" stroke="#e8794b" stroke-width="1.5" marker-end="url(#a2)"/>
+<text x="300" y="98" text-anchor="middle" fill="#b9c0ca" font-size="11">random challenge</text>
+<line x1="185" y1="140" x2="414" y2="140" stroke="#f0b429" stroke-width="1.5" marker-end="url(#a1)"/>
+<text x="300" y="133" text-anchor="middle" fill="#b9c0ca" font-size="11">response … (repeat k rounds)</text>
+<text x="300" y="20" text-anchor="middle" fill="#e7ebf1" font-size="12">Common input: the claim "x is in L"</text>
+<text x="300" y="222" text-anchor="middle" fill="#7c8593" font-size="11">Completeness: true claims almost always accepted · Soundness: false claims almost always rejected</text>
+</svg>
+<figcaption>Figure 1 · An interactive proof system: an all-powerful but untrusted prover faces a coin-flipping, resource-bounded verifier; the proof is a multi-round conversation rather than a static document.</figcaption>
+</figure>
+<h3>Idea two: defining "learned nothing" with a simulator</h3>
+<p>This is the deepest step in the paper. How do you say rigorously that V learned no knowledge from the conversation? The paper's answer is a counterfactual test:</p>
+<p><strong>If there is an efficient simulator S that, given only the common input <code>x</code> and no access to the prover or the secret, can produce on its own a fake transcript indistinguishable from the real one (every message V saw plus V's own random coins), then the proof is zero-knowledge.</strong></p>
+<p>The intuition: anything V can compute after the conversation, it could have computed by running S first and doing the same computation on the fake transcript, with (almost) the same result. Since V could have manufactured the conversation's output itself, the conversation gave V nothing <strong>it could not have computed already</strong>. Note that the definition requires a simulator for <strong>every</strong> polynomial-time verifier V*, including one that ignores the protocol's coin flips, asks devious questions or tries to fish for the secret. A property that holds only for a verifier who follows the rules is called "honest-verifier zero knowledge" and is strictly weaker.</p>
+<p>According to how strong the indistinguishability is, the paper separates three grades: <strong>perfect zero knowledge</strong> (the simulated and real distributions are identical), <strong>statistical zero knowledge</strong> (they differ negligibly), and <strong>computational zero knowledge</strong> (they may differ, but no efficient algorithm can tell). More generally, the paper defines <strong>knowledge complexity</strong> as how many bits of extra help the simulator needs; zero knowledge is the special case where that number is zero, though later work kept almost exclusively to the zero case.</p>
+<figure>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 260" font-family="-apple-system,sans-serif">
+<defs><marker id="s1" markerwidth="9" markerheight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#f0b429"/></marker></defs>
+<text x="150" y="24" text-anchor="middle" fill="#f0b429" font-size="12.5" font-weight="700">Real world</text>
+<text x="450" y="24" text-anchor="middle" fill="#e8794b" font-size="12.5" font-weight="700">Simulated world</text>
+<line x1="300" y1="10" x2="300" y2="200" stroke="#2a2f36"/>
+<rect x="30" y="44" width="100" height="44" rx="7" fill="rgba(240,180,41,0.08)" stroke="#f0b429"/>
+<text x="80" y="64" text-anchor="middle" fill="#e7ebf1" font-size="11.5">P (has secret w)</text>
+<text x="80" y="80" text-anchor="middle" fill="#7c8593" font-size="10.5">real dialogue</text>
+<rect x="170" y="44" width="100" height="44" rx="7" fill="rgba(255,255,255,0.03)" stroke="#b9c0ca"/>
+<text x="220" y="70" text-anchor="middle" fill="#e7ebf1" font-size="11.5">any V*</text>
+<line x1="132" y1="66" x2="168" y2="66" stroke="#f0b429"/>
+<rect x="60" y="120" width="180" height="44" rx="7" fill="rgba(240,180,41,0.12)" stroke="#f0b429"/>
+<text x="150" y="140" text-anchor="middle" fill="#e7ebf1" font-size="11.5">V*'s view</text>
+<text x="150" y="156" text-anchor="middle" fill="#7c8593" font-size="10.5">messages received + own coins</text>
+<line x1="150" y1="90" x2="150" y2="118" stroke="#f0b429" marker-end="url(#s1)"/>
+<rect x="360" y="44" width="180" height="44" rx="7" fill="rgba(232,121,75,0.10)" stroke="#e8794b"/>
+<text x="450" y="64" text-anchor="middle" fill="#e7ebf1" font-size="11.5">Simulator S (no secret)</text>
+<text x="450" y="80" text-anchor="middle" fill="#7c8593" font-size="10.5">knows only x; can rewind V*</text>
+<rect x="360" y="120" width="180" height="44" rx="7" fill="rgba(232,121,75,0.14)" stroke="#e8794b"/>
+<text x="450" y="140" text-anchor="middle" fill="#e7ebf1" font-size="11.5">Forged view</text>
+<text x="450" y="156" text-anchor="middle" fill="#7c8593" font-size="10.5">produced by S alone</text>
+<line x1="450" y1="90" x2="450" y2="118" stroke="#e8794b" marker-end="url(#s1)"/>
+<line x1="242" y1="142" x2="358" y2="142" stroke="#f0b429" stroke-dasharray="5 4"/>
+<text x="300" y="190" text-anchor="middle" fill="#f0b429" font-size="13" font-weight="700">≈ indistinguishable</text>
+<text x="300" y="236" text-anchor="middle" fill="#7c8593" font-size="11">Whatever V* computes from the real dialogue it could compute from the forgery: no new knowledge</text>
+</svg>
+<figcaption>Figure 2 · The definition of zero knowledge: for every verifier V* there is a simulator that, without the secret, produces a transcript indistinguishable from the real conversation.</figcaption>
+</figure>
+<h3>A concrete case: zero knowledge for quadratic residuosity</h3>
+<p>The paper's concrete constructions concern <strong>quadratic residuosity</strong> and its complement, quadratic non-residuosity. Below is the protocol most often taught from this line of work. It proves "<code>x</code> is a quadratic residue mod <code>N</code>", where P secretly knows <code>w</code> with <code>w² ≡ x</code>. Each round:</p>
+<ul>
+<li><strong>Commit</strong>: P picks a random <code>r</code> and sends <code>y = r² mod N</code>. (<code>y</code> is just a random square.)</li>
+<li><strong>Challenge</strong>: V flips a coin and sends <code>b ∈ {0,1}</code>.</li>
+<li><strong>Respond</strong>: if <code>b=0</code>, P sends <code>z = r</code>; if <code>b=1</code>, it sends <code>z = r·w mod N</code>.</li>
+<li><strong>Check</strong>: V verifies <code>z² ≡ y·xᵇ (mod N)</code>. In words: for <code>b=0</code>, "<code>z</code> really is a square root of <code>y</code>"; for <code>b=1</code>, "<code>z</code> is a square root of <code>y·x</code>".</li>
+</ul>
+<figure>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 250" font-family="-apple-system,sans-serif">
+<defs><marker id="q1" markerwidth="9" markerheight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#f0b429"/></marker>
+<marker id="q2" markerwidth="9" markerheight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"/></marker></defs>
+<text x="90" y="24" text-anchor="middle" fill="#f0b429" font-size="13" font-weight="700">P (knows w, w² = x)</text>
+<text x="510" y="24" text-anchor="middle" fill="#e8794b" font-size="13" font-weight="700">V</text>
+<line x1="90" y1="34" x2="90" y2="226" stroke="#3a4048"/>
+<line x1="510" y1="34" x2="510" y2="226" stroke="#3a4048"/>
+<text x="14" y="62" fill="#e7ebf1" font-size="11">pick random r</text>
+<line x1="100" y1="72" x2="500" y2="72" stroke="#f0b429" stroke-width="1.5" marker-end="url(#q1)"/>
+<text x="300" y="66" text-anchor="middle" fill="#e7ebf1" font-size="11.5">① commit y = r² mod N</text>
+<text x="522" y="112" fill="#e7ebf1" font-size="11">flip coin</text>
+<line x1="500" y1="118" x2="100" y2="118" stroke="#e8794b" stroke-width="1.5" marker-end="url(#q2)"/>
+<text x="300" y="112" text-anchor="middle" fill="#e7ebf1" font-size="11.5">② challenge b ∈ {0, 1}</text>
+<line x1="100" y1="164" x2="500" y2="164" stroke="#f0b429" stroke-width="1.5" marker-end="url(#q1)"/>
+<text x="300" y="158" text-anchor="middle" fill="#e7ebf1" font-size="11.5">③ respond z = r (b=0) or z = r·w (b=1)</text>
+<text x="510" y="196" text-anchor="middle" fill="#f0b429" font-size="11.5">④ check z² ≡ y·xᵇ</text>
+<text x="300" y="244" text-anchor="middle" fill="#7c8593" font-size="11">A cheater can answer at most one challenge → caught with prob ≥ 1/2; after k rounds, ≤ 2⁻ᵏ</text>
+</svg>
+<figcaption>Figure 3 · One round of the quadratic-residue protocol: commit, random challenge, respond, check. When b=1 the random r acts as a mask over the secret w.</figcaption>
+</figure>
+<p><strong>Why is it sound?</strong> Suppose P could answer both challenges for the same <code>y</code>, producing <code>z₀² = y</code> and <code>z₁² = y·x</code>. Then <code>(z₁/z₀)² = x</code>, so <code>z₁/z₀</code> is a square root of <code>x</code>. So if <code>x</code> is not a quadratic residue at all, a cheater who has sent <code>y</code> can handle at most one value of <code>b</code> and is caught with probability at least one half. The argument shows more: <strong>being able to answer both questions is the same as being able to compute the secret</strong>. That is the seed of the <strong>proof of knowledge</strong>, later formalized by Feige, Fiat, Shamir and others.</p>
+<p><strong>Why is it zero-knowledge?</strong> When <code>b=0</code>, V receives <code>r</code>, merely a square root of a random number, unrelated to <code>w</code>. When <code>b=1</code>, V receives <code>r·w</code>, and because <code>r</code> is uniformly random the product is uniformly random too: <code>r</code> masks <code>w</code> like a one-time pad. The simulator can <strong>build the transcript backwards</strong>: guess a bit <code>b′</code>, pick a random <code>z</code>, then set <code>y = z²·x⁻ᵇ′</code>. The triple <code>(y, b′, z)</code> built this way has exactly the same distribution as a real one. If a devious V* asks a <code>b</code> that differs from the guess, S rewinds V* and tries again, needing two attempts on average, so the protocol is <strong>perfect zero knowledge</strong>.</p>
+<p>There is a striking consequence hidden here: <strong>the persuasive power of the real conversation comes entirely from the order of events</strong>, since <code>y</code> must be sent before <code>b</code>. A recording shown to a third party proves nothing, because the third party knows such a recording can be forged backwards. The proof convinces only the person who took part and flipped the coins.</p>
+<h3>Quadratic non-residuosity: interaction buys something beyond NP</h3>
+<p>The paper also gives an interactive proof that <code>x</code> is <strong>not</strong> a quadratic residue. The idea has the same shape as the colour-blind game in the plain version: V secretly flips a coin and sends either a random square or <code>x</code> times a random square, and asks P which it was. Only if <code>x</code> really is a non-residue can the all-powerful P tell every time. The problem was not known to be in NP (no short certificate was known), yet it had an interactive proof. It was an early signal that <strong>interaction plus randomness can prove things a static proof cannot</strong>.</p>
+<h2>Key results</h2>
+<p>This is a <strong>purely theoretical paper</strong> with no experimental data. Its "results" are definitions and theorems:</p>
+<ul>
+<li><strong>Definitions</strong>: interactive proof systems (completeness + soundness), knowledge complexity, and the perfect / statistical / computational grades of zero knowledge. They are still used almost unchanged, and they are the paper's most lasting contribution.</li>
+<li><strong>Constructions</strong>: zero-knowledge interactive proofs for quadratic residuosity and non-residuosity. Assuming quadratic residuosity is hard to decide, this shows non-trivial zero-knowledge proofs exist: claims the verifier cannot decide alone, yet can be convinced of in zero knowledge.</li>
+<li><strong>Soundness amplification</strong>: sequential repetition for <code>k</code> rounds drives the error exponentially low while preserving zero knowledge.</li>
+</ul>
+<p>Its weight shows in what followed. Goldreich–Micali–Wigderson (1986) proved that, assuming one-way functions exist, <strong>every NP language has a (computational) zero-knowledge proof</strong>, via a protocol for graph 3-colouring. Lund–Fortnow–Karloff–Nisan and Shamir (1990) proved <strong>IP = PSPACE</strong>: interactive proofs can verify far more than NP.</p>
+<h2>Why it matters</h2>
+<p><strong>It changed what a proof is.</strong> Interaction, randomness and negligible error together opened a main trunk of complexity theory: IP, Arthur–Merlin, multi-prover interactive proofs (MIP), and on to the <strong>PCP theorem</strong> (reading just a few random bits of a proof suffices to judge it with high probability) and the theory of hardness of approximation.</p>
+<p><strong>It gave cryptography the simulation paradigm.</strong> The argument "if everything the adversary sees can be simulated, the adversary learned nothing" became the template for the security definitions of almost every modern protocol, from secure multi-party computation to universal composability (UC).</p>
+<p><strong>It finally reached engineering.</strong> Fiat–Shamir (1986) replaced the verifier's random challenge with a hash output, giving non-interactive proofs and signatures (Schnorr signatures belong to this family). Blum–Feldman–Micali (1988) gave non-interactive zero knowledge in a common-random-string model. Three decades later, <strong>zk-SNARKs</strong> (succinct non-interactive arguments of knowledge) shrank a proof to a few hundred bytes, checkable in milliseconds, and shipped in Zcash's private transactions (2016), Ethereum's zk-rollups, anonymous credentials and verifiable computation.</p>
+<h2>Limitations and critiques</h2>
+<ul>
+<li><strong>Interaction is required</strong>: the original model needs both parties online for many round trips. Without a common random string, or the assumption that a hash behaves like a random oracle, non-trivial languages cannot have non-interactive zero knowledge, and the Fiat–Shamir random-oracle heuristic has known theoretical counterexamples (Canetti–Goldreich–Halevi 1998).</li>
+<li><strong>Composition is fragile</strong>: sequential repetition preserves zero knowledge, but <strong>parallel</strong> repetition in general does not; Goldreich–Krawczyk (1990) showed that three-round black-box zero knowledge exists only for trivial languages. Interleaving many <strong>concurrent</strong> sessions raises further problems (concurrent zero knowledge, Dwork–Naor–Sahai 1998).</li>
+<li><strong>Computational assumptions</strong>: covering all of NP is only possible with computational zero knowledge, whose security rests on unproven assumptions such as one-way functions; residuosity-based protocols also depend on factoring being hard, which a quantum computer would break.</li>
+<li><strong>The original protocols are impractical</strong>: each round only halves the cheating probability, so dozens to hundreds of rounds are needed. Getting from theory to zk-SNARKs took nearly thirty years, prover cost is still often orders of magnitude above plain computation, and many SNARKs need a "trusted setup".</li>
+<li><strong>Zero knowledge is not correctness</strong>: it guarantees only that the stated claim is true. If the claim itself is wrong, say a buggy circuit, a zero-knowledge proof will faithfully prove the wrong thing; recent bugs in zk circuits are exactly this kind.</li>
+</ul>
+<h2>Crossovers</h2>
+<div class="crossx"><ul>
+<li><b>History of mathematics · Tartaglia's cubic</b>: in 1535 Niccolò Tartaglia and Antonio Fior held a public contest on cubic equations, each setting thirty problems for the other. Tartaglia solved them all, proving he had a method without revealing it: one side poses, the other answers, everyone is convinced. Where it differs: each answer leaked a little, so it was not zero knowledge, and the secret did not last; in 1539 he told Cardano, who published it in the Ars Magna in 1545.</li>
+<li><b>Neuroscience · predictive coding</b>: in Rao and Ballard's (1999) model, higher brain areas keep predicting their input and only the unpredicted residual travels upward as news. The zero-knowledge simulator uses the same yardstick: what you could have predicted yourself is not knowledge. Where it differs: predictive coding is about efficient representation, zero knowledge about secrecy.</li>
+<li><b>Philosophy · Ryle's knowing-how and knowing-that</b>: in The Concept of Mind (1949) Gilbert Ryle separates the ability to do something from propositions one can state. A zero-knowledge proof displays the ability to answer any challenge without handing over the proposition. Where it differs: Ryle's skills cannot be reduced to a sentence, whereas the secret here is a string of digits you could write down.</li>
+<li><b>Buddhism · Zen's "no reliance on words"</b>: a Zen teacher tests a student's insight through live exchanges; a memorized answer fails once the question is rephrased, and insight cannot be written down and handed on. That echoes "a recording convinces no third party; only the live questioner". Where it differs: the teacher is not guarding against theft of a secret, and nothing is probabilistic.</li>
+<li><b>Philosophy of science · Popper's falsification</b>: Popper held that a theory earns credibility by surviving severe tests that could have refuted it. Each random challenge is such a test. Where it differs: for Popper a theory is never confirmed, whereas here each round raises confidence by a fixed factor.</li>
+</ul></div>
+<h2>Ten takeaways</h2>
+<ol class="takeaways">
+<li>The 1985 paper by Goldwasser, Micali and Rackoff introduced interactive proof systems, turning a proof from a static document into a multi-round conversation with a randomly questioning verifier.</li>
+<li>An interactive proof needs completeness and soundness: true claims are almost always accepted, false claims almost always rejected however the prover cheats.</li>
+<li>Random challenges catch a cheater with probability at least one half per round, so after k independent rounds the chance of cheating successfully falls to about 2 to the minus k.</li>
+<li>Knowledge differs from information: knowledge is what you could not compute yourself in polynomial time, not a count of Shannon bits.</li>
+<li>A proof is zero-knowledge if for every verifier a simulator, without the secret, can produce a transcript indistinguishable from the real conversation.</li>
+<li>Depending on the strength of indistinguishability, zero knowledge comes in perfect, statistical and computational grades, and is the zero case of knowledge complexity.</li>
+<li>The quadratic-residue protocol runs commit, challenge, respond in each round, with a random r masking the secret square root w like a one-time pad.</li>
+<li>A zero-knowledge conversation convinces only because the commitment precedes the challenge, so a recording shown to a third party proves nothing.</li>
+<li>Later work proved every NP problem has a zero-knowledge proof and IP equals PSPACE, and Fiat–Shamir and zk-SNARKs carried the idea into blockchains and verifiable computation.</li>
+<li>The simulator's yardstick, that what you could predict yourself is not knowledge, parallels predictive coding in neuroscience, where only prediction errors are passed upward.</li>
+</ol>
+</div>
+<footer>CS Papers Deep-Read · Finishing this page ≈ holding the core of the paper; for the full formal definitions and the detailed proof for the non-residuosity protocol, go to the original.</footer>
+</div>
+<script>
+(function(){var KEY='cspapers-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script src="https://hub.cissychen.com/comments.js" defer></script>
+<script src="https://hub.cissychen.com/search.js" defer></script>
+<script src="https://hub.cissychen.com/index-button.js" defer></script>
+<script src="https://hub.cissychen.com/i18n-tts.js" defer></script>
+<script src="https://hub.cissychen.com/lightbox.js" defer></script>
+</body></html>
