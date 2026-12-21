@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>Spectre Attacks (Exploiting Speculative Execution) — CS Papers Deep-Read Paper 80</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display","Noto Sans SC",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#f0b429;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#f0b429 0%,#e8794b 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#f0b429;text-decoration:none;border:1px solid rgba(240,180,41,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#f0b429;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(240,180,41,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#f5c451;font-style:normal}
+code{background:#171b21;color:#f5c451;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(240,180,41,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(240,180,41,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#f0b429,#e8794b);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#f0b429;text-decoration:none;border-bottom:1px dashed rgba(240,180,41,0.5);cursor:pointer}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(240,180,41,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.tl{background:rgba(240,180,41,0.06);border-left:3px solid #f0b429;border-radius:6px;padding:14px 18px;margin-top:10px}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.16);font-size:0.82rem;color:#5a6069}
+.crossx{border:1px solid rgba(232,121,75,.32);border-radius:12px;padding:6px 22px;margin:22px 0;background:rgba(232,121,75,.05)}
+.crossx ul{list-style:none;margin-left:0}
+.crossx li{margin:14px 0;font-size:.95rem}
+.crossx b{color:#e8794b}
+.takeaways{counter-reset:tk;list-style:none;margin:18px 0 0;padding:0;border:1px solid rgba(240,180,41,.3);border-radius:12px;background:rgba(240,180,41,.04)}
+.takeaways li{counter-increment:tk;position:relative;margin:0;padding:11px 18px 11px 52px;border-top:1px solid rgba(240,180,41,.12);font-size:.96rem;line-height:1.75}
+.takeaways li:first-child{border-top:none}
+.takeaways li::before{content:counter(tk,decimal-leading-zero);position:absolute;left:18px;top:12px;font-family:"SF Mono",Menlo,monospace;font-size:.78rem;color:#f0b429}
+</style></head><body>
+<div class="container">
+<p class="top">CS PAPERS DEEP-READ · PAPER 80</p>
+<h1>Spectre: when the CPU jumps the gun, it leaves footprints</h1>
+<p class="sub">Paul Kocher, Jann Horn, Anders Fogh, Daniel Genkin, Daniel Gruss, Werner Haas, Mike Hamburg, Moritz Lipp, Stefan Mangard, Thomas Prescher, Michael Schwarz, Yuval Yarom · IEEE S&amp;P 2019 (disclosed January 2018)</p>
+<p class="langbar"><a href="spectre-attacks-paper80.html">中文 →</a></p>
+<div class="modebar">
+<button data-mode="pop">Plain</button>
+<button data-mode="deep">Deep</button>
+</div>
+<div class="mode mode-pop">
+<h2>What did this paper do?</h2>
+<p>In early January 2018, nearly every computer, phone and cloud server in the world started installing an emergency patch, and some machines got noticeably slower afterwards. One of the reasons was the attack this paper made public: <strong>Spectre</strong>. Its message: <strong>to be fast, a processor starts working on a guess before it knows the guess is right; when the guess is wrong it undoes the work, but the undo is not clean, and the leftovers can leak someone else's secrets.</strong> The flaw is not a bug in any one program. It sits in how almost every modern processor works.</p>
+<h2>An analogy: the chef who jumps the gun</h2>
+<p>Picture a very eager chef. The manager takes a while to approve each order, and the chef can't wait, so <strong>he guesses "this order is probably fine" and starts cooking</strong>. If the guess is right, the dish comes out early. If it is wrong, he throws the dish away as if nothing happened.</p>
+<p>Sounds safe: a wrong dish never reaches the table. But <strong>the pan he used is still warm</strong>.</p>
+<h2>What's new: "undone" is not "never happened"</h2>
+<p>Everyone used to assume that work done on a wrong guess is invisible to programs and therefore doesn't count. The layer programmers can see really is cleaned up perfectly.</p>
+<p>The paper points out that the processor has another layer nobody can see directly, such as the <strong>cache</strong>, the kitchen's habit of keeping recently used pans within reach. Whatever a wrong guess touched stays warm in that layer. <strong>No one can read it directly, but anyone can time things: grabbing a warm pan within reach is faster than fetching a cold one.</strong> That difference in speed becomes a peephole.</p>
+<h2>How it works: peeking in three steps</h2>
+<p><strong>Step one: spoil the chef.</strong> The attacker places many valid orders, "dish number 3", "dish number 5", all on the menu. The chef gets used to it: orders from this customer never need to wait for the manager.</p>
+<p><strong>Step two: place an out-of-range order.</strong> The attacker asks for "dish number 9999", a number that actually points into someone else's safe in the kitchen. While the manager is still checking, the chef jumps the gun out of habit, <strong>glances at the letter inside the safe</strong>, say K, and picks up the pan that belongs to that letter. There are 26 pans, one per letter, so pan K gets used.</p>
+<p><strong>Step three: try every pan.</strong> The manager finally says "out of range, cancelled." The dish is thrown out and the letter was never handed over. But the attacker walks into the kitchen and <strong>picks up the pans one by one, and only pan K comes to hand unusually fast</strong>, because it was just used. The secret is pieced together one letter at a time.</p>
+<p>The paper has a second trick too: instead of making the chef guess whether an order is valid, it teaches him the wrong "next station to walk to", steering him into a step that already exists in the kitchen and happens to leak. It also shows that <strong>an ordinary web page's script can do all this</strong>, peeking at data in the same browser that it should never see.</p>
+<h2>What it led to</h2>
+<p>It forced the industry to face a fact: <strong>two worlds that software believed were separated actually share one kitchen deep in the hardware.</strong> Chip makers, operating systems and browsers patched in a rush, and browsers even moved different websites into different processes; a long line of related variants followed over the next few years. The cost is just as concrete: these attacks leak slowly and need code running on the target machine first, so large-scale real-world abuse has been rare, yet blocking them cost many machines real performance.</p>
+<h2>One line to remember</h2>
+<div class="tl">
+<p>A processor jumps the gun to be fast; when it guesses wrong it can undo the result, but not the warmth of what it just touched, and anyone who can time what's fast and what's slow can turn that warmth back into someone else's secret.</p>
+</div>
+<p class="switch-hint">Want to see how a bounds check gets bypassed, how cache timing reads out a byte, and why patching is so hard? <a data-mode="deep">→ switch to the deep read</a></p>
+</div>
+<div class="mode mode-deep" hidden="">
+<h2>In one sentence</h2>
+<p class="lead">The paper reveals a new class of attacks: first <strong>train</strong> the processor's branch predictor so that, during <strong>speculative execution</strong>, it goes down a path the program should never take; on that doomed path, read the victim's secret and encode it into <strong>cache</strong> state; once the speculation is rolled back the cache state is not restored, and the attacker reads it out through a <strong>cache-timing side channel</strong>. Bounds checks, process isolation and browser sandboxes can thus be crossed <strong>without exploiting any software bug</strong>.</p>
+<h2>Glossary</h2>
+<div class="glossary">
+<ul>
+<li><strong>Instruction set architecture (ISA)</strong>: the processor's "contract" with software, specifying what registers and memory look like after each instruction; it is the only layer programmers see.</li>
+<li><strong>Microarchitecture</strong>: how a chip actually implements that contract (pipelines, caches, predictors); the contract neither describes nor guarantees the state of this layer.</li>
+<li><strong>Out-of-order execution</strong>: the processor computes whichever instruction has its data ready first rather than in program order, then "retires" results in the original order, to hide time spent waiting on memory.</li>
+<li><strong>Branch prediction</strong>: at a fork such as an <code>if</code>, the processor doesn't wait for the condition; it guesses a direction from past behavior and keeps executing.</li>
+<li><strong>Cache</strong>: a small, fast store on the chip next to the cores that holds recently used memory contents; a cache hit is tens to hundreds of times faster than going to main memory.</li>
+<li><strong>Side channel</strong>: an attack that infers secrets not from a program's official output but from side effects such as timing, power draw or electromagnetic emissions.</li>
+<li><strong>Address space and kernel</strong>: the operating system gives each process its own private view of memory, invisible to the others; the kernel is the OS core, with the highest privilege, whose memory user programs cannot read directly.</li>
+<li><strong>JIT and sandbox</strong>: browsers compile a page's JavaScript into machine code just in time and confine it with language rules (such as array bounds checks) so it cannot read the browser's other data.</li>
+</ul>
+</div>
+<h2>Coordinates</h2>
+<p>Discovered <strong>independently</strong> by Paul Kocher (who introduced timing attacks in 1996 and power analysis in 1999) and Jann Horn of Google Project Zero, and written up with teams from Graz University of Technology, the University of Pennsylvania and University of Maryland, the University of Adelaide and others. It went public on January 3, 2018 together with its sibling attack <strong>Meltdown</strong> (Lipp et al.) and was formally published at IEEE S&amp;P 2019. It builds on the side-channel tradition Kocher started and on cache attacks such as Flush+Reload, and it opened the whole research field of <strong>transient execution attacks</strong>.</p>
+<h2>Problem and motivation</h2>
+<h3>The old world: fast means "guess first, reconcile later"</h3>
+<p>Since the 1990s a large share of processor performance has come from <strong>speculation</strong>. A trip to main memory costs hundreds of clock cycles; stalling at every branch that depends on memory would leave the pipeline idle for long stretches. So the processor guesses branch directions and indirect-jump targets, runs tens or hundreds of instructions down the guessed path, commits them if the guess was right, and throws their results away and restarts at the fork if it was wrong.</p>
+<p>This was considered safe because of an implicit contract: <strong>squashed instructions are invisible at the ISA level</strong>. Registers and memory are restored, and a program cannot tell that "another path was just taken." Compilers, operating systems and security analysis were all built on top of that contract.</p>
+<h3>The real pain: the contract covers only one layer</h3>
+<p>The contract governs architectural state; it never promised that <strong>microarchitectural state</strong> would be restored too. Which extra line got loaded into the cache, what the branch predictor remembered: all of it survives a rollback, because restoring it would be expensive and seemed "unnecessary." Meanwhile, cache-timing attacks had matured: Flush+Reload (Yarom and Falkner, 2014) can tell precisely whether a given memory line was recently accessed. Only one link was missing: <strong>can speculative execution be made to touch an address chosen by a secret?</strong> If so, every boundary that is "held by a check" fails, because the check itself is skipped by speculation.</p>
+<h2>Core ideas and method</h2>
+<h3>Idea 1: two layers of state, and the undo only covers the top one</h3>
+<p>The whole paper rests on one distinction. <strong>Architectural state</strong> (registers and memory, the part the contract specifies) is fully rolled back when speculation fails; <strong>microarchitectural state</strong> (cache contents, predictor history tables) is not. Work done during speculation "never happened," yet it left physical traces in the second layer. As long as an attacker can observe microarchitectural state, squashed computation becomes a channel: <strong>transient instructions</strong>, those that execute but are destined never to retire, can read a secret and then write it into the cache by choosing which address to touch.</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 600 270" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="z1" markerheight="9" markerwidth="9" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#f0b429"></path></marker>
+<marker id="z2" markerheight="9" markerwidth="9" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"></path></marker></defs>
+<text fill="#7c8593" font-size="11" x="20" y="22">time →</text>
+<rect fill="rgba(255,255,255,0.03)" height="34" rx="6" stroke="#b9c0ca" width="120" x="20" y="38"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="80" y="60">if (x &lt; size)</text>
+<rect fill="rgba(124,133,147,0.12)" height="34" rx="6" stroke="#7c8593" stroke-dasharray="5 4" width="420" x="150" y="38"></rect>
+<text fill="#b9c0ca" font-size="11.5" text-anchor="middle" x="360" y="60">size not cached: fetch from main memory, hundreds of cycles…</text>
+<rect fill="rgba(232,121,75,0.10)" height="34" rx="6" stroke="#e8794b" width="190" x="150" y="96"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="245" y="118">speculate: read array1[x] = k</text>
+<rect fill="rgba(232,121,75,0.10)" height="34" rx="6" stroke="#e8794b" width="200" x="350" y="96"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="450" y="118">speculate: touch array2[k×4096]</text>
+<line marker-end="url(#z2)" stroke="#e8794b" stroke-width="1.5" x1="340" x2="348" y1="113" y2="113"></line>
+<line marker-end="url(#z1)" stroke="#f0b429" stroke-width="1.5" x1="140" x2="148" y1="55" y2="104"></line>
+<text fill="#f0b429" font-size="11" x="28" y="96">predictor: "true"</text>
+<line stroke="#f0b429" stroke-width="2" x1="570" x2="570" y1="30" y2="150"></line>
+<text fill="#f0b429" font-size="11.5" font-weight="700" text-anchor="end" x="566" y="150">condition is false → squash</text>
+<rect fill="rgba(240,180,41,0.08)" height="40" rx="8" stroke="#f0b429" width="265" x="20" y="180"></rect>
+<text fill="#f0b429" font-size="12" font-weight="700" text-anchor="middle" x="152" y="198">Architectural (registers / memory)</text>
+<text fill="#e7ebf1" font-size="11" text-anchor="middle" x="152" y="213">fully rolled back: no trace of the path</text>
+<rect fill="rgba(232,121,75,0.14)" height="40" rx="8" stroke="#e8794b" width="265" x="305" y="180"></rect>
+<text fill="#e8794b" font-size="12" font-weight="700" text-anchor="middle" x="437" y="198">Microarchitectural (cache)</text>
+<text fill="#e7ebf1" font-size="11" text-anchor="middle" x="437" y="213">not rolled back: line k stays cached</text>
+<line marker-end="url(#z2)" stroke="#e8794b" stroke-dasharray="4 3" stroke-width="1.3" x1="450" x2="437" y1="132" y2="176"></line>
+<text fill="#7c8593" font-size="11" text-anchor="middle" x="300" y="252">Instructions in the speculative window never retire, yet they change the cache</text>
+</svg>
+<figcaption>Figure 1 · Timeline of Variant 1: before the branch condition resolves, the processor has already read the secret along the guessed path and touched memory based on it; the squash restores only the architectural layer, and the cache trace remains.</figcaption>
+</figure>
+<h3>Idea 2: Variant 1, bounds check bypass</h3>
+<p>The paper makes the point with utterly ordinary code:</p>
+<p><code>if (x &lt; array1_size) y = array2[array1[x] * 4096];</code></p>
+<p>In plain words: if index <code>x</code> is in range, read the byte <code>array1[x]</code>, multiply it by 4096 and use that as an index into <code>array2</code>. This code is <strong>perfectly correct at the ISA level</strong>; an out-of-range <code>x</code> is never actually used to read memory. The attack has four steps:</p>
+<ul>
+<li><strong>Train</strong>: the attacker calls the code repeatedly with valid <code>x</code>, so the branch predictor learns "this <code>if</code> is usually true."</li>
+<li><strong>Prepare</strong>: flush <code>array1_size</code> and all of <code>array2</code> out of the cache (with the <code>clflush</code> instruction, or by touching lots of other memory to evict them). The first makes the branch condition slow to resolve, opening a speculation window; the second puts the probe area in an all-cold starting state.</li>
+<li><strong>Trigger</strong>: pass a malicious <code>x</code> so that <code>array1 + x</code> points exactly at a secret byte <code>k</code> in the victim's memory. While waiting for <code>array1_size</code>, the processor follows the prediction into the <code>if</code>, speculatively reads <code>k</code>, then speculatively touches <code>array2[k*4096]</code>, <strong>loading that line into the cache</strong>. The condition then resolves false and the results are squashed, but the line stays.</li>
+<li><strong>Probe</strong>: the attacker times reads of <code>array2[i*4096]</code> for <code>i</code> from 0 to 255. Only line <code>i = k</code> is fast, revealing the secret byte. Change <code>x</code> and repeat to read a region of memory byte by byte.</li>
+</ul>
+<p><strong>Why multiply by 4096?</strong> The 256 candidate values must land in separate cache lines, ideally separate memory pages, so neighboring lines don't interfere and the hardware prefetcher's habit of "grabbing a few extra lines" doesn't cause false hits. <strong>Why is this a real problem?</strong> Code of this shape is everywhere in kernels, browsers and libraries; their authors wrote the check correctly, and the check itself was jumped over by speculation.</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 600 240" xmlns="http://www.w3.org/2000/svg">
+<text fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle" x="300" y="22">Probe: time a read of each array2[i × 4096]</text>
+<line stroke="#3a4048" x1="50" x2="570" y1="180" y2="180"></line>
+<line stroke="#3a4048" x1="50" x2="50" y1="40" y2="180"></line>
+<text fill="#7c8593" font-size="10.5" text-anchor="middle" transform="rotate(-90 30 110)" x="30" y="110">read time</text>
+<g fill="rgba(124,133,147,0.35)">
+<rect height="120" width="22" x="62" y="60"></rect><rect height="116" width="22" x="92" y="64"></rect><rect height="122" width="22" x="122" y="58"></rect><rect height="118" width="22" x="152" y="62"></rect><rect height="120" width="22" x="182" y="60"></rect><rect height="117" width="22" x="212" y="63"></rect><rect height="121" width="22" x="242" y="59"></rect>
+<rect height="119" width="22" x="332" y="61"></rect><rect height="122" width="22" x="362" y="58"></rect><rect height="116" width="22" x="392" y="64"></rect><rect height="120" width="22" x="422" y="60"></rect><rect height="118" width="22" x="452" y="62"></rect><rect height="121" width="22" x="482" y="59"></rect><rect height="117" width="22" x="512" y="63"></rect>
+</g>
+<rect fill="#f0b429" height="22" width="22" x="282" y="158"></rect>
+<text fill="#f0b429" font-size="11.5" font-weight="700" text-anchor="middle" x="293" y="148">fast!</text>
+<text fill="#7c8593" font-size="10.5" text-anchor="middle" x="73" y="196">0</text>
+<text fill="#7c8593" font-size="10.5" text-anchor="middle" x="103" y="196">1</text>
+<text fill="#7c8593" font-size="10.5" text-anchor="middle" x="133" y="196">2</text>
+<text fill="#7c8593" font-size="10.5" text-anchor="middle" x="208" y="196">…</text>
+<text fill="#f0b429" font-size="11" font-weight="700" text-anchor="middle" x="293" y="196">k</text>
+<text fill="#7c8593" font-size="10.5" text-anchor="middle" x="430" y="196">…</text>
+<text fill="#7c8593" font-size="10.5" text-anchor="middle" x="523" y="196">255</text>
+<text fill="#b9c0ca" font-size="11" text-anchor="middle" x="300" y="226">gray: uncached, goes to main memory · gold: the line loaded during speculation, secret byte = k</text>
+</svg>
+<figcaption>Figure 2 · A Flush+Reload-style probe: of 256 candidate locations only one reads fast, and its index is the byte that was read speculatively.</figcaption>
+</figure>
+<h3>Idea 3: Variant 2, branch target injection</h3>
+<p>The second variant targets <strong>indirect branches</strong>: jumps like <code>call [rax]</code> whose target lives in a register or in memory, common in function pointers and virtual calls. The processor uses a <strong>branch target buffer (BTB)</strong> to remember "where this jump went last time" and speculatively jumps there next time. The paper found that on the processors tested, the BTB is indexed by only part of the address bits and <strong>is shared by different processes on the same physical core</strong>. So the attacker, in its own process, repeatedly executes an indirect jump at a matching address toward some target, training the BTB to believe "from here, go to address G."</p>
+<p>When the victim reaches its own indirect jump and the real target is slow to resolve, the processor speculatively jumps to G. G is a short piece of code <strong>that already exists in the victim's address space</strong>, which the paper calls a <strong>gadget</strong>: it happens to read memory using a register value the attacker can influence and then touch another address based on what it read. The idea resembles return-oriented programming (ROP, stitching existing code fragments into an attack), except that here everything runs speculatively and is squashed afterwards, so <strong>it only has to leave a cache trace</strong> and never needs the program to keep running correctly. The paper demonstrated this on Windows, reading another process's memory across process boundaries.</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 600 220" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="b1" markerheight="9" markerwidth="9" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#f0b429"></path></marker>
+<marker id="b2" markerheight="9" markerwidth="9" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"></path></marker></defs>
+<rect fill="rgba(232,121,75,0.08)" height="130" rx="10" stroke="#e8794b" width="160" x="20" y="40"></rect>
+<text fill="#e8794b" font-size="13" font-weight="700" text-anchor="middle" x="100" y="64">Attacker process</text>
+<text fill="#e7ebf1" font-size="11" text-anchor="middle" x="100" y="94">indirect jump at a</text>
+<text fill="#e7ebf1" font-size="11" text-anchor="middle" x="100" y="112">matching address,</text>
+<text fill="#e7ebf1" font-size="11" text-anchor="middle" x="100" y="130">over and over → G</text>
+<rect fill="rgba(240,180,41,0.10)" height="70" rx="10" stroke="#f0b429" width="170" x="215" y="70"></rect>
+<text fill="#f0b429" font-size="13" font-weight="700" text-anchor="middle" x="300" y="96">Branch target buffer</text>
+<text fill="#e7ebf1" font-size="11" text-anchor="middle" x="300" y="118">"from here, go to G"</text>
+<rect fill="rgba(255,255,255,0.03)" height="130" rx="10" stroke="#b9c0ca" width="160" x="420" y="40"></rect>
+<text fill="#e7ebf1" font-size="13" font-weight="700" text-anchor="middle" x="500" y="64">Victim process</text>
+<text fill="#e7ebf1" font-size="11" text-anchor="middle" x="500" y="94">runs its own</text>
+<text fill="#e7ebf1" font-size="11" text-anchor="middle" x="500" y="112">indirect jump, target late</text>
+<text fill="#e8794b" font-size="11" text-anchor="middle" x="500" y="138">speculates into gadget G</text>
+<text fill="#7c8593" font-size="10.5" text-anchor="middle" x="500" y="156">reads secret → touches cache</text>
+<line marker-end="url(#b2)" stroke="#e8794b" stroke-width="1.5" x1="182" x2="212" y1="105" y2="105"></line>
+<text fill="#e8794b" font-size="10.5" text-anchor="middle" x="197" y="96">train</text>
+<line marker-end="url(#b1)" stroke="#f0b429" stroke-width="1.5" x1="387" x2="417" y1="105" y2="105"></line>
+<text fill="#f0b429" font-size="10.5" text-anchor="middle" x="402" y="96">predict</text>
+<text fill="#7c8593" font-size="11" text-anchor="middle" x="300" y="202">The two processes can't see each other's memory, yet share one core's predictor</text>
+</svg>
+<figcaption>Figure 3 · Variant 2: the attacker trains the shared branch target buffer from its own process, so the victim speculatively jumps into an existing piece of leaky code.</figcaption>
+</figure>
+<h3>Idea 4: a class of attacks, not a single bug</h3>
+<p>The paper deliberately frames Spectre as an <strong>attack class</strong>: any combination of "predict → execute speculatively → leave a microarchitectural trace → read it by timing" belongs to it. To show its reach, the authors used several vehicles: a local process attack in C; a <strong>JavaScript</strong> version in which Chrome's JIT generates bounds-checked code and the script reads data from the browser process out of its sandbox, evicting targets by touching lots of memory since there is no <code>clflush</code>, and building its own high-resolution clock from another thread that keeps incrementing a counter in shared memory; and a Variant 1 built through the Linux kernel's <strong>eBPF</strong> (a mechanism that lets users submit small programs to run inside the kernel) to read kernel memory. Nor is the cache the only channel: the paper notes that any observable state speculative execution can alter could serve.</p>
+<p><strong>Why is it so hard to fix?</strong> The contrast with the concurrent Meltdown makes it clearest. Meltdown exploits the fact that some processors <strong>check permissions late</strong> during out-of-order execution, letting user code transiently read kernel memory; it is a specific implementation flaw, largely closed by separating kernel and user page tables (KPTI). Spectre instead makes the victim leak <strong>data it is legitimately allowed to access, through its own legitimate code</strong>; it exploits speculative execution itself. Without speculation you are slow; with speculation there is a window. It is not a piece of code written wrong but a systemic gap between performance design and the security model.</p>
+<h2>Key results</h2>
+<p>This is a security paper built around <strong>proofs of concept</strong>; its results are "it works on real hardware," not benchmark scores:</p>
+<ul>
+<li><strong>Hardware coverage</strong>: the authors reproduced the attack on several generations of Intel processors (Ivy Bridge, Haswell, Broadwell, Skylake, Kaby Lake), on AMD Ryzen, and on Samsung and Qualcomm ARM processors found in phones. It is not one vendor's problem.</li>
+<li><strong>Local C attack</strong>: a secret string in a victim function in the same process was read out byte by byte with a low error rate.</li>
+<li><strong>JavaScript attack</strong>: in Chrome, a page's script read memory in its browser process that did not belong to it, showing that language-level sandboxes do not stop it.</li>
+<li><strong>eBPF attack</strong>: kernel memory was read from unprivileged user space.</li>
+<li><strong>Variant 2</strong>: cross-process branch target injection was demonstrated on Intel Haswell.</li>
+</ul>
+<p>The paper includes complete C example code for Variant 1, later widely used to test patches.</p>
+<h2>Why it matters / impact</h2>
+<p><strong>It knocked down a default assumption.</strong> Before, security only had to be reasoned about at the ISA level: logically correct code with complete checks would not leak. Spectre showed that <strong>correct code can do the wrong thing during speculation, and the wrong thing leaves traces</strong>. From then on, security analysis had to look down into the microarchitecture.</p>
+<p><strong>It triggered a full-stack patching effort.</strong> For Variant 1, compilers and kernels insert serializing instructions after bounds checks (such as x86 <code>lfence</code>, which makes later instructions wait until the check completes), or use <strong>index masking</strong> to force an out-of-range index back into range (Linux's <code>array_index_nospec</code>). For Variant 2, Google proposed <strong>retpoline</strong>, which rewrites indirect jumps so that the predictor can only land in a harmless infinite loop; vendors added predictor controls such as IBRS, IBPB and STIBP through microcode, and later chips built isolation into hardware. Browsers coarsened their timers and temporarily disabled <code>SharedArrayBuffer</code>, and Chrome pushed <strong>site isolation</strong>, putting different websites in different processes so that "someone else's secret lives in my process" no longer holds.</p>
+<p><strong>It opened a field.</strong> A long series of transient execution attacks followed: speculative store bypass (Spectre v4), SpectreRSB and ret2spec through return-address prediction, the remote NetSpectre, later Retbleed, branch history injection and more. Researchers in turn proposed speculative constant-time programming and formal verification with speculative semantics.</p>
+<h2>Limitations and critiques</h2>
+<ul>
+<li><strong>A real bar to clear</strong>: the attacker usually needs code running on the target machine and precise timing, and Variant 1 needs suitably shaped code in the victim. The remote NetSpectre leaks on the order of tens of bits per hour. Publicly documented large-scale exploitation in the wild is rare.</li>
+<li><strong>Fragmented, costly mitigations</strong>: there is no one-shot patch. Sprinkling <code>lfence</code> everywhere would cripple performance, so dangerous sites must be found by hand or by tools; retpoline and microcode controls add noticeable overhead on some workloads; and new variants keep slipping past old fixes.</li>
+<li><strong>Language-level isolation essentially lost</strong>: in the 2019 paper <em>Spectre is here to stay</em>, Google's V8 team concluded that on current hardware, compilers and runtimes alone cannot reliably defend against Spectre within a single process, leaving process isolation as the fallback. The problem runs deeper than any single mitigation.</li>
+<li><strong>The paper itself gives only two variants</strong>: it sketches the attack class but no complete taxonomy or defense framework. Systematic treatment came later, for instance Canella et al.'s 2019 systematic evaluation of transient execution attacks and defenses, which also found variants beyond the paper.</li>
+</ul>
+<h2>Crossovers</h2>
+<div class="crossx"><ul>
+<li><b>Psychology · Priming</b>: in cognitive psychology, after seeing a word, people recognize it faster the next time even when they have no memory of having seen it; researchers uncovered this "implicit memory" precisely by measuring reaction times. Spectre's probe is almost the same structure: the victim "left nothing behind," yet the attacker reads what it just touched from speed alone. Where it differs: priming is a normal function of the brain that nobody uses to steal secrets, and a person's residue fades naturally, while a cache line may linger until it is evicted.</li>
+<li><b>Quantum physics · Decoherence</b>: in the double-slit experiment, once which-slit information leaks into the environment, the interference pattern vanishes even if nobody reads it. A speculative squash is similar: the computation is erased in name, but the information has already leaked into the cache "environment." Where it differs: quantum leakage is an unavoidable physical process, whereas cache traces can in principle be wiped, just at high cost.</li>
+<li><b>Economics · The Grossman–Stiglitz paradox</b>: Grossman and Stiglitz (1980) showed that when informed traders trade, their private information partly leaks into prices, which anyone can watch. A shared cache is like a price: each victim access alters a public state everyone can observe. Where it differs: in markets the leak is what makes prices informative; in a processor it is a pure design accident.</li>
+<li><b>Buddhism · Yogācāra "perfuming" and seeds</b>: Yogācāra teaches that every thought and act, however fleeting, perfumes the storehouse consciousness (ālaya-vijñāna) with "seeds" that later manifest when conditions ripen. Transient instructions are just that: done and undone, yet leaving a scent in the microarchitecture. Where it differs: seeds ripen on their own; a cache trace only "manifests" if someone actively measures it.</li>
+<li><b>Forensic science · Locard's exchange principle</b>: the French forensic scientist Edmond Locard held that "every contact leaves a trace"; even a criminal who cleans the scene leaves fibers and fingerprints. Spectre is the processor's version: a squash can clean the architectural scene but not the physical trace of contact. Where it differs: crime-scene traces can last a long time, while cache traces are often overwritten by other activity within microseconds, so the attacker must measure before then.</li>
+</ul></div>
+<h2>Ten takeaways</h2>
+<ol class="takeaways">
+<li>Spectre attacks induce a processor to read secrets during speculative execution and encode them into cache state, crossing software isolation boundaries.</li>
+<li>When speculation fails, the architectural layer of registers and memory is fully rolled back, but the microarchitectural layer of caches and predictors is not.</li>
+<li>Variant 1 first trains the branch predictor to treat a bounds check as usually true, then passes a malicious index so the out-of-range read happens speculatively.</li>
+<li>The code array2[array1[x]*4096] lets the secret byte choose which cache line gets touched, with each candidate value on its own line and page.</li>
+<li>A Flush+Reload-style probe times reads of 256 candidate locations, and the index of the single fast one is the secret byte.</li>
+<li>Variant 2 abuses the branch target buffer shared on one physical core to make the victim speculatively jump into an existing leaky gadget.</li>
+<li>The Spectre paper read browser-process memory from JavaScript inside Chrome's sandbox, showing language-level bounds checks cannot stop the attack.</li>
+<li>Meltdown is a late permission-check flaw that KPTI can patch, whereas Spectre exploits speculative execution itself as a performance design.</li>
+<li>Mitigations include lfence, index masking, retpoline, microcode predictor controls and browser site isolation, all piecemeal and all costing performance.</li>
+<li>Transient instructions still leave traces after being undone, echoing Locard's exchange principle that every contact leaves a trace.</li>
+</ol>
+</div>
+<footer>CS Papers Deep-Read · reading this page ≈ getting the core of the paper; for the full example code, per-processor experimental details and the JavaScript attack implementation, go to the original.</footer>
+</div>
+<script>
+(function(){var KEY='cspapers-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script defer="" src="https://hub.cissychen.com/comments.js"></script>
+<script defer="" src="https://hub.cissychen.com/search.js"></script>
+<script defer="" src="https://hub.cissychen.com/index-button.js"></script>
+<script defer="" src="https://hub.cissychen.com/i18n-tts.js"></script>
+</body></html>
