@@ -44,7 +44,7 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 </style></head><body>
 <div class="container">
 <p class="top">IT 论文精读 · PAPER 80</p>
-<h1>Spectre：CPU 的「抢跑」会留下脚印</h1>
+<h1 data-tts="b84617341dfe3272">Spectre：CPU 的「抢跑」会留下脚印</h1>
 <p class="sub">Paul Kocher, Jann Horn, Anders Fogh, Daniel Genkin, Daniel Gruss, Werner Haas, Mike Hamburg, Moritz Lipp, Stefan Mangard, Thomas Prescher, Michael Schwarz, Yuval Yarom · IEEE S&amp;P 2019（2018 年 1 月公开）</p>
 <p class="langbar"><a href="spectre-attacks-paper80.en.html">EN →</a></p>
 <div class="modebar">
@@ -52,31 +52,31 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 <button data-mode="deep">精读版</button>
 </div>
 <div class="mode mode-pop">
-<h2>这篇论文干了什么？</h2>
+<h2 data-tts="5e5d3936d1947d8e">这篇论文干了什么？</h2>
 <p>2018 年 1 月初，全世界的电脑、手机、云服务器几乎同时开始打一个紧急补丁，有的机器打完还明显变慢。起因之一就是这篇论文公布的 <strong>Spectre（幽灵）</strong>攻击。它说的是：<strong>处理器为了快而「提前猜着干活」，猜错了会撤销，可撤销不干净，留下的痕迹能把别人的秘密泄露出去。</strong>毛病不在哪个程序写错了，而在几乎所有现代处理器的基本工作方式里。</p>
-<h2>打个比方：抢跑的厨师</h2>
+<h2 data-tts="d4647035ffa18155">打个比方：抢跑的厨师</h2>
 <p>想象一位特别勤快的厨师。经理核对订单要好一会儿，厨师等不及，<strong>先按经验猜「这单多半没问题」，直接开火做菜</strong>。猜对了，菜早早出锅；猜错了，就把菜倒掉，当作什么都没发生。</p>
 <p>听上去万无一失：错的菜从来没端上桌。可是，<strong>灶台上那口锅还是热的</strong>。</p>
-<h2>新在哪：「撤销了」不等于「没发生过」</h2>
+<h2 data-tts="010cc0b2251c1341">新在哪：「撤销了」不等于「没发生过」</h2>
 <p>以前大家默认：处理器猜错时干的活，程序看不见，所以不算数。程序员能看到的那一层，确实被收拾得干干净净。</p>
 <p>这篇论文指出，处理器内部还有一层大家看不见的东西：比如<strong>缓存</strong>，相当于厨房里「最近用过的锅放在手边」。猜错时碰过的东西，在这一层留下了余温。<strong>没人能直接读这层，可是能量时间：拿一口热锅比拿冷锅快。</strong>快慢之差，就成了偷看的窗口。</p>
-<h2>怎么做到的：三步偷看</h2>
+<h2 data-tts="f187b5ba20336ba8">怎么做到的：三步偷看</h2>
 <p><strong>第一步，把厨师「惯坏」。</strong>攻击者反复下合规的订单，比如「给我第 3 号菜」「给我第 5 号菜」，都在菜单范围内。厨师渐渐养成习惯：这家客人的单子，都不用等经理，直接做。</p>
 <p><strong>第二步，下一张越界的单子。</strong>攻击者故意点「第 9999 号菜」，这个号码其实指向厨房里别人的保险柜。经理一时还没核完，厨师照习惯抢跑，<strong>瞄了一眼保险柜里的那个字母</strong>，比如是 K，然后按这个字母去拿对应的那口锅。这里有 26 口锅，一个字母一口，于是 K 号锅被拿起来过。</p>
 <p><strong>第三步，挨个摸锅。</strong>经理终于说：「这单越界，作废。」厨师把菜倒掉，保险柜里的字母从没交给攻击者。可攻击者走进厨房，<strong>一口一口去拿锅，发现只有 K 号锅拿起来特别顺手</strong>，因为它刚被用过、还放在手边。秘密就这样一个字母一个字母地被拼出来。</p>
 <p>论文还有第二种玩法：不是让厨师猜「这单合不合规」，而是教坏他「下一步该去哪个工位」，把他引到一段本来就存在、却会泄密的工序上。论文还演示了，<strong>一段普通网页里的脚本就能这么干</strong>，偷看同一个浏览器里不该看到的数据。</p>
-<h2>它带来了什么</h2>
+<h2 data-tts="32d5be61e4aece29">它带来了什么</h2>
 <p>它让业界第一次正视：<strong>软件以为隔开的两个世界，在硬件深处其实共用着同一个厨房。</strong>芯片厂商、操作系统、浏览器连夜修补，浏览器甚至把不同网站分进不同的进程；此后几年还冒出了一长串同类变种。代价也很直接：这类攻击偷得很慢、要先在目标机器上跑代码，现实中被大规模利用的案例不多，但为了堵它，很多机器付出了实打实的性能损失。</p>
-<h2>一句话记住</h2>
+<h2 data-tts="107a1341b5b1d418">一句话记住</h2>
 <div class="tl">
 <p>处理器为了快而抢跑，猜错了会撤销结果，却撤不掉「刚碰过什么」的余温；只要能量出谁快谁慢，就能把这点余温还原成别人的秘密。</p>
 </div>
 <p class="switch-hint">想看越界检查是怎么被绕过的、缓存计时怎么读出一个字节，以及修补为什么这么难？ <a data-mode="deep">→ 切到精读版</a></p>
 </div>
 <div class="mode mode-deep" hidden="">
-<h2>一句话</h2>
+<h2 data-tts="1b2b3c5908e15c6b">一句话</h2>
 <p class="lead">论文揭示一类新攻击：先<strong>训练</strong>处理器的分支预测器，诱使它在<strong>推测执行（speculative execution）</strong>中走上程序本不该走的路径，在这条注定被撤销的路径上读取受害者的秘密，并把秘密编码进<strong>缓存（cache）</strong>状态；推测被撤销后缓存状态不会复原，攻击者再用<strong>缓存计时侧信道</strong>把它读出来。由此，越界检查、进程隔离、浏览器沙箱这些软件层面的边界，都可以在<strong>不利用任何软件漏洞</strong>的情况下被跨过。</p>
-<h2>Glossary · 术语表</h2>
+<h2 data-tts="2764278e5254ebe7">Glossary · 术语表</h2>
 <div class="glossary">
 <ul>
 <li><strong>指令集架构（ISA, instruction set architecture）</strong>：处理器对软件许下的「合同」，规定每条指令执行后寄存器、内存该变成什么样；程序员只看得到这一层。</li>
@@ -89,19 +89,19 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 <li><strong>JIT 与沙箱（sandbox）</strong>：浏览器把网页里的 JavaScript 即时编译（just-in-time）成机器码运行，并用语言规则（如数组越界检查）把它关在沙箱里，不让它读浏览器的其他数据。</li>
 </ul>
 </div>
-<h2>坐标</h2>
+<h2 data-tts="b811b6d0c169339b">坐标</h2>
 <p>由 Paul Kocher（1996 年计时攻击、1999 年功耗分析的提出者）与 Google Project Zero 的 Jann Horn <strong>各自独立发现</strong>，与格拉茨工业大学、宾夕法尼亚大学与马里兰大学、阿德莱德大学等团队合写；2018 年 1 月 3 日与姊妹攻击 <strong>Meltdown</strong>（熔断，Lipp 等）一同公开，正式发表于 IEEE S&amp;P 2019。它接续 Kocher 开创的侧信道传统与 Flush+Reload 等缓存攻击技术，开启了此后整个「瞬态执行攻击（transient execution attacks）」研究方向。</p>
-<h2>问题与动机</h2>
-<h3>旧世界：快，靠的是「先猜后对账」</h3>
+<h2 data-tts="f2d5aa0681fc6774">问题与动机</h2>
+<h3 data-tts="0359cd5bbf642aa8">旧世界：快，靠的是「先猜后对账」</h3>
 <p>从 1990 年代起，处理器性能的很大一部分来自<strong>推测</strong>。一次读主内存要上百个时钟周期，如果每遇到依赖内存结果的分支都停下来等，流水线就会大段空转。于是处理器先猜分支方向、猜间接跳转的目标，沿着猜的路一口气执行几十上百条指令；猜对了直接提交，猜错了就把这些指令的结果丢弃、回到分叉点重来。</p>
 <p>这一切之所以被认为安全，是因为一条默认的契约：<strong>被撤销的指令对 ISA 层不可见</strong>。寄存器和内存都恢复原状，程序无法得知「刚才走过另一条路」。编译器、操作系统、安全分析，都建立在这条契约之上。</p>
-<h3>真实的痛：契约只覆盖了一层</h3>
+<h3 data-tts="7a9a666eb9d00321">真实的痛：契约只覆盖了一层</h3>
 <p>契约管的是架构状态，却从没承诺<strong>微架构状态</strong>也会复原。缓存里多装进了哪一行、分支预测器记住了什么，撤销时都原样保留，因为复原它们既昂贵又「没必要」。与此同时，缓存计时攻击早已成熟：Flush+Reload（Yarom 与 Falkner 2014）能精确判断某一行内存最近是否被访问过。只差一步就能接起来：<strong>能否让推测执行去访问一个由秘密决定的地址？</strong>如果能，所有「靠检查挡住」的边界都会失效，因为检查本身会被推测绕过去。</p>
-<h2>核心思想 / 方法</h2>
-<h3>想法一：两层状态，撤销只管上面一层</h3>
+<h2 data-tts="0442c072938fbeed">核心思想 / 方法</h2>
+<h3 data-tts="f1833b2de88ba515">想法一：两层状态，撤销只管上面一层</h3>
 <p>整篇论文的地基是一个区分：<strong>架构状态</strong>（寄存器、内存，合同规定的那部分）在推测失败时被完整回滚；<strong>微架构状态</strong>（缓存内容、预测器的历史表）不回滚。推测执行期间做的事虽然「从未发生」，却在后者留下了物理痕迹。只要攻击者能观测到微架构状态，被撤销的计算就成了一条通道：<strong>瞬态指令（transient instructions）</strong>，即那些执行了却注定不会提交的指令，可以读取秘密，再用「访问哪个地址」把秘密写进缓存。</p>
 <figure>
-<svg font-family="-apple-system,sans-serif" viewBox="0 0 600 270" xmlns="http://www.w3.org/2000/svg">
+<svg font-family="-apple-system,sans-serif" viewbox="0 0 600 270" xmlns="http://www.w3.org/2000/svg">
 <defs><marker id="z1" markerheight="9" markerwidth="9" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#f0b429"></path></marker>
 <marker id="z2" markerheight="9" markerwidth="9" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"></path></marker></defs>
 <text fill="#7c8593" font-size="11" x="20" y="22">时间 →</text>
@@ -129,7 +129,7 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 </svg>
 <figcaption>图 1 · 变种 1 的时间线：分支条件还没算出时，处理器已经沿猜测的方向读了秘密、并按秘密访问了内存；撤销只恢复架构层，缓存里的痕迹留了下来。</figcaption>
 </figure>
-<h3>想法二：变种 1，绕过越界检查（bounds check bypass）</h3>
+<h3 data-tts="8a9b23b3260f076e">想法二：变种 1，绕过越界检查（bounds check bypass）</h3>
 <p>论文用一段再普通不过的代码说明问题：</p>
 <p><code>if (x &lt; array1_size) y = array2[array1[x] * 4096];</code></p>
 <p>白话：如果下标 <code>x</code> 没越界，就读出 <code>array1[x]</code> 这个字节，再用它乘上 4096 当下标去读 <code>array2</code>。这段代码<strong>在 ISA 层面完全正确</strong>，越界的 <code>x</code> 永远不会真的被用来读内存。攻击分四步：</p>
@@ -141,7 +141,7 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 </ul>
 <p><strong>为什么乘 4096？</strong>256 个候选值要各自落在不同的缓存行、最好不同的内存页上，免得相邻行互相干扰，也躲开硬件预取器「顺手多拿几行」造成的误判。<strong>为什么这是真问题？</strong>这种形状的代码遍布内核、浏览器和各种库，作者都正确地写了检查，检查本身却被推测越过去了。</p>
 <figure>
-<svg font-family="-apple-system,sans-serif" viewBox="0 0 600 240" xmlns="http://www.w3.org/2000/svg">
+<svg font-family="-apple-system,sans-serif" viewbox="0 0 600 240" xmlns="http://www.w3.org/2000/svg">
 <text fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle" x="300" y="22">探测：逐个计时读取 array2[i × 4096]</text>
 <line stroke="#3a4048" x1="50" x2="570" y1="180" y2="180"></line>
 <line stroke="#3a4048" x1="50" x2="50" y1="40" y2="180"></line>
@@ -163,11 +163,11 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 </svg>
 <figcaption>图 2 · Flush+Reload 式探测：256 个候选位置里只有一个读得特别快，它的编号就是被推测读出的秘密字节。</figcaption>
 </figure>
-<h3>想法三：变种 2，毒化间接跳转目标（branch target injection）</h3>
+<h3 data-tts="6d5aab444bf8b24b">想法三：变种 2，毒化间接跳转目标（branch target injection）</h3>
 <p>第二种变种瞄准<strong>间接跳转</strong>：像 <code>call [rax]</code> 这样「目标地址存在寄存器或内存里」的跳转，常见于函数指针、虚函数调用。处理器用<strong>分支目标缓冲（BTB, branch target buffer）</strong>记下「上次从这里跳到了哪」，下次先按记录推测着跳过去。论文发现，在测试的处理器上，BTB 只用部分地址位做索引，而且<strong>同一物理核心上不同进程共用它</strong>。攻击者于是在自己的进程里，于对应的地址上反复执行跳往某处的间接跳转，把 BTB 训练成「这里该跳到地址 G」。</p>
 <p>当受害者执行到它自己的那条间接跳转、真实目标又迟迟算不出来时，处理器就推测地跳到 G。G 是受害者地址空间里<strong>本来就存在的一小段代码</strong>，论文称之为<strong>小工具（gadget）</strong>：它恰好会用攻击者能影响的寄存器值去读内存，再按读到的值访问另一个地址。这和面向返回编程（ROP，把现成代码片段拼成攻击）的思路相似，区别是这里的执行全在推测中进行、事后被撤销，<strong>只需要留下缓存痕迹</strong>，因此不必保证程序之后还能正常运行。论文在 Windows 上演示了跨进程利用这种方式读取另一个进程的内存。</p>
 <figure>
-<svg font-family="-apple-system,sans-serif" viewBox="0 0 600 220" xmlns="http://www.w3.org/2000/svg">
+<svg font-family="-apple-system,sans-serif" viewbox="0 0 600 220" xmlns="http://www.w3.org/2000/svg">
 <defs><marker id="b1" markerheight="9" markerwidth="9" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#f0b429"></path></marker>
 <marker id="b2" markerheight="9" markerwidth="9" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"></path></marker></defs>
 <rect fill="rgba(232,121,75,0.08)" height="130" rx="10" stroke="#e8794b" width="160" x="20" y="40"></rect>
@@ -192,10 +192,10 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 </svg>
 <figcaption>图 3 · 变种 2：攻击者在自己的进程里训练共享的分支目标缓冲，让受害者推测地跳进一段会泄密的现成代码。</figcaption>
 </figure>
-<h3>想法四：这是一类攻击，不是一个漏洞</h3>
+<h3 data-tts="2fdbc36dd4b6fc7f">想法四：这是一类攻击，不是一个漏洞</h3>
 <p>论文刻意把 Spectre 写成一个<strong>攻击类别</strong>：任何「预测 → 推测执行 → 微架构留痕 → 计时读出」的组合都属于它。为了说明适用面，作者给了几种载体：用 C 写的本地进程攻击；用 <strong>JavaScript</strong> 写的版本，在 Chrome 里让 JIT 生成带越界检查的代码，从沙箱内读出浏览器进程里的数据，没有 <code>clflush</code> 就靠访问大量内存把目标挤出缓存，没有高精度计时器就用另一个线程不停给共享内存里的计数器加一来自制时钟；以及利用 Linux 内核 <strong>eBPF</strong>（允许用户提交小程序在内核里运行的机制）构造变种 1，读出内核内存。缓存也不是唯一的通道，论文指出推测执行可能改动的任何可观测状态都能当信道用。</p>
 <p><strong>为什么它这么难修？</strong>与同期的 Meltdown 对照最清楚。Meltdown 利用的是某些处理器在乱序执行时<strong>晚检查权限</strong>，让用户程序瞬态读到内核内存，属于具体实现缺陷，靠把内核页表与用户页表分开（KPTI）就能基本堵住。Spectre 则是让受害者用<strong>自己本来就有权访问的数据、自己合法的代码</strong>泄密，它利用的是推测执行本身。不推测就慢，推测就有窗口；它不是哪段代码写错了，而是性能设计与安全模型之间的系统性缝隙。</p>
-<h2>关键结果</h2>
+<h2 data-tts="1cf35755864e8c29">关键结果</h2>
 <p>这是一篇以<strong>概念验证（proof of concept）</strong>为主的安全论文，结果是「在真实硬件上做成了」，而不是基准跑分：</p>
 <ul>
 <li><strong>硬件覆盖面</strong>：作者在 Intel 的 Ivy Bridge、Haswell、Broadwell、Skylake、Kaby Lake 多代处理器、AMD Ryzen，以及手机里的三星与高通 ARM 处理器上都成功复现。它不是某一家的问题。</li>
@@ -205,18 +205,18 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 <li><strong>变种 2</strong>：在 Intel Haswell 上演示了跨进程的分支目标注入。</li>
 </ul>
 <p>论文附有完整的变种 1 C 语言示例代码，后来被广泛用来验证补丁。</p>
-<h2>为什么重要 / 影响</h2>
+<h2 data-tts="9d403d4a9130ffeb">为什么重要 / 影响</h2>
 <p><strong>它推倒了一个默认前提。</strong>此前「安全」只需在 ISA 层推理：代码只要逻辑正确、检查齐全，就不会泄密。Spectre 证明，<strong>正确的代码也会在推测中做错事，而错事会留下痕迹</strong>。安全分析从此必须向下看到微架构。</p>
 <p><strong>它引发了一场全栈修补。</strong>对变种 1，编译器与内核在越界检查后插入串行化指令（如 x86 的 <code>lfence</code>，让后续指令等检查完成再执行），或用<strong>下标掩码</strong>把越界下标强制收回合法范围（Linux 的 <code>array_index_nospec</code>）。对变种 2，Google 提出 <strong>retpoline</strong>，把间接跳转改写成一种让预测器只会落进无害死循环的写法；处理器厂商通过微码加入 IBRS、IBPB、STIBP 等控制预测器的开关，后续芯片在硬件里加了隔离。浏览器降低计时器精度、一度停用 <code>SharedArrayBuffer</code>，Chrome 推动<strong>站点隔离（site isolation）</strong>，把不同网站放进不同进程，让「同进程里有别人的秘密」这一前提不再成立。</p>
 <p><strong>它开辟了一个领域。</strong>此后几年出现了一长串瞬态执行攻击：推测性存储绕过（Spectre v4）、利用返回地址预测的 SpectreRSB 与 ret2spec、远程的 NetSpectre、后来的 Retbleed、分支历史注入等。学界随之提出了推测常数时间编程、带推测语义的形式化验证等新方法。</p>
-<h2>局限与批评</h2>
+<h2 data-tts="ae12e3d7870663af">局限与批评</h2>
 <ul>
 <li><strong>门槛不低</strong>：攻击者通常要在目标机器上运行代码，要能精确计时，变种 1 还要在受害程序里找到形状合适的代码。远程版本 NetSpectre 每小时只能泄露几十比特量级。公开记录里真正在野外大规模利用的案例很少。</li>
 <li><strong>修补零散且昂贵</strong>：没有一劳永逸的补丁。<code>lfence</code> 若四处插会严重拖慢程序，只能靠人工或工具找到危险位置；retpoline 和微码开关在某些负载上带来明显开销；新的变种又不断绕过旧的修补。</li>
 <li><strong>语言层隔离基本失守</strong>：Google V8 团队在 2019 年的 <em>Spectre is here to stay</em> 中得出结论，在当前硬件上，仅靠编译器和运行时无法可靠地防住同一进程内的 Spectre，最终只能退回到进程级隔离。这说明论文揭示的问题比任何单项缓解更深。</li>
 <li><strong>论文本身只给出两类变种</strong>：它描绘了攻击类别，但没有给出完整的分类和防御框架。系统性的梳理来自后续工作，如 Canella 等人 2019 年对瞬态执行攻击与防御的系统评估，其中也发现了论文之外的新变种。</li>
 </ul>
-<h2>越界 · 跨学科的联想</h2>
+<h2 data-tts="7da51a024f5c02ce">越界 · 跨学科的联想</h2>
 <div class="crossx"><ul>
 <li><b>心理学 · 启动效应（priming）</b>：认知心理学里，人看过一个词后哪怕完全不记得看过，下次识别同一个词仍会更快，研究者正是靠测反应时间来发现这种「内隐记忆」的。Spectre 的探测几乎同构：受害者「什么都没留下」，攻击者却从读取快慢里看出它刚碰过什么。不像在哪：启动效应是大脑的正常功能，没人从中窃密；而且被试的余痕会自然淡去，缓存行则可能一直留到被挤出为止。</li>
 <li><b>量子物理 · 退相干（decoherence）</b>：双缝实验里，只要粒子走哪条缝的信息泄露到环境中，即使没人去读，干涉条纹也会消失。推测撤销类似：计算在名义上被抹掉了，信息却已漏进缓存这个「环境」。不像在哪：量子信息泄露是不可避免的物理过程，缓存痕迹原则上可以被清掉，只是代价高。</li>
@@ -224,7 +224,7 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 <li><b>佛学 · 唯识宗的「熏习」与种子</b>：唯识学认为，每个念头和行为哪怕转瞬即逝，都会在阿赖耶识中熏下「种子」，日后条件具足时显现。推测执行的瞬态指令正是如此：做了又撤销，却在微架构里熏下痕迹。不像在哪：种子会自行成熟，缓存痕迹必须有人主动去测量才会「显现」。</li>
 <li><b>法医学 · 罗卡交换原理</b>：法国法医学家 Edmond Locard 提出「凡接触必留痕」，罪犯即使清理现场，也会留下纤维、指纹。Spectre 说的正是处理器的版本：撤销可以清理架构现场，却清不掉接触留下的物理痕迹。不像在哪：犯罪现场的痕迹能保留很久，缓存痕迹往往几微秒后就被其他活动覆盖，攻击必须抢在那之前测量。</li>
 </ul></div>
-<h2>十条要点</h2>
+<h2 data-tts="e6096e58d64f5f4b">十条要点</h2>
 <ol class="takeaways">
 <li>Spectre 攻击诱导处理器在推测执行中读取秘密，再把秘密编码进缓存状态，跨过软件设下的隔离边界。</li>
 <li>推测执行失败时，寄存器与内存这一架构层会完整回滚，但缓存、预测器这一微架构层不会复原。</li>
