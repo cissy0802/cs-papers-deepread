@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>PBFT（实用拜占庭容错）— IT 论文精读 Paper 81</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display","Noto Sans SC",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#f0b429;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#f0b429 0%,#e8794b 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#f0b429;text-decoration:none;border:1px solid rgba(240,180,41,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#f0b429;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(240,180,41,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#f5c451;font-style:normal}
+code{background:#171b21;color:#f5c451;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(240,180,41,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(240,180,41,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#f0b429,#e8794b);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#f0b429;text-decoration:none;border-bottom:1px dashed rgba(240,180,41,0.5);cursor:pointer}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(240,180,41,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.tl{background:rgba(240,180,41,0.06);border-left:3px solid #f0b429;border-radius:6px;padding:14px 18px;margin-top:10px}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.16);font-size:0.82rem;color:#5a6069}
+.crossx{border:1px solid rgba(232,121,75,.32);border-radius:12px;padding:6px 22px;margin:22px 0;background:rgba(232,121,75,.05)}
+.crossx ul{list-style:none;margin-left:0}
+.crossx li{margin:14px 0;font-size:.95rem}
+.crossx b{color:#e8794b}
+.takeaways{counter-reset:tk;list-style:none;margin:18px 0 0;padding:0;border:1px solid rgba(240,180,41,.3);border-radius:12px;background:rgba(240,180,41,.04)}
+.takeaways li{counter-increment:tk;position:relative;margin:0;padding:11px 18px 11px 52px;border-top:1px solid rgba(240,180,41,.12);font-size:.96rem;line-height:1.75}
+.takeaways li:first-child{border-top:none}
+.takeaways li::before{content:counter(tk,decimal-leading-zero);position:absolute;left:18px;top:12px;font-family:"SF Mono",Menlo,monospace;font-size:.78rem;color:#f0b429}
+</style></head><body>
+<div class="container">
+<p class="top">IT 论文精读 · PAPER 81</p>
+<h1>PBFT：混进一个叛徒，账本照样记对</h1>
+<p class="sub">Miguel Castro, Barbara Liskov · MIT 计算机科学实验室 · OSDI 1999</p>
+<p class="langbar"><a href="pbft-paper81.en.html">EN →</a></p>
+<div class="modebar">
+<button data-mode="pop">科普版</button>
+<button data-mode="deep">精读版</button>
+</div>
+<div class="mode mode-pop">
+<h2>这篇论文干了什么？</h2>
+<p>你大概听过比特币：一群互不认识的人，靠「挖矿」共同记同一本账。这篇论文比比特币早九年，解决的是另一种场合：<strong>几台彼此认识的机器共同保管同一份数据，其中有的机器可能已经被黑客控制、会故意撒谎，怎么保证大家记下的东西依然一致、正确，而且够快。</strong>今天企业之间合用的「联盟链」，记账规则大多源自这篇论文。</p>
+<h2>打个比方：四家分店记一本总账</h2>
+<p>一家公司在四个城市开了分店，每家都保存一份同样的总账，每一笔生意，四本账都要按同样的顺序记下来。</p>
+<p>麻烦在于，<strong>其中一位店长可能被收买了</strong>。他不只偷懒，还会撒谎：对甲店说「这笔是 100 元」，对乙店说「是 1000 元」。更麻烦的是，没人知道是哪一位。</p>
+<h2>新在哪：从「理论上能做」到「真能用」</h2>
+<p>1982 年的一篇经典论文已经证明，只要撒谎的人少于三分之一，这种局面在理论上就有解。可是老办法要么来回传话的次数随人数爆炸，要么偷偷假设「电话一定在几秒内打通」：一旦网络被人故意拖慢，就可能把账记错。</p>
+<p>这篇做到了三件事：<strong>网络再慢再乱，账也绝不会记错，最多暂停一下</strong>；不再给每句话都盖一枚费时的「公章」，改用便宜得多的「暗号」核对身份；还真做出了一个共享文件系统，只比完全不设防的版本慢一点点。</p>
+<h2>怎么做到的：排号、对口供、再确认</h2>
+<p><strong>第一步，排号。</strong>四家里有一家当「排号员」，给每笔生意发一个号：「第 7 号：某某付了 100 元」，发给其余三家。</p>
+<p><strong>第二步，对口供。</strong>每家收到后，都把「我收到的第 7 号是 100 元」告诉其余所有家。<strong>只有看到至少三家（算上自己）说法一致，才认定第 7 号就是这一笔。</strong>排号员如果两头说谎，口供就凑不齐，当场露馅。</p>
+<p>为什么三家就够？四家里随便挑两组「三家」，总有两家是重叠的；坏人最多一个，所以重叠的人里至少有一个老实人。老实人不会给两个不同的答案作证，因此<strong>不可能出现两组人各自认定了不一样的第 7 号</strong>。</p>
+<p><strong>第三步，再确认。</strong>认定之后，每家再广播一句「我准备落笔了」，看到三家都这么说才真正写进账本。多这一轮，是为了防止排号员中途被撤换时，已经有人写下的号码被新排号员推翻。</p>
+<p><strong>排号员坏了就换。</strong>如果排号员迟迟不发号或乱发号，其余各家等到超时就联名把他换掉，下一家按固定顺序接班。接班的人必须先把「大家已经认定过的号」原样交代清楚，旧账一笔不丢。顾客那边也简单：<strong>收到两家一模一样的回执就放心</strong>，因为坏人最多一个，两家一致里必有一家说的是实话。</p>
+<h2>它带来了什么</h2>
+<p>它让「防作恶的多机备份」第一次从理论走进真实系统。此后二十多年，联盟链和许多区块链用的记账规则，基本都是它的后代或改良版。代价也很实在：<strong>每家店都要和其他所有店互相通话，店一多，电话量涨得很快</strong>，所以它适合几家到几十家彼此认识的成员，而不是比特币那种谁都能随时加入的开放网络。</p>
+<h2>一句话记住</h2>
+<div class="tl">
+<p>让一个人排号、所有人互相对口供，两轮都凑够「三分之二以上一致」才落笔；只要坏人少于三分之一，账就永远记不错，排号员坏了就换人。</p>
+</div>
+<p class="switch-hint">想看三阶段协议每一步在防什么、换排号员时怎么保证旧账不丢，以及它为何能「快」？ <a data-mode="deep">→ 切到精读版</a></p>
+</div>
+<div class="mode mode-deep" hidden="">
+<h2>一句话</h2>
+<p class="lead">PBFT（实用拜占庭容错，Practical Byzantine Fault Tolerance）是第一个在<strong>异步网络</strong>上也能保证安全的实用拜占庭容错<strong>状态机复制</strong>协议：用 <code>3f+1</code> 个副本容忍至多 <code>f</code> 个任意作恶的副本，靠 <strong>pre-prepare / prepare / commit 三阶段</strong>让所有诚实副本按同一顺序执行同样的请求，靠<strong>视图切换</strong>撤换作恶或失联的主节点，并用 <strong>MAC 取代公钥签名</strong>把开销压到能用；基于它的容错 NFS 只比不复制的标准 NFS 慢约 3%。</p>
+<h2>Glossary · 术语表</h2>
+<div class="glossary">
+<ul>
+<li><strong>状态机复制（state machine replication）</strong>：把一个服务复制到多台机器上，只要每台从同一初始状态出发、按同一顺序执行同样的确定性操作，结果就必然一样；难点全在「就顺序达成一致」。</li>
+<li><strong>崩溃故障 vs 拜占庭故障（crash vs Byzantine fault）</strong>：前者指机器要么正常、要么停机；后者指机器可以任意乱来，包括撒谎、对不同对象说不同的话、和其他坏节点串通。</li>
+<li><strong>同步 vs 异步网络（synchronous / asynchronous）</strong>：同步网络里消息延迟有已知上限；异步网络不做任何时间保证，消息可以任意延迟、乱序、丢失，所以「超时没回」分不清是对方坏了还是只是慢。</li>
+<li><strong>FLP 不可能性</strong>：1985 年的结论：在纯异步网络里，只要可能有一个进程崩溃，就没有确定性算法能保证共识一定在有限时间内完成。</li>
+<li><strong>主节点 / 备份节点（primary / backup）</strong>：一组副本里指定一个负责给请求排序，其余跟随并监督它。</li>
+<li><strong>法定人数（quorum）</strong>：做一个决定之前，必须集齐的最少同意者人数。</li>
+<li><strong>摘要（digest）</strong>：用哈希函数把任意长的消息压成一个短指纹；指纹相同就可以认为原文相同，传指纹比传全文省得多。</li>
+<li><strong>数字签名 vs MAC</strong>：数字签名用私钥生成、任何人可用公钥验证，计算很贵；MAC（消息认证码）用双方共享的密钥计算，便宜得多，但只有持有同一密钥的那一方能验证。</li>
+</ul>
+</div>
+<h2>坐标</h2>
+<p>Miguel Castro（当时 MIT 博士生）与导师 Barbara Liskov（2008 年图灵奖得主）发表于 OSDI 1999。它接续 Lamport 等人 1982 年的《拜占庭将军》，论文自己指出，其「主节点 + 视图」的组织方式与 Liskov 本人 1988 年的 Viewstamped Replication 以及 Paxos 这类只防崩溃的协议相似；后续有 2002 年 ACM TOCS 完整版（加入主动恢复），再往后是 Zyzzyva、Tendermint、HotStuff 一整族 BFT 协议。</p>
+<h2>问题与动机</h2>
+<h3>旧世界：防崩溃已成熟，防作恶还停在纸面</h3>
+<p>到 1990 年代末，Paxos、Viewstamped Replication 这类协议已经能让一组机器在<strong>有人宕机</strong>时继续提供一致的服务。但它们假设「坏了就停」。现实里，被入侵的服务器、带 bug 的软件、被篡改的固件，都可能<strong>继续运行并给出错误甚至恶意的回答</strong>，这正是拜占庭故障。</p>
+<p>拜占庭容错此前有两条路，都不实用。理论算法（如 1982 年的口信算法）消息量随节点数指数增长，并假设同步网络。少数真做出来的系统，如 Rampart 与 SecureRing，<strong>依赖同步性来保证正确性</strong>：它们靠超时把「疑似故障」的节点踢出组。问题是，攻击者完全可以用拒绝服务把诚实节点拖慢，让它被误踢，坏节点就此占到多数，安全性随之崩溃。这些系统还给几乎每条消息加公钥签名，延迟很高。</p>
+<h3>真问题：在互联网上，「网络准时」本身就是漏洞</h3>
+<p>作者的出发点是：<strong>一个要防恶意攻击的系统，不能把安全押在「消息总会准时到」上</strong>，因为拖慢消息恰恰是最便宜的攻击。可是 FLP 又说，异步网络里确定性共识没法保证一定结束。PBFT 的回答是把两件事拆开：<strong>安全性（safety，绝不给出不一致的结果）在任何网络条件下都成立；活性（liveness，最终会给出结果）只要求「弱同步」</strong>，即消息延迟不会无限期地比时间增长得更快。网络坏的时候系统可以停，但绝不出错。</p>
+<h2>核心思想 / 方法</h2>
+<h3>想法一：<code>3f+1</code> 与「交集里必有好人」</h3>
+<p><strong>是什么</strong>：要容忍 <code>f</code> 个拜占庭副本，至少需要 <code>n = 3f+1</code> 个副本；每次决定都要集齐 <code>2f+1</code> 个一致的声音。</p>
+<p><strong>为什么是这个数</strong>：由于有 <code>f</code> 个可能永远不回话，副本只能等到 <code>n−f</code> 个回应就往下走。可最坏情况是：没回话的 <code>f</code> 个其实是诚实但慢的，而回了话的 <code>n−f</code> 个里有 <code>f</code> 个是骗子。为了让回应者里诚实的多过骗子，需要 <code>n−2f &gt; f</code>，即 <code>n &gt; 3f</code>。</p>
+<p><strong>直觉</strong>：在 <code>3f+1</code> 个副本里，任意两组 <code>2f+1</code> 人至少重叠 <code>f+1</code> 人，其中至少一个诚实。诚实副本绝不为同一个位置作证两种不同内容，所以<strong>两个互相矛盾的决定不可能都凑齐法定人数</strong>。PBFT 所有的安全论证，归根结底都是这一条交集性质。客户端这边同理：收到 <code>f+1</code> 个相同的回复即可接受，因为其中必有一个诚实副本。</p>
+<figure>
+<svg viewBox="0 0 600 250" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<rect x="38" y="92" width="244" height="96" rx="40" fill="rgba(240,180,41,0.07)" stroke="#f0b429" stroke-width="1.6"></rect>
+<rect x="118" y="82" width="244" height="116" rx="44" fill="rgba(232,121,75,0.07)" stroke="#e8794b" stroke-width="1.6" stroke-dasharray="6 4"></rect>
+<text x="56" y="80" fill="#f0b429" font-size="12" font-weight="700">法定人数 Q1 = {A,B,C}</text>
+<text x="250" y="72" fill="#e8794b" font-size="12" font-weight="700">法定人数 Q2 = {B,C,D}</text>
+<circle cx="80" cy="140" r="22" fill="rgba(255,255,255,0.04)" stroke="#e7ebf1" stroke-width="1.5"></circle>
+<text x="80" y="145" fill="#e7ebf1" font-size="14" font-weight="700" text-anchor="middle">A</text>
+<circle cx="160" cy="140" r="22" fill="rgba(224,93,93,0.15)" stroke="#e05d5d" stroke-width="1.5"></circle>
+<text x="160" y="145" fill="#e05d5d" font-size="14" font-weight="700" text-anchor="middle">B</text>
+<circle cx="240" cy="140" r="22" fill="rgba(255,255,255,0.04)" stroke="#e7ebf1" stroke-width="1.5"></circle>
+<text x="240" y="145" fill="#e7ebf1" font-size="14" font-weight="700" text-anchor="middle">C</text>
+<circle cx="320" cy="140" r="22" fill="rgba(255,255,255,0.04)" stroke="#e7ebf1" stroke-width="1.5"></circle>
+<text x="320" y="145" fill="#e7ebf1" font-size="14" font-weight="700" text-anchor="middle">D</text>
+<text x="160" y="182" fill="#e05d5d" font-size="10.5" text-anchor="middle">作恶</text>
+<text x="240" y="182" fill="#f0b429" font-size="10.5" text-anchor="middle">诚实</text>
+<text x="200" y="226" fill="#b9c0ca" font-size="11.5" text-anchor="middle">交集 {B,C}：两个成员，坏人至多一个 → 至少一个诚实见证人</text>
+<text x="398" y="96" fill="#f0b429" font-size="12" font-family="SF Mono,Menlo,monospace">n = 3f + 1 = 4</text>
+<text x="398" y="118" fill="#b9c0ca" font-size="11.5" font-family="SF Mono,Menlo,monospace">f = 1（最多一个坏人）</text>
+<text x="398" y="140" fill="#b9c0ca" font-size="11.5" font-family="SF Mono,Menlo,monospace">法定人数 = 2f + 1 = 3</text>
+<text x="398" y="162" fill="#b9c0ca" font-size="11.5" font-family="SF Mono,Menlo,monospace">任意两个法定人数</text>
+<text x="398" y="184" fill="#b9c0ca" font-size="11.5" font-family="SF Mono,Menlo,monospace">至少重叠 f + 1 = 2 个</text>
+<text x="398" y="206" fill="#b9c0ca" font-size="11.5" font-family="SF Mono,Menlo,monospace">→ 交集里必有诚实者</text>
+</svg>
+<figcaption>最小例子 f=1：四个副本，任意两个三人法定人数至少共享两人，坏人最多占一个，交集里总有一个诚实见证人</figcaption>
+</figure>
+<h3>想法二：三阶段协议，每一阶段防一种骗局</h3>
+<p>客户端把请求 <code>&lt;REQUEST, o, t, c&gt;</code> 发给主节点（o 是操作，t 是时间戳，用来保证同一请求只执行一次，c 是客户端）。之后：</p>
+<ul>
+<li><strong>pre-prepare（预准备）</strong>：主节点在当前视图 <code>v</code> 里给请求分配序号 <code>n</code>，向所有备份广播 <code>&lt;PRE-PREPARE, v, n, d&gt;</code>（d 是请求摘要）。备份只接受「本视图内、序号在允许窗口内、且这个 (v, n) 还没接受过别的摘要」的预准备。</li>
+<li><strong>prepare（准备）</strong>：每个接受了预准备的备份向所有人广播 <code>&lt;PREPARE, v, n, d, i&gt;</code>。当副本手里有了请求、预准备以及 <code>2f</code> 个来自不同备份的匹配 prepare，就称该请求在它那里 <strong>prepared</strong>。</li>
+<li><strong>commit（提交）</strong>：prepared 之后，副本再广播 <code>&lt;COMMIT, v, n, d, i&gt;</code>；集齐 <code>2f+1</code> 个匹配的 commit（可含自己），请求就 <strong>committed-local</strong>，副本按序号顺序执行它，并直接回复客户端。</li>
+</ul>
+<figure>
+<svg viewBox="0 0 600 300" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="pa" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#f0b429"></path></marker><marker id="pc" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"></path></marker><marker id="pm" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#7c8593"></path></marker></defs>
+<text x="135.0" y="26" fill="#7c8593" font-size="11.5" font-weight="700" text-anchor="middle" font-family="SF Mono,Menlo,monospace">request</text>
+<text x="215.0" y="26" fill="#f0b429" font-size="11.5" font-weight="700" text-anchor="middle" font-family="SF Mono,Menlo,monospace">pre-prepare</text>
+<text x="315.0" y="26" fill="#e8794b" font-size="11.5" font-weight="700" text-anchor="middle" font-family="SF Mono,Menlo,monospace">prepare</text>
+<text x="425.0" y="26" fill="#e8794b" font-size="11.5" font-weight="700" text-anchor="middle" font-family="SF Mono,Menlo,monospace">commit</text>
+<text x="522.5" y="26" fill="#7c8593" font-size="11.5" font-weight="700" text-anchor="middle" font-family="SF Mono,Menlo,monospace">reply</text>
+<line x1="170" y1="36" x2="170" y2="250" stroke="rgba(240,180,41,0.15)" stroke-dasharray="3 4"></line>
+<line x1="260" y1="36" x2="260" y2="250" stroke="rgba(240,180,41,0.15)" stroke-dasharray="3 4"></line>
+<line x1="370" y1="36" x2="370" y2="250" stroke="rgba(240,180,41,0.15)" stroke-dasharray="3 4"></line>
+<line x1="480" y1="36" x2="480" y2="250" stroke="rgba(240,180,41,0.15)" stroke-dasharray="3 4"></line>
+<text x="8" y="60" fill="#b9c0ca" font-size="11">客户端</text>
+<line x1="100" y1="56" x2="590" y2="56" stroke="rgba(185,192,202,0.35)" stroke-width="1"></line>
+<text x="8" y="108" fill="#f0b429" font-size="11">副本0 主</text>
+<line x1="100" y1="104" x2="590" y2="104" stroke="rgba(185,192,202,0.35)" stroke-width="1"></line>
+<text x="8" y="152" fill="#b9c0ca" font-size="11">副本1</text>
+<line x1="100" y1="148" x2="590" y2="148" stroke="rgba(185,192,202,0.35)" stroke-width="1"></line>
+<text x="8" y="196" fill="#b9c0ca" font-size="11">副本2</text>
+<line x1="100" y1="192" x2="590" y2="192" stroke="rgba(185,192,202,0.35)" stroke-width="1"></line>
+<text x="8" y="240" fill="#e05d5d" font-size="11">副本3 坏</text>
+<line x1="100" y1="236" x2="590" y2="236" stroke="rgba(224,93,93,0.5)" stroke-width="1" stroke-dasharray="4 4"></line>
+<line x1="100" y1="56" x2="167" y2="102" stroke="#7c8593" stroke-width="1.4" marker-end="url(#pm)"></line>
+<line x1="170" y1="104" x2="257" y2="146" stroke="#f0b429" stroke-width="1.4" marker-end="url(#pa)"></line>
+<line x1="170" y1="104" x2="257" y2="190" stroke="#f0b429" stroke-width="1.4" marker-end="url(#pa)"></line>
+<line x1="170" y1="104" x2="257" y2="234" stroke="#f0b429" stroke-width="1.4" marker-end="url(#pa)"></line>
+<line x1="260" y1="148" x2="367" y2="106" stroke="#e8794b" stroke-width="1.1" marker-end="url(#pc)"></line>
+<line x1="260" y1="148" x2="367" y2="190" stroke="#e8794b" stroke-width="1.1" marker-end="url(#pc)"></line>
+<line x1="260" y1="148" x2="367" y2="234" stroke="#e8794b" stroke-width="1.1" marker-end="url(#pc)"></line>
+<line x1="260" y1="192" x2="367" y2="106" stroke="#e8794b" stroke-width="1.1" marker-end="url(#pc)"></line>
+<line x1="260" y1="192" x2="367" y2="150" stroke="#e8794b" stroke-width="1.1" marker-end="url(#pc)"></line>
+<line x1="260" y1="192" x2="367" y2="234" stroke="#e8794b" stroke-width="1.1" marker-end="url(#pc)"></line>
+<line x1="370" y1="104" x2="477" y2="146" stroke="#e8794b" stroke-width="1.1" marker-end="url(#pc)"></line>
+<line x1="370" y1="104" x2="477" y2="190" stroke="#e8794b" stroke-width="1.1" marker-end="url(#pc)"></line>
+<line x1="370" y1="104" x2="477" y2="234" stroke="#e8794b" stroke-width="1.1" marker-end="url(#pc)"></line>
+<line x1="370" y1="148" x2="477" y2="106" stroke="#e8794b" stroke-width="1.1" marker-end="url(#pc)"></line>
+<line x1="370" y1="148" x2="477" y2="190" stroke="#e8794b" stroke-width="1.1" marker-end="url(#pc)"></line>
+<line x1="370" y1="148" x2="477" y2="234" stroke="#e8794b" stroke-width="1.1" marker-end="url(#pc)"></line>
+<line x1="370" y1="192" x2="477" y2="106" stroke="#e8794b" stroke-width="1.1" marker-end="url(#pc)"></line>
+<line x1="370" y1="192" x2="477" y2="150" stroke="#e8794b" stroke-width="1.1" marker-end="url(#pc)"></line>
+<line x1="370" y1="192" x2="477" y2="234" stroke="#e8794b" stroke-width="1.1" marker-end="url(#pc)"></line>
+<line x1="480" y1="104" x2="562" y2="58" stroke="#7c8593" stroke-width="1.4" marker-end="url(#pm)"></line>
+<line x1="480" y1="148" x2="562" y2="58" stroke="#7c8593" stroke-width="1.4" marker-end="url(#pm)"></line>
+<line x1="480" y1="192" x2="562" y2="58" stroke="#7c8593" stroke-width="1.4" marker-end="url(#pm)"></line>
+<text x="266" y="252" fill="#e05d5d" font-size="10.5">作恶/沉默</text>
+<text x="258" y="241" fill="#e05d5d" font-size="14" font-weight="700" text-anchor="middle">✕</text>
+<text x="370" y="268" fill="#e8794b" font-size="10.5" text-anchor="middle">收齐 2f 个 prepare → prepared</text>
+<text x="480" y="284" fill="#e8794b" font-size="10.5" text-anchor="middle">收齐 2f+1 个 commit → 执行</text>
+<text x="100" y="292" fill="#7c8593" font-size="10.5">客户端等到 f+1 个相同回复即可</text>
+</svg>
+<figcaption>f=1、四个副本时的正常流程：主节点排号，备份之间两轮全互播；副本 3 作恶沉默也不影响其余三个凑齐法定人数</figcaption>
+</figure>
+<p><strong>prepare 防的是「两头说谎的主节点」</strong>。主节点可以给副本 1 说第 7 号是请求 A、给副本 2 说第 7 号是请求 B。但要让 A 在某处 prepared，需要 <code>2f+1</code> 个副本为「7 号 = A」作证；要让 B 也 prepared，又需要另外 <code>2f+1</code> 个为「7 号 = B」作证。两组必有诚实交集，而诚实副本只会为一个版本作证，所以<strong>同一视图内，不可能有两个诚实副本为同一序号 prepared 不同请求</strong>。这一步把同一视图内的顺序钉死了。</p>
+<p><strong>commit 防的是「视图切换时的失忆」</strong>。只有 prepare 还不够：我这里 prepared 了，只说明「我知道足够多人同意」，却不保证别人也知道。若此时主节点被换掉，新主节点收集的信息里可能恰好没有我的证据，于是把第 7 号重新分给别的请求，而我已经执行了 A，诚实副本之间就分叉了。commit 这一轮的含义是「我知道足够多人<strong>都已经知道</strong>」：一个请求在某个诚实副本上 committed-local，意味着它至少在 <code>f+1</code> 个诚实副本上 prepared，那么将来任何视图切换所需的 <code>2f+1</code> 份报告里，必然至少有一份带着它的证据。<strong>prepare 管视图之内的全序，commit 管跨视图的延续</strong>，这是整篇论文最值得复述的一句话。</p>
+<p>代价也在图里：prepare 和 commit 都是所有人对所有人广播，每个请求的消息量随副本数的平方增长。</p>
+<h3>想法三：视图切换，坏主节点可以被安全地换掉</h3>
+<p>系统运行被划分成一个个<strong>视图（view）</strong>，视图 <code>v</code> 的主节点固定是 <code>v mod n</code> 号副本，接班顺序事先确定、无需选举。备份收到请求后启动计时器，如果迟迟等不到它被执行，就认定主节点有问题，停止接收本视图的普通消息，广播 <code>VIEW-CHANGE</code>。这条消息带着两样东西：最近一次<strong>稳定检查点</strong>的证明，以及它在那之后<strong>所有 prepared 过的请求及其证书</strong>（预准备 + <code>2f</code> 个 prepare）。</p>
+<p>新主节点集齐 <code>2f+1</code> 份 view-change（含自己）后，广播 <code>NEW-VIEW</code>：对检查点之后的每个序号，只要任一报告里有它的 prepared 证书，就把原请求按原序号重新预准备；没有证书的空位填一个什么都不做的 null 请求。备份能根据附带的 view-change 消息独立复算这份清单，新主节点没法作假。由于 commit 阶段已保证「可能已执行的请求一定出现在某份报告里」，<strong>已执行的请求在新视图里序号不变</strong>。</p>
+<figure>
+<svg viewBox="0 0 600 230" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="pa" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#f0b429"></path></marker><marker id="pc" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"></path></marker><marker id="pm" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#7c8593"></path></marker></defs>
+<rect x="14" y="40" width="134" height="120" rx="10" fill="rgba(255,255,255,0.03)" stroke="#e05d5d" stroke-width="1.4"></rect>
+<text x="81" y="66" fill="#e05d5d" font-size="12" font-weight="700" text-anchor="middle">视图 v</text>
+<text x="81" y="87" fill="#b9c0ca" font-size="10.8"  text-anchor="middle">主节点 = v mod n</text>
+<text x="81" y="108" fill="#b9c0ca" font-size="10.8"  text-anchor="middle">迟迟不发号</text>
+<text x="81" y="129" fill="#b9c0ca" font-size="10.8"  text-anchor="middle">或乱发号</text>
+<rect x="160" y="40" width="134" height="120" rx="10" fill="rgba(255,255,255,0.03)" stroke="#e8794b" stroke-width="1.4"></rect>
+<text x="227" y="66" fill="#e8794b" font-size="12" font-weight="700" text-anchor="middle">超时 → 广播</text>
+<text x="227" y="87" fill="#b9c0ca" font-size="10.8"  text-anchor="middle">VIEW-CHANGE</text>
+<text x="227" y="108" fill="#b9c0ca" font-size="10.8"  text-anchor="middle">附：稳定检查点</text>
+<text x="227" y="129" fill="#b9c0ca" font-size="10.8"  text-anchor="middle">+ prepared 证书</text>
+<rect x="306" y="40" width="134" height="120" rx="10" fill="rgba(255,255,255,0.03)" stroke="#f0b429" stroke-width="1.4"></rect>
+<text x="373" y="66" fill="#f0b429" font-size="12" font-weight="700" text-anchor="middle">新主节点</text>
+<text x="373" y="87" fill="#b9c0ca" font-size="10.8"  text-anchor="middle">= (v+1) mod n</text>
+<text x="373" y="108" fill="#b9c0ca" font-size="10.8"  text-anchor="middle">收齐 2f+1 份</text>
+<text x="373" y="129" fill="#b9c0ca" font-size="10.8"  text-anchor="middle">发 NEW-VIEW</text>
+<rect x="452" y="40" width="134" height="120" rx="10" fill="rgba(255,255,255,0.03)" stroke="#e7ebf1" stroke-width="1.4"></rect>
+<text x="519" y="66" fill="#e7ebf1" font-size="12" font-weight="700" text-anchor="middle">视图 v+1</text>
+<text x="519" y="87" fill="#b9c0ca" font-size="10.8"  text-anchor="middle">已 prepared 的号</text>
+<text x="519" y="108" fill="#b9c0ca" font-size="10.8"  text-anchor="middle">原样重发</text>
+<text x="519" y="129" fill="#b9c0ca" font-size="10.8"  text-anchor="middle">空号补 null</text>
+<line x1="148" y1="100" x2="158" y2="100" stroke="#f0b429" stroke-width="1.6" marker-end="url(#pa)"></line>
+<line x1="294" y1="100" x2="304" y2="100" stroke="#f0b429" stroke-width="1.6" marker-end="url(#pa)"></line>
+<line x1="440" y1="100" x2="450" y2="100" stroke="#f0b429" stroke-width="1.6" marker-end="url(#pa)"></line>
+<text x="300" y="24" fill="#7c8593" font-size="11" text-anchor="middle" font-family="SF Mono,Menlo,monospace">视图切换（view change）</text>
+<text x="300" y="192" fill="#b9c0ca" font-size="11" text-anchor="middle">新视图里，任何可能已被某诚实副本执行的请求，都保留原来的序号</text>
+<text x="300" y="212" fill="#7c8593" font-size="10.5" text-anchor="middle">连续切换时超时时间每次翻倍，等到网络恢复「最终同步」，总能选出肯干活的主节点</text>
+</svg>
+<figcaption>视图切换：备份超时后带着证据投诉，下一任主节点汇总 2f+1 份证据，把可能已执行的请求原样续上</figcaption>
+</figure>
+<p>活性靠几处细节：连续切换时超时时间<strong>每次翻倍</strong>，网络最终变得及时之后，总会有一个主节点有足够时间把请求做完；一个副本看到 <code>f+1</code> 个副本要求切到更高视图时会跟进，防止自己落后太久；而单凭 <code>f</code> 个坏副本凑不够人数，无法恶意地反复触发切换。</p>
+<h3>想法四：检查点，让日志不会无限长</h3>
+<p>副本要保存消息日志，以便视图切换时出示证据。PBFT 每隔 <code>K</code> 个请求（论文举例为 100）做一次检查点：副本广播自己当前状态的摘要，集齐 <code>2f+1</code> 个一致的摘要，这个检查点就成为<strong>稳定检查点</strong>，此前的日志都可以丢掉。稳定检查点还决定一个「水位窗口」：主节点只能在它之后一段固定范围内分配序号，防止坏主节点一口气把序号用到极大值。</p>
+<h3>想法五：「实用」两个字是怎么挣来的</h3>
+<p>论文标题里的 Practical 主要来自一组工程优化：</p>
+<ul>
+<li><strong>MAC 取代签名</strong>：每对副本之间共享会话密钥，普通消息附带一个「认证子（authenticator）」，即给每个接收者各算一个 MAC 的小向量。在当时的机器上，生成一个 RSA 签名比算一个 MAC 慢三个数量级以上。OSDI 版本里，签名只留在视图切换相关的消息中（2002 年的完整版连这里也去掉了）。</li>
+<li><strong>摘要回复</strong>：只有一个指定副本回传完整结果，其余只回摘要，省下大结果的带宽。</li>
+<li><strong>暂定执行（tentative execution）</strong>：副本在请求 prepared 后就先执行并回复，客户端等到 <code>2f+1</code> 个一致的暂定回复即可接受，把一次请求的消息往返从 5 跳减到 4 跳。</li>
+<li><strong>只读优化</strong>：只读请求直接发给所有副本，各自立即执行，客户端等 <code>2f+1</code> 个一致回复，一个往返完成。</li>
+</ul>
+<h2>关键结果</h2>
+<ul>
+<li><strong>实现</strong>：作者把协议做成一个通用复制库，并在其上实现了 <strong>BFS</strong>，一个拜占庭容错的 NFS 文件服务，实验用 4 个副本（容忍 1 个作恶）。</li>
+<li><strong>宏观基准</strong>：在改造过的 Andrew 基准（建目录、拷文件、查属性、读文件、编译，模拟软件开发负载）上，BFS 只比 Digital Unix 自带的、<strong>不做任何复制</strong>的标准 NFS 慢约 <strong>3%</strong>。</li>
+<li><strong>与旧方案比</strong>：论文报告，其响应时间比此前的拜占庭容错算法快<strong>一个数量级以上</strong>，主要得益于用 MAC 替换签名。</li>
+<li><strong>需要诚实看待的一点</strong>：论文自己也指出，标准 NFS 按协议要把修改同步写入磁盘，而 BFS 依靠多副本把状态保存在内存里、不做同步写盘，这部分抵消了复制本身的开销。所以 3% 是「拿复制换掉同步写盘」之后的净结果，不是说拜占庭容错几乎免费。</li>
+</ul>
+<h2>为什么重要 / 影响</h2>
+<p>PBFT 把拜占庭容错从理论问题变成了<strong>系统工程问题</strong>：此后讨论的不再是「能不能做」，而是「怎么更快、更稳、更大」。后续有作者自己的主动恢复（定期重装副本，让 <code>f</code> 的上限只针对一个时间窗口）与 BASE（复用不同实现以减少共同 bug），走推测路线的 Zyzzyva（SOSP 2007），研究受攻击时性能的 Aardvark（NSDI 2009），以及工业级的 BFT-SMaRt。</p>
+<p>区块链兴起后，PBFT 迎来第二春。<strong>联盟链</strong>（成员已知、需要准入的区块链）几乎都采用 PBFT 家族的共识：早期 Hyperledger Fabric 直接内置了 PBFT，Tendermint 把它改造为轮换出块的链式协议，HotStuff（2019）把消息复杂度降到线性，并成为 Facebook Libra/Diem 共识的基础。「<strong>安全性不依赖时间、活性依赖最终同步</strong>」也因此成了 BFT 协议设计的默认立场。</p>
+<h2>局限与批评</h2>
+<ul>
+<li><strong>规模</strong>：prepare 和 commit 都是全互播，消息量随副本数平方增长，实际部署通常是几个到几十个节点。HotStuff 一类工作的主要动机正是把它降到线性。</li>
+<li><strong>封闭成员</strong>：PBFT 要求副本集合事先确定、身份可验证，不能抵御一个人伪造大量身份的女巫攻击（Sybil attack）。开放网络里的「谁来投票」问题，是比特币用工作量证明另辟蹊径解决的。</li>
+<li><strong>故障独立性假设</strong>：<code>f</code> 的上限只在副本独立失效时才有意义。四台机器跑同一份带漏洞的代码，一个漏洞就能一次攻破全部，<code>3f+1</code> 就形同虚设。BASE 和 N 版本编程试图缓解，但代价很高。</li>
+<li><strong>「不出错」不等于「不被拖垮」</strong>：Aardvark 的作者（Clement 等）指出，一个狡猾的主节点可以一直刚好卡在超时阈值之内拖慢处理，或由恶意客户端发送畸形请求，让吞吐量大幅下降，却不会触发视图切换。他们因此主张 BFT 系统也要为受攻击时的性能做设计。</li>
+<li><strong>复杂、易错</strong>：视图切换的正确实现非常微妙。Abraham 等 2017 年的 <em>Revisiting Fast Practical Byzantine Fault Tolerance</em> 在 Zyzzyva 这一 PBFT 衍生协议中找出了安全性漏洞，可见这一族协议在细节上很容易出错。</li>
+</ul>
+<h2>越界 · 跨学科的联想</h2>
+<div class="crossx"><ul>
+<li><b>微生物学 · 群体感应（quorum sensing）</b>：费氏弧菌等细菌持续释放信号分子，浓度超过阈值、说明「同伴够多」时才集体发光或启动毒力基因，学名里就用了 quorum 一词。PBFT 同样等凑够法定人数才行动。不像在哪：细菌数的是浓度，不认身份；而且细菌群体里确实会出现只享好处、不付信号成本的「作弊突变株」，它们不靠投票防，而靠演化中的代价与惩罚机制来压制。</li>
+<li><b>哲学 / 博弈论 · 共同知识（common knowledge）</b>：David Lewis（1969）与 Robert Aumann（1976）区分了「人人知道」和「人人知道人人知道……」无限叠加下去的共同知识，在可能丢信的通道上，后者永远无法达成。PBFT 的三阶段恰好是这条阶梯的头两级：prepared 是「我知道足够多人同意」，commit 是「我知道足够多人也知道了」。PBFT 不追求共同知识，只走到第二级，再配合法定人数交集，就足以撑过主节点更换。不像在哪：哲学讨论的是理想推理者，PBFT 还要提防有人故意谎报自己知道什么。</li>
+<li><b>政治学 · 建设性不信任投票</b>：德国《基本法》第 67 条规定，联邦议院只有在同时选出继任总理时才能罢免现任总理，避免出现权力真空。PBFT 的视图切换同样「先确定接班人、并让他交代清楚旧账，才算换完」。不像在哪：PBFT 的接班顺序是固定轮转、不需要投票，而且新主节点交出的清单可以被每个人逐条验算。</li>
+<li><b>投资 · 分散化在危机中失效</b>：组合分散化依赖资产之间相关性低，而金融史上反复观察到，市场恐慌时各类资产的相关性会一起冲高，分散化恰在最需要时失灵。PBFT 的 <code>3f+1</code> 同理，前提是副本独立失效；同一份代码里的同一个漏洞，就是让「相关性冲到 1」的那场危机。</li>
+</ul></div>
+<h2>十条要点</h2>
+<ol class="takeaways">
+<li>PBFT（Castro 与 Liskov，OSDI 1999）是第一个在异步网络上仍保证安全的实用拜占庭容错状态机复制协议。</li>
+<li>Rampart、SecureRing 等早期系统依赖同步性保证正确，攻击者只要拖慢诚实节点就能破坏安全。</li>
+<li>PBFT 把安全性与活性拆开：安全性不依赖任何时间假设，活性只要求网络最终变得及时。</li>
+<li>容忍 f 个作恶副本需要 3f+1 个副本，因为必须在 f 个副本不回话的情况下仍能让诚实者占多数。</li>
+<li>3f+1 个副本中任意两个 2f+1 法定人数至少共享一个诚实副本，这条交集性质是全部安全论证的基础。</li>
+<li>prepare 阶段保证同一视图内不会有两个诚实副本为同一序号接受不同请求，专治两头说谎的主节点。</li>
+<li>commit 阶段保证已执行的请求在视图切换后保留原序号，让坏主节点可以被安全撤换。</li>
+<li>PBFT 用 MAC 认证子取代公钥签名，响应时间比此前算法快一个数量级以上，其容错 NFS 只比标准 NFS 慢约 3%。</li>
+<li>全互播带来随副本数平方增长的消息量，加上封闭成员与故障独立假设，限制了 PBFT 的规模与适用场景。</li>
+<li>PBFT 的两级确认就像共同知识阶梯的头两级：「我知道」之后再加一轮「我知道别人也知道」。</li>
+</ol>
+</div>
+<footer>IT 论文精读 · 读完这页 ≈ 拿到这篇论文的核心；想看完整的正确性证明、消息格式细节与各项微基准，再去翻原文及 2002 年 TOCS 完整版。</footer>
+</div>
+<script>
+(function(){var KEY='cspapers-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script defer="" src="https://hub.cissychen.com/comments.js"></script>
+<script defer="" src="https://hub.cissychen.com/search.js"></script>
+<script defer="" src="https://hub.cissychen.com/index-button.js"></script>
+<script defer="" src="https://hub.cissychen.com/i18n-tts.js"></script>
+</body></html>

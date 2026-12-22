@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>Practical Byzantine Fault Tolerance (PBFT) — CS Papers Deep-Read Paper 81</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display","Noto Sans SC",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#f0b429;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#f0b429 0%,#e8794b 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#f0b429;text-decoration:none;border:1px solid rgba(240,180,41,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#f0b429;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(240,180,41,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#f5c451;font-style:normal}
+code{background:#171b21;color:#f5c451;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(240,180,41,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(240,180,41,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#f0b429,#e8794b);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#f0b429;text-decoration:none;border-bottom:1px dashed rgba(240,180,41,0.5);cursor:pointer}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(240,180,41,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.tl{background:rgba(240,180,41,0.06);border-left:3px solid #f0b429;border-radius:6px;padding:14px 18px;margin-top:10px}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.16);font-size:0.82rem;color:#5a6069}
+.crossx{border:1px solid rgba(232,121,75,.32);border-radius:12px;padding:6px 22px;margin:22px 0;background:rgba(232,121,75,.05)}
+.crossx ul{list-style:none;margin-left:0}
+.crossx li{margin:14px 0;font-size:.95rem}
+.crossx b{color:#e8794b}
+.takeaways{counter-reset:tk;list-style:none;margin:18px 0 0;padding:0;border:1px solid rgba(240,180,41,.3);border-radius:12px;background:rgba(240,180,41,.04)}
+.takeaways li{counter-increment:tk;position:relative;margin:0;padding:11px 18px 11px 52px;border-top:1px solid rgba(240,180,41,.12);font-size:.96rem;line-height:1.75}
+.takeaways li:first-child{border-top:none}
+.takeaways li::before{content:counter(tk,decimal-leading-zero);position:absolute;left:18px;top:12px;font-family:"SF Mono",Menlo,monospace;font-size:.78rem;color:#f0b429}
+</style></head><body>
+<div class="container">
+<p class="top">CS PAPERS DEEP-READ · PAPER 81</p>
+<h1>PBFT: one traitor in the room, and the ledger still comes out right</h1>
+<p class="sub">Miguel Castro, Barbara Liskov · MIT Laboratory for Computer Science · OSDI 1999</p>
+<p class="langbar"><a href="pbft-paper81.html">中文 →</a></p>
+<div class="modebar">
+<button data-mode="pop">Plain</button>
+<button data-mode="deep">Deep</button>
+</div>
+<div class="mode mode-pop">
+<h2>What did this paper do?</h2>
+<p>You have probably heard of Bitcoin: strangers who have never met keep one shared ledger by "mining." This paper came nine years earlier and tackles a different setting: <strong>a handful of machines that know each other keep copies of the same data, and some of them may have been taken over by an attacker and will lie on purpose. How do you make sure the honest copies still agree, stay correct, and stay fast?</strong> The "consortium blockchains" that companies share today mostly trace their rules back to this paper.</p>
+<h2>An analogy: four branches, one master ledger</h2>
+<p>A company has branches in four cities. Each keeps a copy of the same master ledger, and every sale must be written into all four books in the same order.</p>
+<p>The catch: <strong>one branch manager may have been bribed</strong>. That manager doesn't just slack off but lies, telling branch A "this sale was $100" and branch B "it was $1,000." Worse, nobody knows which manager it is.</p>
+<h2>What's new: from "possible in theory" to "actually usable"</h2>
+<p>A classic 1982 paper had already shown that this situation is solvable in principle, as long as fewer than a third of the participants lie. But the old methods either needed a number of messages that exploded as the group grew, or quietly assumed that "every phone call gets through within a few seconds." Slow the network down on purpose and they could write the wrong thing into the books.</p>
+<p>This paper did three things: <strong>no matter how slow or chaotic the network gets, the books are never wrong; at worst everyone waits</strong>. It stopped stamping every message with an expensive official "seal" and used a much cheaper shared password instead. And it built a real shared file system that was only a little slower than one with no protection at all.</p>
+<h2>How it works: hand out numbers, compare stories, confirm</h2>
+<p><strong>Step one, numbering.</strong> One branch acts as the "dispatcher" and gives each sale a number: "No. 7: so-and-so paid $100," sent to the other three.</p>
+<p><strong>Step two, compare stories.</strong> Each branch tells every other branch "what I got for No. 7 was $100." <strong>Only when it sees at least three branches (counting itself) telling the same story does it accept that No. 7 is that sale.</strong> If the dispatcher told two different stories, the stories never line up, and the dispatcher is caught on the spot.</p>
+<p>Why is three enough? Among four branches, any two groups of three must share two members. At most one branch is crooked, so at least one of the shared members is honest. An honest branch never vouches for two different answers, so <strong>two groups can never each settle on a different No. 7</strong>.</p>
+<p><strong>Step three, confirm.</strong> Once it has accepted, each branch announces "I'm ready to write it down," and only writes it into the book after seeing three branches say so. This extra round makes sure that if the dispatcher gets replaced halfway, the new dispatcher can't overturn a number someone has already written down.</p>
+<p><strong>A bad dispatcher gets replaced.</strong> If the dispatcher stalls or hands out bad numbers, the others wait until a deadline passes, jointly remove the dispatcher, and the next branch in a fixed order takes over. The newcomer must first account for every number the group had already agreed on, so no past entry is lost. The customer's side is simple too: <strong>two identical receipts from two branches are enough</strong>, because with at most one liar, one of the two must be telling the truth.</p>
+<h2>What it led to</h2>
+<p>It took "backups that can survive a traitor" out of theory and into real systems. For more than twenty years since, the bookkeeping rules of consortium blockchains and many other blockchains have been its descendants or refinements. The cost is real, though: <strong>every branch has to talk to every other branch, so as the number of branches grows, the number of calls climbs fast</strong>. It suits a few to a few dozen members who know each other, not an open network like Bitcoin that anyone can join at any time.</p>
+<h2>One line to remember</h2>
+<div class="tl">
+<p>One member hands out numbers, everyone compares stories with everyone, and nothing is written down until two rounds each gather more than two-thirds agreement. With fewer than a third of liars the books can never be wrong, and a bad dispatcher simply gets replaced.</p>
+</div>
+<p class="switch-hint">Want to see what each of the three phases guards against, how a primary is replaced without losing history, and where the speed comes from? <a data-mode="deep">→ switch to the deep read</a></p>
+</div>
+<div class="mode mode-deep" hidden="">
+<h2>In one sentence</h2>
+<p class="lead">PBFT (Practical Byzantine Fault Tolerance) is the first practical Byzantine-fault-tolerant <strong>state machine replication</strong> protocol that stays safe on an <strong>asynchronous network</strong>: it uses <code>3f+1</code> replicas to tolerate up to <code>f</code> arbitrarily malicious ones, makes every honest replica execute the same requests in the same order through <strong>three phases (pre-prepare, prepare, commit)</strong>, swaps out a faulty or unresponsive primary through <strong>view changes</strong>, and replaces <strong>public-key signatures with MACs</strong> to make the cost bearable. A fault-tolerant NFS built on it was only about 3% slower than standard, unreplicated NFS.</p>
+<h2>Glossary</h2>
+<div class="glossary">
+<ul>
+<li><strong>State machine replication</strong>: copy a service onto several machines; if each starts from the same state and runs the same deterministic operations in the same order, they all end up identical. The hard part is agreeing on the order.</li>
+<li><strong>Crash fault vs Byzantine fault</strong>: a crashed machine simply stops; a Byzantine machine can do anything, including lying, telling different peers different things, and colluding with other faulty machines.</li>
+<li><strong>Synchronous vs asynchronous network</strong>: in a synchronous network message delays have a known upper bound; an asynchronous network promises nothing, so messages can be delayed, reordered or lost, and a missing reply never tells you whether the other side is broken or just slow.</li>
+<li><strong>FLP impossibility</strong>: the 1985 result that in a purely asynchronous network, if even one process may crash, no deterministic algorithm can guarantee that consensus finishes in bounded time.</li>
+<li><strong>Primary / backup</strong>: one replica in the group orders the requests; the others follow it and watch it.</li>
+<li><strong>Quorum</strong>: the minimum number of agreeing participants needed before a decision is made.</li>
+<li><strong>Digest</strong>: a short fingerprint of a message computed with a hash function; equal fingerprints mean equal messages, and sending the fingerprint is much cheaper than sending the whole thing.</li>
+<li><strong>Digital signature vs MAC</strong>: a signature is made with a private key and anyone can check it with the public key, but it is expensive to compute; a MAC (message authentication code) uses a key shared by two parties, is far cheaper, and can only be checked by someone holding that same key.</li>
+</ul>
+</div>
+<h2>Coordinates</h2>
+<p>Miguel Castro (then an MIT PhD student) and his advisor Barbara Liskov (2008 Turing Award) published it at OSDI 1999. It follows Lamport and colleagues' 1982 <em>Byzantine Generals</em>; the paper itself notes that its primary-and-views organization resembles crash-only protocols such as Liskov's own 1988 Viewstamped Replication and Paxos. It was followed by a full 2002 ACM TOCS version with proactive recovery, and later by a whole family of BFT protocols: Zyzzyva, Tendermint, HotStuff.</p>
+<h2>Problem and motivation</h2>
+<h3>The old world: crashes were handled, malice was still on paper</h3>
+<p>By the late 1990s, protocols such as Paxos and Viewstamped Replication let a group of machines keep serving consistently <strong>when some of them went down</strong>. But they assume that a broken machine simply stops. In reality, a compromised server, buggy software or tampered firmware can <strong>keep running and give wrong or even malicious answers</strong>. That is a Byzantine fault.</p>
+<p>Byzantine fault tolerance had two existing paths, and neither was practical. Theoretical algorithms such as the 1982 oral-messages algorithm needed a number of messages that grew exponentially with the number of nodes, and assumed a synchronous network. The few systems that were actually built, such as Rampart and SecureRing, <strong>relied on synchrony for correctness</strong>: they used timeouts to evict "suspected" nodes from the group. An attacker can simply slow down honest nodes with a denial-of-service attack until they are evicted, the faulty nodes become a majority, and safety collapses. These systems also put public-key signatures on nearly every message, so latency was high.</p>
+<h3>The real problem: on the internet, "the network is on time" is itself a vulnerability</h3>
+<p>The authors' starting point: <strong>a system meant to resist attackers cannot bet its safety on messages arriving on time</strong>, because delaying messages is the cheapest attack there is. Yet FLP says deterministic consensus cannot be guaranteed to finish on an asynchronous network. PBFT's answer is to split the two properties: <strong>safety (never producing inconsistent results) holds under any network conditions; liveness (eventually producing a result) only needs "weak synchrony"</strong>, meaning message delays don't keep growing faster than time itself forever. When the network is bad the system may stall, but it never goes wrong.</p>
+<h2>Core ideas and method</h2>
+<h3>Idea 1: <code>3f+1</code>, and "there's always an honest replica in the overlap"</h3>
+<p><strong>What</strong>: to tolerate <code>f</code> Byzantine replicas you need at least <code>n = 3f+1</code> replicas, and every decision needs <code>2f+1</code> matching voices.</p>
+<p><strong>Why that number</strong>: since <code>f</code> replicas may never answer, a replica can only wait for <code>n−f</code> responses before moving on. In the worst case, the <code>f</code> silent ones were honest but slow, and <code>f</code> of the <code>n−f</code> that did answer are liars. For the honest responders to outnumber the liars you need <code>n−2f &gt; f</code>, that is, <code>n &gt; 3f</code>.</p>
+<p><strong>Intuition</strong>: among <code>3f+1</code> replicas, any two groups of <code>2f+1</code> overlap in at least <code>f+1</code>, so at least one member of the overlap is honest. An honest replica never vouches for two different contents in the same slot, so <strong>two contradictory decisions can never both gather a quorum</strong>. Every safety argument in PBFT comes down to this intersection property. The client works the same way: <code>f+1</code> identical replies are enough, because one of them must come from an honest replica.</p>
+<figure>
+<svg viewBox="0 0 600 250" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<rect x="38" y="92" width="244" height="96" rx="40" fill="rgba(240,180,41,0.07)" stroke="#f0b429" stroke-width="1.6"></rect>
+<rect x="118" y="82" width="244" height="116" rx="44" fill="rgba(232,121,75,0.07)" stroke="#e8794b" stroke-width="1.6" stroke-dasharray="6 4"></rect>
+<text x="56" y="80" fill="#f0b429" font-size="12" font-weight="700">quorum Q1 = {A,B,C}</text>
+<text x="250" y="72" fill="#e8794b" font-size="12" font-weight="700">quorum Q2 = {B,C,D}</text>
+<circle cx="80" cy="140" r="22" fill="rgba(255,255,255,0.04)" stroke="#e7ebf1" stroke-width="1.5"></circle>
+<text x="80" y="145" fill="#e7ebf1" font-size="14" font-weight="700" text-anchor="middle">A</text>
+<circle cx="160" cy="140" r="22" fill="rgba(224,93,93,0.15)" stroke="#e05d5d" stroke-width="1.5"></circle>
+<text x="160" y="145" fill="#e05d5d" font-size="14" font-weight="700" text-anchor="middle">B</text>
+<circle cx="240" cy="140" r="22" fill="rgba(255,255,255,0.04)" stroke="#e7ebf1" stroke-width="1.5"></circle>
+<text x="240" y="145" fill="#e7ebf1" font-size="14" font-weight="700" text-anchor="middle">C</text>
+<circle cx="320" cy="140" r="22" fill="rgba(255,255,255,0.04)" stroke="#e7ebf1" stroke-width="1.5"></circle>
+<text x="320" y="145" fill="#e7ebf1" font-size="14" font-weight="700" text-anchor="middle">D</text>
+<text x="160" y="182" fill="#e05d5d" font-size="10.5" text-anchor="middle">faulty</text>
+<text x="240" y="182" fill="#f0b429" font-size="10.5" text-anchor="middle">honest</text>
+<text x="200" y="226" fill="#b9c0ca" font-size="11.5" text-anchor="middle">overlap {B,C}: at most one faulty → one honest witness</text>
+<text x="398" y="96" fill="#f0b429" font-size="12" font-family="SF Mono,Menlo,monospace">n = 3f + 1 = 4</text>
+<text x="398" y="118" fill="#b9c0ca" font-size="11.5" font-family="SF Mono,Menlo,monospace">f = 1 (at most one liar)</text>
+<text x="398" y="140" fill="#b9c0ca" font-size="11.5" font-family="SF Mono,Menlo,monospace">quorum = 2f + 1 = 3</text>
+<text x="398" y="162" fill="#b9c0ca" font-size="11.5" font-family="SF Mono,Menlo,monospace">any two quorums share</text>
+<text x="398" y="184" fill="#b9c0ca" font-size="11.5" font-family="SF Mono,Menlo,monospace">at least f + 1 = 2 replicas</text>
+<text x="398" y="206" fill="#b9c0ca" font-size="11.5" font-family="SF Mono,Menlo,monospace">→ an honest one in common</text>
+</svg>
+<figcaption>The smallest case, f=1: four replicas; any two quorums of three share two members, at most one of whom is faulty, so the overlap always holds an honest witness</figcaption>
+</figure>
+<h3>Idea 2: three phases, each blocking one kind of cheating</h3>
+<p>The client sends a request <code>&lt;REQUEST, o, t, c&gt;</code> to the primary (o is the operation, t a timestamp that ensures each request runs exactly once, c the client). Then:</p>
+<ul>
+<li><strong>Pre-prepare</strong>: in the current view <code>v</code>, the primary assigns the request a sequence number <code>n</code> and multicasts <code>&lt;PRE-PREPARE, v, n, d&gt;</code> to the backups (d is the request's digest). A backup only accepts it if it belongs to this view, the number lies in the allowed window, and it has not already accepted a different digest for the same (v, n).</li>
+<li><strong>Prepare</strong>: every backup that accepted the pre-prepare multicasts <code>&lt;PREPARE, v, n, d, i&gt;</code> to everyone. Once a replica holds the request, the pre-prepare and <code>2f</code> matching prepares from distinct backups, the request is <strong>prepared</strong> at that replica.</li>
+<li><strong>Commit</strong>: once prepared, the replica multicasts <code>&lt;COMMIT, v, n, d, i&gt;</code>. With <code>2f+1</code> matching commits (its own may count), the request is <strong>committed-local</strong>; the replica executes it in sequence-number order and replies to the client directly.</li>
+</ul>
+<figure>
+<svg viewBox="0 0 600 300" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="pa" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#f0b429"></path></marker><marker id="pc" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"></path></marker><marker id="pm" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#7c8593"></path></marker></defs>
+<text x="135.0" y="26" fill="#7c8593" font-size="11.5" font-weight="700" text-anchor="middle" font-family="SF Mono,Menlo,monospace">request</text>
+<text x="215.0" y="26" fill="#f0b429" font-size="11.5" font-weight="700" text-anchor="middle" font-family="SF Mono,Menlo,monospace">pre-prepare</text>
+<text x="315.0" y="26" fill="#e8794b" font-size="11.5" font-weight="700" text-anchor="middle" font-family="SF Mono,Menlo,monospace">prepare</text>
+<text x="425.0" y="26" fill="#e8794b" font-size="11.5" font-weight="700" text-anchor="middle" font-family="SF Mono,Menlo,monospace">commit</text>
+<text x="522.5" y="26" fill="#7c8593" font-size="11.5" font-weight="700" text-anchor="middle" font-family="SF Mono,Menlo,monospace">reply</text>
+<line x1="170" y1="36" x2="170" y2="250" stroke="rgba(240,180,41,0.15)" stroke-dasharray="3 4"></line>
+<line x1="260" y1="36" x2="260" y2="250" stroke="rgba(240,180,41,0.15)" stroke-dasharray="3 4"></line>
+<line x1="370" y1="36" x2="370" y2="250" stroke="rgba(240,180,41,0.15)" stroke-dasharray="3 4"></line>
+<line x1="480" y1="36" x2="480" y2="250" stroke="rgba(240,180,41,0.15)" stroke-dasharray="3 4"></line>
+<text x="8" y="60" fill="#b9c0ca" font-size="11">client</text>
+<line x1="100" y1="56" x2="590" y2="56" stroke="rgba(185,192,202,0.35)" stroke-width="1"></line>
+<text x="8" y="108" fill="#f0b429" font-size="11">replica 0 (P)</text>
+<line x1="100" y1="104" x2="590" y2="104" stroke="rgba(185,192,202,0.35)" stroke-width="1"></line>
+<text x="8" y="152" fill="#b9c0ca" font-size="11">replica 1</text>
+<line x1="100" y1="148" x2="590" y2="148" stroke="rgba(185,192,202,0.35)" stroke-width="1"></line>
+<text x="8" y="196" fill="#b9c0ca" font-size="11">replica 2</text>
+<line x1="100" y1="192" x2="590" y2="192" stroke="rgba(185,192,202,0.35)" stroke-width="1"></line>
+<text x="8" y="240" fill="#e05d5d" font-size="11">replica 3 (bad)</text>
+<line x1="100" y1="236" x2="590" y2="236" stroke="rgba(224,93,93,0.5)" stroke-width="1" stroke-dasharray="4 4"></line>
+<line x1="100" y1="56" x2="167" y2="102" stroke="#7c8593" stroke-width="1.4" marker-end="url(#pm)"></line>
+<line x1="170" y1="104" x2="257" y2="146" stroke="#f0b429" stroke-width="1.4" marker-end="url(#pa)"></line>
+<line x1="170" y1="104" x2="257" y2="190" stroke="#f0b429" stroke-width="1.4" marker-end="url(#pa)"></line>
+<line x1="170" y1="104" x2="257" y2="234" stroke="#f0b429" stroke-width="1.4" marker-end="url(#pa)"></line>
+<line x1="260" y1="148" x2="367" y2="106" stroke="#e8794b" stroke-width="1.1" marker-end="url(#pc)"></line>
+<line x1="260" y1="148" x2="367" y2="190" stroke="#e8794b" stroke-width="1.1" marker-end="url(#pc)"></line>
+<line x1="260" y1="148" x2="367" y2="234" stroke="#e8794b" stroke-width="1.1" marker-end="url(#pc)"></line>
+<line x1="260" y1="192" x2="367" y2="106" stroke="#e8794b" stroke-width="1.1" marker-end="url(#pc)"></line>
+<line x1="260" y1="192" x2="367" y2="150" stroke="#e8794b" stroke-width="1.1" marker-end="url(#pc)"></line>
+<line x1="260" y1="192" x2="367" y2="234" stroke="#e8794b" stroke-width="1.1" marker-end="url(#pc)"></line>
+<line x1="370" y1="104" x2="477" y2="146" stroke="#e8794b" stroke-width="1.1" marker-end="url(#pc)"></line>
+<line x1="370" y1="104" x2="477" y2="190" stroke="#e8794b" stroke-width="1.1" marker-end="url(#pc)"></line>
+<line x1="370" y1="104" x2="477" y2="234" stroke="#e8794b" stroke-width="1.1" marker-end="url(#pc)"></line>
+<line x1="370" y1="148" x2="477" y2="106" stroke="#e8794b" stroke-width="1.1" marker-end="url(#pc)"></line>
+<line x1="370" y1="148" x2="477" y2="190" stroke="#e8794b" stroke-width="1.1" marker-end="url(#pc)"></line>
+<line x1="370" y1="148" x2="477" y2="234" stroke="#e8794b" stroke-width="1.1" marker-end="url(#pc)"></line>
+<line x1="370" y1="192" x2="477" y2="106" stroke="#e8794b" stroke-width="1.1" marker-end="url(#pc)"></line>
+<line x1="370" y1="192" x2="477" y2="150" stroke="#e8794b" stroke-width="1.1" marker-end="url(#pc)"></line>
+<line x1="370" y1="192" x2="477" y2="234" stroke="#e8794b" stroke-width="1.1" marker-end="url(#pc)"></line>
+<line x1="480" y1="104" x2="562" y2="58" stroke="#7c8593" stroke-width="1.4" marker-end="url(#pm)"></line>
+<line x1="480" y1="148" x2="562" y2="58" stroke="#7c8593" stroke-width="1.4" marker-end="url(#pm)"></line>
+<line x1="480" y1="192" x2="562" y2="58" stroke="#7c8593" stroke-width="1.4" marker-end="url(#pm)"></line>
+<text x="266" y="252" fill="#e05d5d" font-size="10.5">faulty / silent</text>
+<text x="258" y="241" fill="#e05d5d" font-size="14" font-weight="700" text-anchor="middle">✕</text>
+<text x="370" y="268" fill="#e8794b" font-size="10.5" text-anchor="middle">2f matching prepares → prepared</text>
+<text x="480" y="284" fill="#e8794b" font-size="10.5" text-anchor="middle">2f+1 commits → execute</text>
+<text x="100" y="292" fill="#7c8593" font-size="10.5">client accepts once f+1 replies match</text>
+</svg>
+<figcaption>Normal case with f=1 and four replicas: the primary assigns a number, the backups run two rounds of all-to-all messages; replica 3 staying silent does not stop the other three from reaching a quorum</figcaption>
+</figure>
+<p><strong>Prepare stops a primary that tells two stories</strong>. The primary could tell replica 1 that slot 7 holds request A and tell replica 2 that slot 7 holds request B. But for A to be prepared anywhere, <code>2f+1</code> replicas must vouch for "slot 7 = A"; for B to be prepared too, another <code>2f+1</code> must vouch for "slot 7 = B". The two groups share an honest member, and an honest replica only vouches for one version, so <strong>within one view, no two honest replicas can prepare different requests for the same number</strong>. This step pins down the order within a view.</p>
+<p><strong>Commit stops amnesia during a view change</strong>. Prepare alone is not enough: being prepared at my replica only means "I know enough replicas agree," not that anyone else knows it. If the primary is replaced right then, the reports the new primary collects might happen to miss my evidence, and it could hand slot 7 to a different request after I have already executed A, splitting the honest replicas. The commit round means "I know that enough replicas <strong>already know</strong>": a request being committed-local at one honest replica implies it is prepared at no fewer than <code>f+1</code> honest replicas, so any future view change, which needs <code>2f+1</code> reports, must include at least one carrying its evidence. <strong>Prepare fixes the total order within a view; commit carries it across views.</strong> That is the sentence most worth repeating from the whole paper.</p>
+<p>The cost is visible in the figure too: prepare and commit are both all-to-all broadcasts, so the messages per request grow with the square of the number of replicas.</p>
+<h3>Idea 3: view changes, so a bad primary can be replaced safely</h3>
+<p>Execution is divided into <strong>views</strong>. The primary of view <code>v</code> is always replica <code>v mod n</code>, so the succession order is fixed in advance and no election is needed. A backup starts a timer when it receives a request; if the request isn't executed in time, it decides the primary is faulty, stops accepting ordinary messages for this view, and multicasts a <code>VIEW-CHANGE</code>. That message carries two things: proof of its latest <strong>stable checkpoint</strong>, and <strong>every request it has prepared since then, with its certificate</strong> (the pre-prepare plus <code>2f</code> prepares).</p>
+<p>Once the new primary has <code>2f+1</code> view-change messages (its own included), it multicasts a <code>NEW-VIEW</code>: for each sequence number after the checkpoint, if any report carries a prepared certificate for it, the original request is pre-prepared again under its original number; slots without a certificate get a null request that does nothing. Backups can recompute this list on their own from the attached view-change messages, so the new primary cannot cheat. Because the commit phase guarantees that any request that might have been executed appears in some report, <strong>executed requests keep their sequence numbers in the new view</strong>.</p>
+<figure>
+<svg viewBox="0 0 600 230" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="pa" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#f0b429"></path></marker><marker id="pc" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"></path></marker><marker id="pm" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#7c8593"></path></marker></defs>
+<rect x="14" y="40" width="134" height="120" rx="10" fill="rgba(255,255,255,0.03)" stroke="#e05d5d" stroke-width="1.4"></rect>
+<text x="81" y="66" fill="#e05d5d" font-size="12" font-weight="700" text-anchor="middle">view v</text>
+<text x="81" y="87" fill="#b9c0ca" font-size="10.8"  text-anchor="middle">primary = v mod n</text>
+<text x="81" y="108" fill="#b9c0ca" font-size="10.8"  text-anchor="middle">stalls, or assigns</text>
+<text x="81" y="129" fill="#b9c0ca" font-size="10.8"  text-anchor="middle">bad numbers</text>
+<rect x="160" y="40" width="134" height="120" rx="10" fill="rgba(255,255,255,0.03)" stroke="#e8794b" stroke-width="1.4"></rect>
+<text x="227" y="66" fill="#e8794b" font-size="12" font-weight="700" text-anchor="middle">timeout → send</text>
+<text x="227" y="87" fill="#b9c0ca" font-size="10.8"  text-anchor="middle">VIEW-CHANGE</text>
+<text x="227" y="108" fill="#b9c0ca" font-size="10.8"  text-anchor="middle">with stable checkpoint</text>
+<text x="227" y="129" fill="#b9c0ca" font-size="10.8"  text-anchor="middle">+ prepared certificates</text>
+<rect x="306" y="40" width="134" height="120" rx="10" fill="rgba(255,255,255,0.03)" stroke="#f0b429" stroke-width="1.4"></rect>
+<text x="373" y="66" fill="#f0b429" font-size="12" font-weight="700" text-anchor="middle">new primary</text>
+<text x="373" y="87" fill="#b9c0ca" font-size="10.8"  text-anchor="middle">= (v+1) mod n</text>
+<text x="373" y="108" fill="#b9c0ca" font-size="10.8"  text-anchor="middle">collects 2f+1</text>
+<text x="373" y="129" fill="#b9c0ca" font-size="10.8"  text-anchor="middle">sends NEW-VIEW</text>
+<rect x="452" y="40" width="134" height="120" rx="10" fill="rgba(255,255,255,0.03)" stroke="#e7ebf1" stroke-width="1.4"></rect>
+<text x="519" y="66" fill="#e7ebf1" font-size="12" font-weight="700" text-anchor="middle">view v+1</text>
+<text x="519" y="87" fill="#b9c0ca" font-size="10.8"  text-anchor="middle">prepared slots</text>
+<text x="519" y="108" fill="#b9c0ca" font-size="10.8"  text-anchor="middle">re-issued as is</text>
+<text x="519" y="129" fill="#b9c0ca" font-size="10.8"  text-anchor="middle">gaps → null request</text>
+<line x1="148" y1="100" x2="158" y2="100" stroke="#f0b429" stroke-width="1.6" marker-end="url(#pa)"></line>
+<line x1="294" y1="100" x2="304" y2="100" stroke="#f0b429" stroke-width="1.6" marker-end="url(#pa)"></line>
+<line x1="440" y1="100" x2="450" y2="100" stroke="#f0b429" stroke-width="1.6" marker-end="url(#pa)"></line>
+<text x="300" y="24" fill="#7c8593" font-size="11" text-anchor="middle" font-family="SF Mono,Menlo,monospace">view change</text>
+<text x="300" y="192" fill="#b9c0ca" font-size="11" text-anchor="middle">Any request an honest replica may have executed keeps its sequence number</text>
+<text x="300" y="212" fill="#7c8593" font-size="10.5" text-anchor="middle">Timeouts double per failed view change, so a working primary eventually takes over</text>
+</svg>
+<figcaption>View change: backups that time out complain with evidence attached; the next primary gathers 2f+1 reports and carries forward every request that might already have run</figcaption>
+</figure>
+<p>Liveness rests on a few details. On consecutive view changes the timeout <strong>doubles each time</strong>, so once the network becomes timely some primary eventually gets enough time to finish requests. A replica that sees <code>f+1</code> others asking to move to a higher view follows them, so it doesn't lag too far behind. And <code>f</code> faulty replicas alone are not enough to keep triggering view changes maliciously.</p>
+<h3>Idea 4: checkpoints, so the log doesn't grow forever</h3>
+<p>Replicas keep a message log so they can present evidence during a view change. Every <code>K</code> requests (the paper's example is 100), PBFT takes a checkpoint: each replica broadcasts a digest of its current state, and once <code>2f+1</code> matching digests are collected the checkpoint is <strong>stable</strong> and older log entries can be discarded. The stable checkpoint also sets a "watermark window": the primary may only assign numbers within a fixed range after it, so a faulty primary cannot exhaust the sequence space by jumping to a huge number.</p>
+<h3>Idea 5: where the word "Practical" was earned</h3>
+<p>The Practical in the title comes mainly from a set of engineering optimizations:</p>
+<ul>
+<li><strong>MACs instead of signatures</strong>: each pair of replicas shares a session key, and ordinary messages carry an <strong>authenticator</strong>, a small vector with one MAC per recipient. On the machines of the day, generating an RSA signature was more than three orders of magnitude slower than computing a MAC. In the OSDI version, signatures remain only on view-change-related messages (the 2002 full version removed even those).</li>
+<li><strong>Digest replies</strong>: only one designated replica sends back the full result; the rest send a digest, saving bandwidth on large results.</li>
+<li><strong>Tentative execution</strong>: replicas execute and reply as soon as a request is prepared, and the client accepts once it has <code>2f+1</code> matching tentative replies, cutting the message delays per request from 5 to 4.</li>
+<li><strong>Read-only optimization</strong>: read-only requests go straight to all replicas, which execute them immediately; the client waits for <code>2f+1</code> matching replies, finishing in one round trip.</li>
+</ul>
+<h2>Key results</h2>
+<ul>
+<li><strong>Implementation</strong>: the authors built the protocol as a generic replication library and on top of it <strong>BFS</strong>, a Byzantine-fault-tolerant NFS file service, run with 4 replicas (tolerating one faulty replica).</li>
+<li><strong>Macro benchmark</strong>: on a modified Andrew benchmark (create directories, copy files, examine attributes, read files, compile, mimicking a software-development workload), BFS was only about <strong>3%</strong> slower than the standard NFS shipped with Digital Unix, which does <strong>no replication at all</strong>.</li>
+<li><strong>Against earlier work</strong>: the paper reports response times more than <strong>an order of magnitude</strong> better than previous Byzantine-fault-tolerant algorithms, mainly thanks to replacing signatures with MACs.</li>
+<li><strong>A point to read honestly</strong>: the paper itself notes that standard NFS must write modifications to disk synchronously, while BFS relies on replication to keep state in memory without synchronous writes, which offsets part of the cost of replication. So the 3% is the net result of trading synchronous disk writes for replication, not a claim that Byzantine fault tolerance is nearly free.</li>
+</ul>
+<h2>Why it matters / impact</h2>
+<p>PBFT turned Byzantine fault tolerance from a theory problem into a <strong>systems engineering problem</strong>: afterwards the question was no longer "can it be done" but "how to make it faster, sturdier, bigger." Follow-ups include the authors' own proactive recovery (periodically reinstalling replicas, so the bound <code>f</code> applies only within a time window) and BASE (reusing different implementations to reduce shared bugs), the speculative Zyzzyva (SOSP 2007), Aardvark (NSDI 2009) on performance under attack, and the industrial-grade BFT-SMaRt.</p>
+<p>When blockchains arrived, PBFT got a second life. <strong>Consortium blockchains</strong> (chains with known, admitted members) almost all use PBFT-family consensus: early Hyperledger Fabric shipped PBFT directly, Tendermint reworked it into a chain protocol with rotating block proposers, and HotStuff (2019) brought message complexity down to linear and became the basis of Facebook's Libra/Diem consensus. "<strong>Safety independent of timing, liveness dependent on eventual synchrony</strong>" became the default stance for BFT protocol design.</p>
+<h2>Limitations and critiques</h2>
+<ul>
+<li><strong>Scale</strong>: prepare and commit are all-to-all, so messages grow with the square of the replica count; real deployments usually run from a few to a few dozen nodes. Bringing that down to linear was a main motivation for work like HotStuff.</li>
+<li><strong>Closed membership</strong>: PBFT needs a replica set fixed in advance with verifiable identities, and it cannot resist a Sybil attack, where one party fakes many identities. "Who gets to vote" on an open network is the problem Bitcoin solved differently, with proof of work.</li>
+<li><strong>Failure independence</strong>: the bound <code>f</code> only means something if replicas fail independently. Four machines running the same buggy code can all fall to one exploit at once, and <code>3f+1</code> stops meaning anything. BASE and N-version programming try to help, but at a high cost.</li>
+<li><strong>"Never wrong" is not "never dragged down"</strong>: the Aardvark authors (Clement et al.) showed that a cunning primary can stay just under the timeout threshold while slowing processing, or malicious clients can send malformed requests, cutting throughput sharply without ever triggering a view change. They argued BFT systems must be designed for performance under attack too.</li>
+<li><strong>Complex and easy to get wrong</strong>: implementing view changes correctly is very subtle. Abraham et al.'s 2017 <em>Revisiting Fast Practical Byzantine Fault Tolerance</em> found a safety bug in Zyzzyva, a PBFT descendant, which shows how error-prone this protocol family is in the details.</li>
+</ul>
+<h2>Crossovers</h2>
+<div class="crossx"><ul>
+<li><b>Microbiology · quorum sensing</b>: bacteria such as Vibrio fischeri keep releasing signal molecules and only glow or switch on virulence genes once the concentration passes a threshold that means "enough of us are here"; the term even uses the word quorum. PBFT likewise acts only once a quorum is in. Where it differs: bacteria count concentration, not identities, and bacterial populations really do produce "cheater" mutants that enjoy the benefits without paying the signaling cost; these are held down not by votes but by costs and sanctions shaped by evolution.</li>
+<li><b>Philosophy / game theory · common knowledge</b>: David Lewis (1969) and Robert Aumann (1976) separated "everyone knows" from common knowledge, where "everyone knows that everyone knows..." stacks up forever; over a channel that can lose messages, the latter can never be reached. PBFT's phases are exactly the first two rungs of that ladder: prepared means "I know enough replicas agree," commit means "I know enough of them know it too." PBFT doesn't chase common knowledge; climbing just two rungs, combined with quorum intersection, is enough to survive a change of primary. Where it differs: philosophers reason about ideal reasoners, while PBFT also has to guard against those who lie about what they know.</li>
+<li><b>Political science · the constructive vote of no confidence</b>: Article 67 of Germany's Basic Law lets the Bundestag remove the chancellor only by electing a successor at the same time, avoiding a power vacuum. PBFT's view change likewise isn't finished until a successor is in place and has accounted for the old ledger. Where it differs: PBFT's succession is a fixed rotation with no vote, and the list the new primary presents can be checked line by line by everyone.</li>
+<li><b>Investing · diversification failing in a crisis</b>: diversification depends on assets being weakly correlated, yet financial history repeatedly shows correlations spiking together in a panic, so diversification fails just when it is needed most. PBFT's <code>3f+1</code> likewise assumes replicas fail independently; one bug in one shared codebase is the crisis that drives the correlation to 1.</li>
+</ul></div>
+<h2>Ten takeaways</h2>
+<ol class="takeaways">
+<li>PBFT (Castro and Liskov, OSDI 1999) was the first practical Byzantine-fault-tolerant state machine replication protocol that stays safe on an asynchronous network.</li>
+<li>Earlier systems such as Rampart and SecureRing relied on synchrony for correctness, so an attacker could break safety just by slowing honest nodes down.</li>
+<li>PBFT separates safety from liveness: safety depends on no timing assumption, while liveness only requires the network to become timely eventually.</li>
+<li>Tolerating f malicious replicas takes 3f+1 replicas, because honest replicas must still be the majority when f replicas stay silent.</li>
+<li>Among 3f+1 replicas, any two quorums of 2f+1 share an honest replica, and this intersection property underlies every safety argument.</li>
+<li>The prepare phase ensures no two honest replicas accept different requests for the same number in one view, defeating a primary that tells two stories.</li>
+<li>The commit phase ensures executed requests keep their sequence numbers across a view change, so a faulty primary can be replaced safely.</li>
+<li>PBFT replaced public-key signatures with MAC authenticators, beat earlier algorithms' response times by over an order of magnitude, and ran NFS only about 3% slower.</li>
+<li>All-to-all messaging that grows with the square of the replica count, plus closed membership and independent-failure assumptions, limit where PBFT fits.</li>
+<li>The two rounds of PBFT mirror the first rungs of the common-knowledge ladder: "I know," then "I know that others know."</li>
+</ol>
+</div>
+<footer>CS Papers Deep-Read · reading this page ≈ getting the core of the paper; for the full correctness proof, message formats and micro-benchmarks, go to the original and the 2002 TOCS full version.</footer>
+</div>
+<script>
+(function(){var KEY='cspapers-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script defer="" src="https://hub.cissychen.com/comments.js"></script>
+<script defer="" src="https://hub.cissychen.com/search.js"></script>
+<script defer="" src="https://hub.cissychen.com/index-button.js"></script>
+<script defer="" src="https://hub.cissychen.com/i18n-tts.js"></script>
+</body></html>
