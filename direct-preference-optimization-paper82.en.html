@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>DPO (Direct Preference Optimization): Your Language Model Is Secretly a Reward Model — CS Papers Deep-Read Paper 82</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display","Noto Sans SC",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#f0b429;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#f0b429 0%,#e8794b 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#f0b429;text-decoration:none;border:1px solid rgba(240,180,41,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#f0b429;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(240,180,41,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#f5c451;font-style:normal}
+code{background:#171b21;color:#f5c451;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(240,180,41,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(240,180,41,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#f0b429,#e8794b);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#f0b429;text-decoration:none;border-bottom:1px dashed rgba(240,180,41,0.5);cursor:pointer}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(240,180,41,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.tl{background:rgba(240,180,41,0.06);border-left:3px solid #f0b429;border-radius:6px;padding:14px 18px;margin-top:10px}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.16);font-size:0.82rem;color:#5a6069}
+.crossx{border:1px solid rgba(232,121,75,.32);border-radius:12px;padding:6px 22px;margin:22px 0;background:rgba(232,121,75,.05)}
+.crossx ul{list-style:none;margin-left:0}
+.crossx li{margin:14px 0;font-size:.95rem}
+.crossx b{color:#e8794b}
+.takeaways{counter-reset:tk;list-style:none;margin:18px 0 0;padding:0;border:1px solid rgba(240,180,41,.3);border-radius:12px;background:rgba(240,180,41,.04)}
+.takeaways li{counter-increment:tk;position:relative;margin:0;padding:11px 18px 11px 52px;border-top:1px solid rgba(240,180,41,.12);font-size:.96rem;line-height:1.75}
+.takeaways li:first-child{border-top:none}
+.takeaways li::before{content:counter(tk,decimal-leading-zero);position:absolute;left:18px;top:12px;font-family:"SF Mono",Menlo,monospace;font-size:.78rem;color:#f0b429}
+</style></head><body>
+<div class="container">
+<p class="top">CS PAPERS DEEP-READ · PAPER 82</p>
+<h1>DPO: Your Language Model Is Secretly a Reward Model</h1>
+<p class="sub">Rafailov, Sharma, Mitchell, Ermon, Manning, Finn · Stanford · NeurIPS 2023</p>
+<p class="langbar"><a href="direct-preference-optimization-paper82.html">中文 →</a></p>
+<div class="modebar">
+<button data-mode="pop">Plain</button>
+<button data-mode="deep">Deep</button>
+</div>
+
+<div class="mode mode-pop">
+<h2>What did this paper do?</h2>
+<p>A chatbot like ChatGPT, fresh from "reading the internet," only knows how to continue text. It needs <strong>one more round of coaching</strong> before it answers people thoughtfully. The standard coaching recipe was called RLHF: have people judge answers, train a separate "judge" from those verdicts, then let the model practice against the judge by trial and error. It works, but it is <strong>expensive and temperamental</strong> — mostly a big-lab game.</p>
+<p>In 2023 a Stanford team proposed <strong>DPO (Direct Preference Optimization)</strong>: no judge, no trial and error. <strong>Take pairs of examples saying "this answer is better than that one" and train the model on them directly, like an ordinary worksheet.</strong> It matched or beat the old recipe. Since then a wave of open models, and Meta's Llama 3, have used it in their coaching pipelines.</p>
+
+<h2>First, a puzzle</h2>
+<p>The old logic: the model is the "player," the judge is someone else, and the player trains to the judge's scores. DPO noticed something counter-intuitive: <strong>the player already carries a judge inside.</strong></p>
+<p>How do you read it out? Look at <strong>which answer the model has come to prefer, compared with its own earlier self</strong>. Before coaching it treats two answers about equally; after coaching it clearly favors one. That extra fondness is its internal score. If the judge lives inside the player, then hiring a separate judge and making the two negotiate back and forth is a step you can skip.</p>
+
+<h2>What was new</h2>
+<p>The old way is like <strong>flying a kite</strong>: the model says something, the judge scores it, the model adjusts, says something again, gets scored again… One gust too many (one setting slightly off) and the kite is gone — the model learns to say hollow things that flatter the judge, or training simply collapses. And you are babysitting several huge models at once, which eats hardware.</p>
+<p>The new way is like <strong>working through a printed answer key</strong>: the questions and the preferred answers are already on paper. The model never writes its own drafts; it just corrects itself question by question. No judge, no score-as-you-go loop, and training is about as steady as teaching a model any ordinary task.</p>
+
+<h2>How it works</h2>
+<p>Every question comes with two answer sheets: one people liked more, one they liked less. DPO sets a single rule: <strong>make the model favor the better sheet a bit more than its old self did, and the worse sheet a bit less than its old self did.</strong></p>
+<p>"Than its old self" is the crucial part. It acts like <strong>a leash tied to the old self</strong>: the model may move toward better answers, but it cannot sprint off and forget how to talk. A dial controls how tight the leash is.</p>
+<p>There is one more clever touch: <strong>it keeps its own "mistakes notebook."</strong> Questions where the model already tells good from bad get a light touch; questions where it still ranks the worse answer higher get hit hard. Nobody schedules this — effort flows automatically to where it is needed.</p>
+<figure>
+<svg viewBox="0 0 560 220" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="pa" markerwidth="9" markerheight="9" refx="6" refy="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"/></marker>
+<marker id="pg" markerwidth="9" markerheight="9" refx="6" refy="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#7c8593"/></marker></defs>
+<text x="20" y="30" fill="#7c8593" font-size="12.5" font-weight="700">Old way · RLHF</text>
+<rect x="20" y="42" width="120" height="52" rx="8" fill="rgba(255,255,255,0.03)" stroke="#5a6069"/>
+<text x="80" y="73" fill="#b9c0ca" font-size="12" text-anchor="middle">Better/worse pairs</text>
+<rect x="190" y="42" width="120" height="52" rx="8" fill="rgba(255,255,255,0.03)" stroke="#5a6069"/>
+<text x="250" y="73" fill="#b9c0ca" font-size="12" text-anchor="middle">Train a judge first</text>
+<rect x="360" y="42" width="180" height="52" rx="8" fill="rgba(255,255,255,0.03)" stroke="#5a6069"/>
+<text x="450" y="64" fill="#b9c0ca" font-size="12" text-anchor="middle">Model speaks → judge scores</text>
+<text x="450" y="82" fill="#b9c0ca" font-size="12" text-anchor="middle">→ adjust → repeat</text>
+<line x1="142" y1="68" x2="188" y2="68" stroke="#7c8593" stroke-width="1.6" marker-end="url(#pg)"/>
+<line x1="312" y1="68" x2="358" y2="68" stroke="#7c8593" stroke-width="1.6" marker-end="url(#pg)"/>
+<text x="20" y="140" fill="#f0b429" font-size="12.5" font-weight="700">New way · DPO</text>
+<rect x="20" y="152" width="120" height="52" rx="8" fill="rgba(240,180,41,0.1)" stroke="#f0b429"/>
+<text x="80" y="183" fill="#f0b429" font-size="12" text-anchor="middle">Better/worse pairs</text>
+<rect x="190" y="152" width="350" height="52" rx="8" fill="rgba(232,121,75,0.12)" stroke="#e8794b"/>
+<text x="365" y="174" fill="#e8794b" font-size="12.5" font-weight="700" text-anchor="middle">Train on them directly: favor better more, worse less</text>
+<text x="365" y="193" fill="#b9c0ca" font-size="11.5" text-anchor="middle">(measured against the old self; wrong ones practiced more)</text>
+<line x1="142" y1="178" x2="188" y2="178" stroke="#e8794b" stroke-width="2" marker-end="url(#pa)"/>
+</svg>
+<figcaption>Figure · The old way trains a judge, then makes the model practice against it by trial and error; DPO turns the same better/worse pairs straight into a worksheet.</figcaption>
+</figure>
+
+<h2>What it brought</h2>
+<p><strong>The barrier to coaching a large model dropped overnight.</strong> What once needed an elaborate setup and lots of compute could now be done by a small team with a few GPUs and a public preference dataset. Within months the open-source community produced a crop of DPO-coached chat models, big labs wrote it into their own pipelines, and a whole family of "learn directly from preferences" methods appeared, each patching one of its weak spots.</p>
+<p>One honest caveat: DPO only studies the answer sheets it was handed; it never writes fresh drafts and asks for new verdicts, so on some hard tasks a carefully tuned version of the old method still wins.</p>
+
+<h2>Remember one thing</h2>
+<div class="tl">
+<p>The old way of coaching a chatbot trains a "judge" and then makes the model practice against it by trial and error — costly and unstable. DPO found the judge hiding inside the model itself — just look at which answer it favors more than its old self — so it trains directly on better/worse pairs, in one step.</p>
+</div>
+<p class="switch-hint">Want the derivation that makes the judge disappear, the loss, and the numbers? <a data-mode="deep">→ switch to the deep read</a></p>
+</div>
+
+<div class="mode mode-deep" hidden="">
+<h2>In one sentence</h2>
+<p class="lead">DPO (Direct Preference Optimization) shows that the RLHF objective — "maximize reward while staying close to a reference model" — <strong>has a closed-form optimum</strong>, so <strong>the reward can be rewritten in terms of the policy's own log-probability ratio</strong>; plug that into the standard pairwise model of human preference and the intractable normalizer cancels, collapsing "train a reward model + run PPO" into <strong>a single binary-classification-style loss that trains the policy directly on preference data</strong> — no sampling, no separate reward model, and results that match or beat PPO.</p>
+
+<h2>Glossary</h2>
+<div class="glossary">
+<ul>
+<li><strong>Language model / policy</strong>: a model that, given the preceding text, assigns a probability to each possible next word. In alignment it is called the "policy," written <code>π(y|x)</code>: the probability of producing answer y for prompt x.</li>
+<li><strong>Log-probability</strong>: the logarithm of a probability. A whole answer's log-probability is the sum over its tokens, computable in one forward pass.</li>
+<li><strong>SFT (supervised fine-tuning)</strong>: further training a pretrained model on human-written demonstrations so it first learns to "answer questions." The shared starting point of RLHF and DPO.</li>
+<li><strong>RLHF (reinforcement learning from human feedback)</strong>: the alignment pipeline SFT → train a reward model → optimize the policy with PPO (see this site's InstructGPT page).</li>
+<li><strong>Reward model</strong>: a separately trained network that gives any (prompt, answer) a single score, imitating human preference.</li>
+<li><strong>PPO (Proximal Policy Optimization)</strong>: a reinforcement-learning algorithm that has the policy generate, get rewarded, and update in small steps; notoriously sensitive to hyperparameters.</li>
+<li><strong>KL divergence</strong>: a number measuring how different two probability distributions are. Alignment uses it to penalize the new model for drifting from the reference model.</li>
+<li><strong>Reference model</strong>: usually a frozen copy of the SFT model, serving as "the old self" for comparison; it is never updated.</li>
+<li><strong>Bradley–Terry model (1952)</strong>: a classic pairwise-comparison model: the probability that A beats B is <code>σ(score_A − score_B)</code>, depending only on the score difference.</li>
+<li><strong>Sigmoid σ</strong>: an S-shaped function that squashes any real number into 0–1, commonly used to turn a "score gap" into a "probability."</li>
+</ul>
+</div>
+
+<h2>Where it sits</h2>
+<p>The authors are Stanford's Rafael Rafailov, Archit Sharma, and Eric Mitchell, with Stefano Ermon, Christopher Manning, and Chelsea Finn. It appeared on arXiv in May 2023 and at NeurIPS 2023, where it was an Outstanding Main Track Runner-Up. It builds on <strong>InstructGPT's three-step RLHF</strong> — precisely steps two and three are what it removes — and it spawned a whole family of "direct alignment algorithms": IPO, KTO, ORPO, SimPO, and more.</p>
+
+<h2>The problem and the motivation</h2>
+<p>RLHF turns a text-completer into an assistant, but it is heavy machinery. Step two trains <strong>a separate reward model</strong>; in step three, PPO has the model <strong>generate answers during training</strong>, send them to the reward model, compute advantages, and update — with <strong>four large models resident at once: the policy, the reference, the reward model, and a value network (critic)</strong>. PPO is also known for being <strong>unstable and hyperparameter-sensitive</strong>: get the learning rate, KL coefficient, or clipping threshold slightly wrong and you get reward hacking or divergence.</p>
+<p>Yet what all that complexity buys is simply: <strong>make the policy produce more of what people prefer, without straying far from the SFT model</strong>. The authors' question was blunt: <strong>if all you want at the end is a policy, isn't the intermediate reward model and the whole RL loop a detour?</strong></p>
+
+<h2>The core idea</h2>
+<p>All of DPO's novelty is one <strong>change of variables</strong>: stop treating the reward as a separate thing to learn, and <strong>express the reward through the policy</strong>. Take it in steps.</p>
+
+<h3>① The RLHF objective already has an answer</h3>
+<p>RLHF's third step optimizes <code>max E[r(x,y)] − β·KL(π ‖ π_ref)</code>. In words: <strong>collect reward, but pay a penalty for every bit you drift from the reference model</strong>; β sets the penalty strength. It was already known that this KL-constrained reward maximization <strong>has a closed-form optimum</strong>:</p>
+<p><code>π*(y|x) = π_ref(y|x) · exp(r(x,y)/β) / Z(x)</code></p>
+<p>In words: <strong>start from the reference model's probabilities and reweight them by reward</strong> — high-reward answers get amplified, low-reward ones suppressed, more aggressively the smaller β is. The denominator <code>Z(x)</code> (the partition function) sums the weights of every possible answer to normalize — <strong>a sum over all possible sentences, which you cannot compute</strong>. That is exactly why people did not use this formula directly and instead approximated it via PPO.</p>
+
+<h3>② Solve it backwards: reward = the policy's log-probability ratio</h3>
+<p>The key move is to solve the equation above for r:</p>
+<p><code>r(x,y) = β·log[π*(y|x) / π_ref(y|x)] + β·log Z(x)</code></p>
+<p>In words: <strong>an answer's reward equals "how much more the optimal model wants to say it than the reference does" (log, times β), plus a constant that depends only on the prompt, not on the answer.</strong> That is what the subtitle means — <em>your language model is secretly a reward model</em>: any policy, paired with the reference, implicitly defines a reward <code>r̂ = β·log(π_θ/π_ref)</code>.</p>
+<p>What about the uncomputable <code>Z(x)</code>? Look at the Bradley–Terry model used for human preferences: the probability that y_w beats y_l is <code>σ(r(x,y_w) − r(x,y_l))</code> — <strong>only the difference of two rewards for the same prompt</strong>. Both carry the identical <code>β·log Z(x)</code>, so <strong>it cancels on subtraction</strong>.</p>
+<figure>
+<svg viewBox="0 0 560 330" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="da" markerwidth="9" markerheight="9" refx="6" refy="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#7c8593"/></marker></defs>
+<rect x="20" y="14" width="520" height="54" rx="9" fill="rgba(255,255,255,0.03)" stroke="rgba(240,180,41,0.35)"/>
+<text x="34" y="36" fill="#f0b429" font-size="12.5" font-weight="700">① RLHF objective</text>
+<text x="34" y="56" fill="#b9c0ca" font-size="12" font-family="SF Mono,Menlo,monospace">max E[r(x,y)] − β·KL(π ‖ π_ref)</text>
+<line x1="280" y1="68" x2="280" y2="84" stroke="#7c8593" marker-end="url(#da)"/>
+<rect x="20" y="86" width="520" height="54" rx="9" fill="rgba(255,255,255,0.03)" stroke="rgba(240,180,41,0.35)"/>
+<text x="34" y="108" fill="#f0b429" font-size="12.5" font-weight="700">② Closed-form optimum (Z(x) is intractable)</text>
+<text x="34" y="128" fill="#b9c0ca" font-size="12" font-family="SF Mono,Menlo,monospace">π*(y|x) = π_ref(y|x) · exp(r/β) / Z(x)</text>
+<line x1="280" y1="140" x2="280" y2="156" stroke="#7c8593" marker-end="url(#da)"/>
+<rect x="20" y="158" width="520" height="54" rx="9" fill="rgba(240,180,41,0.08)" stroke="#f0b429"/>
+<text x="34" y="180" fill="#f0b429" font-size="12.5" font-weight="700">③ Invert: express reward via the policy (change of variables)</text>
+<text x="34" y="200" fill="#e7ebf1" font-size="12" font-family="SF Mono,Menlo,monospace">r(x,y) = β·log(π*/π_ref) + β·log Z(x)</text>
+<line x1="280" y1="212" x2="280" y2="228" stroke="#7c8593" marker-end="url(#da)"/>
+<rect x="20" y="230" width="520" height="86" rx="9" fill="rgba(232,121,75,0.12)" stroke="#e8794b"/>
+<text x="34" y="252" fill="#e8794b" font-size="12.5" font-weight="700">④ Plug into Bradley–Terry: only differences count, β·log Z(x) cancels</text>
+<text x="34" y="276" fill="#e7ebf1" font-size="11.5" font-family="SF Mono,Menlo,monospace">L = −log σ( β·log(π_θ(y_w)/π_ref(y_w))</text>
+<text x="110" y="296" fill="#e7ebf1" font-size="11.5" font-family="SF Mono,Menlo,monospace">− β·log(π_θ(y_l)/π_ref(y_l)) )</text>
+<text x="400" y="296" fill="#7c8593" font-size="11">← DPO loss</text>
+</svg>
+<figcaption>Figure · DPO's derivation chain: the RLHF objective has a closed-form optimum → invert it so "reward = the policy's log-ratio to the reference + a constant" → plug into pairwise comparison, the constant cancels, leaving a loss you can train directly.</figcaption>
+</figure>
+
+<h3>③ The resulting loss: a binary classification problem</h3>
+<p>So DPO's loss, for each triple in the preference dataset — prompt x, preferred answer y_w, dispreferred answer y_l — is:</p>
+<p><code>L_DPO = −log σ( β·log[π_θ(y_w|x)/π_ref(y_w|x)] − β·log[π_θ(y_l|x)/π_ref(y_l|x)] )</code></p>
+<p>In words: <strong>compute "how much more the new model wants to say the good answer than the reference does" minus "how much more it wants to say the bad one," and push that gap up</strong> — formally a logistic-regression-style binary loss. Every quantity is a log-probability of an existing answer, <strong>computable with forward passes: no new text generated, no reward model, no value network</strong>. The reference model's log-probabilities can even be precomputed once and cached.</p>
+
+<h3>④ What the gradient does: built-in "weight the mistakes"</h3>
+<p>Differentiating the loss, the authors write the gradient as a product: <strong>a weight × (raise the probability of y_w − lower the probability of y_l)</strong>. The weight is <code>σ(r̂(x,y_l) − r̂(x,y_w))</code> — <strong>the more wrongly the implicit reward ranks the pair (scoring the bad one above the good one), the bigger the weight; once the pair is ranked correctly with a margin, the weight goes to zero.</strong></p>
+<figure>
+<svg viewBox="0 0 560 230" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<line x1="60" y1="180" x2="520" y2="180" stroke="#5a6069"/>
+<line x1="60" y1="30" x2="60" y2="180" stroke="#5a6069"/>
+<line x1="290" y1="30" x2="290" y2="180" stroke="#3a3f47" stroke-dasharray="4 4"/>
+<path d="M60,40 C200,42 240,60 290,105 C340,150 380,170 520,174" fill="none" stroke="#f0b429" stroke-width="2.4"/>
+<text x="50" y="44" fill="#7c8593" font-size="11" text-anchor="end">1</text>
+<text x="50" y="184" fill="#7c8593" font-size="11" text-anchor="end">0</text>
+<text x="290" y="200" fill="#7c8593" font-size="11" text-anchor="middle">0</text>
+<text x="290" y="220" fill="#b9c0ca" font-size="11.5" text-anchor="middle">implicit reward gap r̂(y_w) − r̂(y_l)</text>
+<text x="30" y="110" fill="#b9c0ca" font-size="11.5" transform="rotate(-90 30 110)" text-anchor="middle">update weight</text>
+<text x="80" y="70" fill="#e8794b" font-size="12" font-weight="700">Ranked wrong: push hard</text>
+<text x="80" y="88" fill="#b9c0ca" font-size="11">bad one scored above good one</text>
+<text x="390" y="140" fill="#f0b429" font-size="12" font-weight="700">Ranked right: ease off</text>
+<text x="390" y="158" fill="#b9c0ca" font-size="11">bigger gap, smaller weight</text>
+</svg>
+<figcaption>Figure · The weight in DPO's gradient is a reversed sigmoid of the implicit reward gap: it pushes hard while the pair is still misranked and backs off automatically once it is ranked right.</figcaption>
+</figure>
+<p>Why does this weight matter? The authors checked: <strong>drop it and just blindly "raise the good, lower the bad" (unlikelihood-style training), and the model degenerates</strong> into producing nonsense. This weight, set jointly by β and the reference model, plays the role that the KL penalty plays in RLHF: <strong>stop once the gap is big enough; don't push forever.</strong></p>
+
+<h3>⑤ Why this parameterization loses nothing</h3>
+<p>A natural worry: does restricting the reward to the form <code>β·log(π/π_ref)</code> leave some rewards unrepresentable? The authors prove it does not. Bradley–Terry (and Plackett–Luce, for rankings over several answers) <strong>only sees reward differences</strong>: two rewards that differ by "some function of the prompt x alone" give identical preference probabilities and the identical RLHF-optimal policy — they belong to the same <strong>equivalence class</strong>. The authors show every equivalence class contains a member expressible as <code>β·log(π/π_ref)</code>. So DPO <strong>gives up no expressiveness; it optimizes the same objective as RLHF</strong>, merely solving it in a different set of variables — sidestepping the explicit reward and the reinforcement learning.</p>
+
+<h2>Key results</h2>
+<ul>
+<li><strong>Controlled sentiment generation (IMDb, GPT-2 large)</strong>: make continuations more positive, with an off-the-shelf sentiment classifier as the reward (so the "true" reward is known). On the reward-vs-KL-to-reference trade-off curve, <strong>DPO's frontier dominates PPO's</strong>, and even beats PPO trained on the ground-truth reward (PPO-GT) — it optimizes the objective more thoroughly for the same KL budget.</li>
+<li><strong>Summarization (Reddit TL;DR)</strong>: GPT-4 judges model summaries against the dataset's reference summaries. DPO wins about <strong>61%</strong> at sampling temperature 0, PPO about <strong>57%</strong> at its best temperature; DPO is also more robust across temperatures, while PPO degrades as temperature rises.</li>
+<li><strong>Single-turn dialogue (Anthropic HH, Pythia-2.8B)</strong>: DPO is the only computationally cheap method in the paper that <strong>improves over the human-chosen responses in the dataset</strong>, matching or beating the costly Best-of-128 baseline (sample 128, keep the best).</li>
+<li><strong>Out-of-distribution generalization</strong>: applied to CNN/DailyMail news after training on TL;DR, DPO still clearly beats PPO.</li>
+<li><strong>Trusting the judge</strong>: a separate human study found GPT-4's agreement with humans comparable to humans' agreement with each other, supporting GPT-4 as evaluator.</li>
+</ul>
+<p>To be fair: every model in these experiments is small (a few billion parameters at most), and the PPO baselines are the authors' own tuned implementations.</p>
+
+<h2>Why it mattered</h2>
+<p><strong>It turned preference alignment from an RL engineering project into supervised learning.</strong> Training needs two models (one frozen), one loss, and an offline preference dataset; compute and engineering costs collapsed, and academics and small teams could run alignment experiments at scale for the first time. Within months Hugging Face's Zephyr-7B, trained with DPO on the public UltraFeedback data, became a reference recipe for open chat models; Meta's <strong>Llama 3</strong> post-training also combined SFT, rejection sampling, and DPO.</p>
+<p>The deeper legacy is <strong>the viewpoint</strong>: "the policy is itself an implicit reward model" reframed alignment — reward modeling and policy optimization need not be separate. It seeded a family of direct alignment algorithms: <strong>IPO</strong> (fixing overfitting when preferences are near-deterministic), <strong>KTO</strong> (no pairs needed, just single "good/bad" labels), <strong>ORPO and SimPO</strong> (dropping the reference model too), plus online and iterative variants of DPO.</p>
+
+<h2>Limitations and criticism</h2>
+<ul>
+<li><strong>Offline, no exploration</strong>: DPO learns from a fixed dataset and never lets the current model generate new answers and receive feedback. If the data's distribution is far from the current policy's, the learned preferences may not cover what the model actually says. A systematic comparison by Xu et al. (ICML 2024) found that <strong>well-tuned PPO can beat DPO on dialogue and code tasks</strong>; online and iterative DPO aim to close exactly this gap.</li>
+<li><strong>Over-optimization still happens</strong>: no explicit reward model does not mean no gaming. Rafailov et al. later (2024) measured reward-hacking-like over-optimization curves in direct alignment algorithms too; Azar et al.'s IPO paper showed that when preferences are near-deterministic, DPO pushes probability ratios to extremes, effectively ignoring the KL constraint and overfitting.</li>
+<li><strong>Good answers can be pushed down too</strong>: the loss only asks that the gap between good and bad grow, not that the good answer's probability rise. In practice both likelihoods often <strong>fall together</strong>, the bad one just faster, which can hurt generation quality.</li>
+<li><strong>Length bias</strong>: longer answers are often preferred in the data, so DPO learns "longer wins"; Park et al. (2024) worked specifically on disentangling length from quality.</li>
+<li><strong>It inherits RLHF's root problems</strong>: it still aligns to annotators' preferences; sycophancy, bias, and "whose preferences?" are all still there — only the optimizer got simpler.</li>
+</ul>
+
+<h2>Crossovers</h2>
+<div class="crossx"><ul>
+<li><b>Statistical physics · the Boltzmann distribution and the partition function</b>: <code>π* ∝ π_ref·exp(r/β)</code> has exactly the Gibbs–Boltzmann shape: reward plays negative energy, β plays temperature, and Z(x) is the physicist's partition function (the paper borrows the name). Physicists have long known the partition function is hard to compute but <strong>the probability ratio of two states depends only on their energy difference</strong>, so Z drops out; the 1953 Metropolis sampling algorithm rests on exactly that. DPO's pairwise cancellation of Z(x) is the same trick. The difference: in physics the energy is given; here the "energy" is the thing being learned.</li>
+<li><b>Economics · Samuelson's revealed preference (1938)</b>: instead of asking consumers how much utility they get, infer preferences from what they actually choose; DPO likewise keeps no separate utility table and reads the implicit reward off what the policy prefers to say. Utility is pinned down only up to monotone transformation; the reward only up to an added prompt-only constant. Unlike consumers, the model faces no budget constraint, only the KL leash.</li>
+<li><b>Eastern philosophy · Wang Yangming's "unity of knowing and acting"</b>: the Ming philosopher held that "knowing is the beginning of acting, and acting is the completion of knowing" — true knowledge is not outside action. DPO says the reward that judges is not outside the policy; the policy is the knowing. The difference: Wang spoke of moral cultivation, while DPO's unity is a change of variables at the optimum of one KL-constrained objective.</li>
+<li><b>Psychology · Eleanor Gibson's perceptual learning (1969)</b>: Gibson argued perceptual learning works by differentiation — repeatedly contrasting similar stimuli until you notice the features that tell them apart — not by assigning each stimulus an absolute score. DPO, too, learns only from "which of this pair is better." Unlike Gibson's learner, which needs no external reward, every DPO pair carries a human label.</li>
+</ul></div>
+
+<h2>Ten takeaways</h2>
+<ol class="takeaways">
+<li>RLHF trains a separate reward model, then runs PPO while generating, keeping four large models resident — costly and unstable.</li>
+<li>DPO (Direct Preference Optimization), from Rafailov and colleagues at Stanford in 2023, collapses reward modeling and reinforcement learning into one step.</li>
+<li>KL-constrained reward maximization has a closed-form optimum: reweight the reference model's probabilities by exp(reward/β).</li>
+<li>The closed form is unusable directly because the partition function Z(x) sums over every possible answer and cannot be computed.</li>
+<li>Inverting the closed form, the reward equals β times the policy's log-probability ratio to the reference, plus a prompt-only constant.</li>
+<li>The Bradley–Terry preference model only sees reward differences, so the prompt-only constant cancels out.</li>
+<li>The DPO loss is a binary-classification-style loss over existing answers' log-probabilities: no sampling, no reward model, no value network.</li>
+<li>The DPO gradient is weighted by how badly the implicit reward misranks a pair; the naive unweighted version makes the model degenerate.</li>
+<li>DPO matched or beat PPO on sentiment, summarization, and dialogue, and later went into Zephyr and Llama 3 post-training.</li>
+<li>Being offline, over-optimization, and length bias are DPO's main weaknesses; well-tuned PPO still wins on some tasks.</li>
+</ol>
+</div>
+<footer>CS Papers Deep-Read · Reading this page ≈ the paper's core; for the full derivations, appendix proofs, and hyperparameters, go to the original.</footer>
+</div>
+<script>
+(function(){var KEY='cspapers-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script src="https://hub.cissychen.com/comments.js" defer></script>
+<script src="https://hub.cissychen.com/search.js" defer></script>
+<script src="https://hub.cissychen.com/index-button.js" defer></script>
+<script src="https://hub.cissychen.com/i18n-tts.js" defer></script>
+</body></html>
