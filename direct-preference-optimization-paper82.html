@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+
 <html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>DPO（直接偏好优化）：语言模型其实暗藏一个奖励模型 — IT 论文精读 Paper 82</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -43,72 +44,64 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 </style></head><body>
 <div class="container">
 <p class="top">IT 论文精读 · PAPER 82</p>
-<h1>DPO：你的语言模型，其实暗藏一个奖励模型</h1>
+<h1 data-tts="2d3dc8b5f1411cd3">DPO：你的语言模型，其实暗藏一个奖励模型</h1>
 <p class="sub">Rafailov, Sharma, Mitchell, Ermon, Manning, Finn · Stanford · NeurIPS 2023</p>
 <p class="langbar"><a href="direct-preference-optimization-paper82.en.html">EN →</a></p>
 <div class="modebar">
 <button data-mode="pop">科普版</button>
 <button data-mode="deep">精读版</button>
 </div>
-
 <div class="mode mode-pop">
-<h2>这篇论文干了什么？</h2>
+<h2 data-tts="2429fbf5c25c7316">这篇论文干了什么？</h2>
 <p>ChatGPT 这类聊天 AI，刚「读完互联网」时只会接话，得再<strong>调教一轮</strong>才懂得体贴地回答人。过去调教的标准做法叫 RLHF：先请人评判回答好坏、训出一个「评委」，再让模型对着评委反复试错。效果好，但<strong>又贵又难伺候</strong>。</p>
 <p>2023 年，斯坦福的一个团队提出 <strong>DPO（直接偏好优化）</strong>：评委不用请了，试错也不用了，<strong>拿着「这个回答比那个好」的成对例子，像做一套普通习题那样直接训练模型</strong>，效果和老办法打平甚至更好。此后一大批开源模型、包括 Meta 的 Llama 3，都把它用进了调教流程。</p>
-
-<h2>先说个怪事</h2>
+<h2 data-tts="a26146669e139117">先说个怪事</h2>
 <p>老办法的逻辑是：模型是「选手」，评委是另一个人，选手照评委的分数去练。DPO 发现了一件反直觉的事：<strong>选手心里本来就装着一个评委。</strong></p>
 <p>怎么读出来？看它<strong>「比起调教前的自己，变得更偏爱哪个回答」</strong>。调教前它对两个回答一视同仁，调教后它明显更爱说其中一个——这份「偏爱多出来的部分」，就是它心里的打分。既然评委就藏在选手身上，单独请评委就成了多余的一环。</p>
-
-<h2>新在哪</h2>
+<h2 data-tts="47b8ff6c636fe336">新在哪</h2>
 <p>老路像<strong>放风筝</strong>：模型先按自己的想法说一段话，评委打分，模型据此调整，再说、再打分……风稍大一点（某个设置没调好），风筝就飘走了——模型学会说讨好评委的空话，或者训练直接崩掉。</p>
 <p>新路像<strong>做一套现成的选择题</strong>：题目和「标准偏好」都提前印好了，模型不用自己出答卷，只要一题题对照着改。没有评委，没有边说边打分，训练稳得多。</p>
-
-<h2>怎么做到的</h2>
+<h2 data-tts="421bbc36ecdf88dc">怎么做到的</h2>
 <p>每道题有两份答卷：一份人更喜欢的，一份人不那么喜欢的。DPO 只定了一条规则：<strong>让模型对「好答卷」的偏爱，比原来的自己多一点；对「差答卷」的偏爱，比原来的自己少一点。</strong></p>
 <p>「比原来的自己」这四个字很关键，它像<strong>一根拴在旧我身上的绳子</strong>：模型可以往好的方向挪，但不能一路狂奔、把说话的本事都丢掉。绳子松紧有一个旋钮可调。</p>
 <p>还有一个聪明的地方：<strong>它自带「错题本」</strong>。哪道题模型已经分得清好坏，就轻轻带过；哪道题它还在把差的当成好的，就下重手多练。</p>
 <figure>
-<svg viewBox="0 0 560 220" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
-<defs><marker id="pa" markerwidth="9" markerheight="9" refx="6" refy="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"/></marker>
-<marker id="pg" markerwidth="9" markerheight="9" refx="6" refy="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#7c8593"/></marker></defs>
-<text x="20" y="30" fill="#7c8593" font-size="12.5" font-weight="700">老路 · RLHF</text>
-<rect x="20" y="42" width="120" height="52" rx="8" fill="rgba(255,255,255,0.03)" stroke="#5a6069"/>
-<text x="80" y="73" fill="#b9c0ca" font-size="12" text-anchor="middle">成对的好坏答卷</text>
-<rect x="190" y="42" width="120" height="52" rx="8" fill="rgba(255,255,255,0.03)" stroke="#5a6069"/>
-<text x="250" y="73" fill="#b9c0ca" font-size="12" text-anchor="middle">先训一个评委</text>
-<rect x="360" y="42" width="180" height="52" rx="8" fill="rgba(255,255,255,0.03)" stroke="#5a6069"/>
-<text x="450" y="64" fill="#b9c0ca" font-size="12" text-anchor="middle">模型说一段 → 评委打分</text>
-<text x="450" y="82" fill="#b9c0ca" font-size="12" text-anchor="middle">→ 再调 → 再说（反复）</text>
-<line x1="142" y1="68" x2="188" y2="68" stroke="#7c8593" stroke-width="1.6" marker-end="url(#pg)"/>
-<line x1="312" y1="68" x2="358" y2="68" stroke="#7c8593" stroke-width="1.6" marker-end="url(#pg)"/>
-<text x="20" y="140" fill="#f0b429" font-size="12.5" font-weight="700">新路 · DPO</text>
-<rect x="20" y="152" width="120" height="52" rx="8" fill="rgba(240,180,41,0.1)" stroke="#f0b429"/>
-<text x="80" y="183" fill="#f0b429" font-size="12" text-anchor="middle">成对的好坏答卷</text>
-<rect x="190" y="152" width="350" height="52" rx="8" fill="rgba(232,121,75,0.12)" stroke="#e8794b"/>
-<text x="365" y="174" fill="#e8794b" font-size="12.5" font-weight="700" text-anchor="middle">直接当习题练：好的多偏爱一点、差的少一点</text>
-<text x="365" y="193" fill="#b9c0ca" font-size="11.5" text-anchor="middle">（以「原来的自己」为参照，分错的题多练）</text>
-<line x1="142" y1="178" x2="188" y2="178" stroke="#e8794b" stroke-width="2" marker-end="url(#pa)"/>
+<svg font-family="-apple-system,sans-serif" viewbox="0 0 560 220" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="pa" markerheight="9" markerwidth="9" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"></path></marker>
+<marker id="pg" markerheight="9" markerwidth="9" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#7c8593"></path></marker></defs>
+<text fill="#7c8593" font-size="12.5" font-weight="700" x="20" y="30">老路 · RLHF</text>
+<rect fill="rgba(255,255,255,0.03)" height="52" rx="8" stroke="#5a6069" width="120" x="20" y="42"></rect>
+<text fill="#b9c0ca" font-size="12" text-anchor="middle" x="80" y="73">成对的好坏答卷</text>
+<rect fill="rgba(255,255,255,0.03)" height="52" rx="8" stroke="#5a6069" width="120" x="190" y="42"></rect>
+<text fill="#b9c0ca" font-size="12" text-anchor="middle" x="250" y="73">先训一个评委</text>
+<rect fill="rgba(255,255,255,0.03)" height="52" rx="8" stroke="#5a6069" width="180" x="360" y="42"></rect>
+<text fill="#b9c0ca" font-size="12" text-anchor="middle" x="450" y="64">模型说一段 → 评委打分</text>
+<text fill="#b9c0ca" font-size="12" text-anchor="middle" x="450" y="82">→ 再调 → 再说（反复）</text>
+<line marker-end="url(#pg)" stroke="#7c8593" stroke-width="1.6" x1="142" x2="188" y1="68" y2="68"></line>
+<line marker-end="url(#pg)" stroke="#7c8593" stroke-width="1.6" x1="312" x2="358" y1="68" y2="68"></line>
+<text fill="#f0b429" font-size="12.5" font-weight="700" x="20" y="140">新路 · DPO</text>
+<rect fill="rgba(240,180,41,0.1)" height="52" rx="8" stroke="#f0b429" width="120" x="20" y="152"></rect>
+<text fill="#f0b429" font-size="12" text-anchor="middle" x="80" y="183">成对的好坏答卷</text>
+<rect fill="rgba(232,121,75,0.12)" height="52" rx="8" stroke="#e8794b" width="350" x="190" y="152"></rect>
+<text fill="#e8794b" font-size="12.5" font-weight="700" text-anchor="middle" x="365" y="174">直接当习题练：好的多偏爱一点、差的少一点</text>
+<text fill="#b9c0ca" font-size="11.5" text-anchor="middle" x="365" y="193">（以「原来的自己」为参照，分错的题多练）</text>
+<line marker-end="url(#pa)" stroke="#e8794b" stroke-width="2" x1="142" x2="188" y1="178" y2="178"></line>
 </svg>
 <figcaption>图 · 老路要先训评委、再让模型对着评委反复试错；DPO 把同一批好坏答卷直接变成一套习题。</figcaption>
 </figure>
-
-<h2>带来了什么</h2>
+<h2 data-tts="7cea515d41efe9cc">带来了什么</h2>
 <p><strong>调教大模型的门槛一下子降了下来。</strong>一个小团队用几张显卡、一份公开的偏好数据就能做；开源社区几个月内涌出一批 DPO 调教的聊天模型，还带出一整个「直接从偏好学」的方法家族。</p>
 <p>诚实一句：DPO 只会反复研读手里那批现成答卷，不会自己写新答卷再请人评，所以在一些难任务上，调得足够好的老办法仍然更强。</p>
-
-<h2>一句话记住</h2>
+<h2 data-tts="795d41f48da26907">一句话记住</h2>
 <div class="tl">
 <p>老办法调教聊天 AI，要先训一个「评委」再让模型对着它反复试错，又贵又不稳。DPO 发现评委就藏在模型身上——看它比原来的自己更偏爱哪个回答即可——于是把好坏答卷直接当习题练，一步到位。</p>
 </div>
 <p class="switch-hint">想看那条「评委被消掉」的推导、损失函数和实验数字？ <a data-mode="deep">→ 切到精读版</a></p>
 </div>
-
 <div class="mode mode-deep" hidden="">
-<h2>一句话</h2>
+<h2 data-tts="ec015628f00437e6">一句话</h2>
 <p class="lead">DPO（Direct Preference Optimization，直接偏好优化）证明：RLHF 那个「最大化奖励、同时别离参考模型太远」的目标，<strong>最优解可以写成闭式</strong>，于是<strong>奖励可以反过来用策略自身的对数概率比来表示</strong>；把它代入人类偏好的成对比较模型后，难算的归一化项正好抵消，整个「训奖励模型 + PPO 强化学习」被压缩成<strong>一条在偏好数据上直接训练策略的二分类损失</strong>——不采样、不需要独立奖励模型，效果与 PPO 持平或更好。</p>
-
-<h2>Glossary · 术语表</h2>
+<h2 data-tts="e3e33c4a1cddb3f7">Glossary · 术语表</h2>
 <div class="glossary">
 <ul>
 <li><strong>语言模型 / 策略（language model / policy）</strong>：给定前文、给出每个下一个词的概率的模型。在对齐语境里把它叫「策略」，记作 <code>π(y|x)</code>：对提示 x 生成回答 y 的概率。</li>
@@ -123,82 +116,73 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 <li><strong>sigmoid 函数 σ</strong>：把任意实数压到 0 到 1 之间的 S 形函数，常用来把「分差」变成「概率」。</li>
 </ul>
 </div>
-
-<h2>坐标</h2>
+<h2 data-tts="46c705bb27a6b865">坐标</h2>
 <p>作者是斯坦福的 Rafael Rafailov、Archit Sharma、Eric Mitchell，与 Stefano Ermon、Christopher Manning、Chelsea Finn；2023 年 5 月挂上 arXiv，收于 NeurIPS 2023 并获杰出论文亚军（Outstanding Main Track Runner-Up）。它上承 <strong>InstructGPT 的 RLHF 三步法</strong>，要消掉的正是其中第二、三步；下启 IPO、KTO、ORPO、SimPO 等一整族「直接对齐算法（direct alignment algorithms）」。</p>
-
-<h2>问题与动机</h2>
+<h2 data-tts="f34ad37f600b9da1">问题与动机</h2>
 <p>RLHF 能把补全模型变成助手，但工程上很重。第二步要<strong>单独训一个奖励模型</strong>；第三步用 PPO 时，模型要<strong>边训练边生成</strong>回答、交奖励模型打分、再算优势更新——一次训练里同时驻留<strong>策略、参考模型、奖励模型、价值网络（critic）</strong>四个大模型。PPO 还以<strong>不稳定、超参数敏感</strong>著称：学习率、KL 系数、裁剪阈值稍不对，就可能奖励被「钻空子」或训练发散。</p>
 <p>可这套复杂度买来的东西，说到底只是：<strong>让策略多产出人偏爱的回答，同时别离 SFT 模型太远</strong>。作者的问题很直接：<strong>既然最终只要一个策略，中间那个奖励模型和那一整圈强化学习，是不是绕了远路？</strong></p>
-
-<h2>核心思想 / 方法</h2>
+<h2 data-tts="916f19e263f36f3b">核心思想 / 方法</h2>
 <p>DPO 的全部新意是一次<strong>换元（change of variables）</strong>：不再把奖励当作要单独学的东西，而是<strong>用策略来表示奖励</strong>。分三步看。</p>
-
-<h3>① RLHF 的目标其实有现成答案</h3>
+<h3 data-tts="04c2fefb81368faa">① RLHF 的目标其实有现成答案</h3>
 <p>RLHF 第三步优化的目标是：<code>max E[r(x,y)] − β·KL(π ‖ π_ref)</code>。白话：<strong>多拿奖励，但每偏离参考模型一分就罚一分</strong>，β 是罚的力度。这个目标早有人知道（KL 约束下的奖励最大化）<strong>存在闭式最优解</strong>：</p>
 <p><code>π*(y|x) = π_ref(y|x) · exp(r(x,y)/β) / Z(x)</code></p>
 <p>白话：<strong>在参考模型原本的概率上，按奖励高低「加权重新分配」</strong>——奖励高的回答被放大，低的被压低，β 越小放大得越狠。分母 <code>Z(x)</code>（配分函数，partition function）是把所有可能回答的权重加起来做归一化，<strong>要对所有可能的句子求和，根本算不出来</strong>。这正是过去不直接用这个公式、而要绕道 PPO 去逼近它的原因。</p>
-
-<h3>② 反过来解：奖励 = 策略的对数概率比</h3>
+<h3 data-tts="a6be18b180eafa3d">② 反过来解：奖励 = 策略的对数概率比</h3>
 <p>关键一步：把上式反解出 r：</p>
 <p><code>r(x,y) = β·log[π*(y|x) / π_ref(y|x)] + β·log Z(x)</code></p>
 <p>白话：<strong>一个回答的奖励，等于「最优模型比参考模型更想说它多少」（取对数再乘 β），外加一个只和提示有关、和回答无关的常数。</strong>这就是题目里那句话的意思——<em>你的语言模型其实暗藏一个奖励模型</em>：任何一个策略，配上参考模型，就隐含定义了一个奖励 <code>r̂ = β·log(π_θ/π_ref)</code>。</p>
 <p>那个算不出的 <code>Z(x)</code> 怎么办？看人类偏好用的 Bradley–Terry 模型：「回答 y_w 胜过 y_l」的概率是 <code>σ(r(x,y_w) − r(x,y_l))</code>，<strong>只看同一提示下两个奖励之差</strong>。两者的 <code>β·log Z(x)</code> 完全相同，<strong>一减就抵消了</strong>。</p>
 <figure>
-<svg viewBox="0 0 560 330" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
-<defs><marker id="da" markerwidth="9" markerheight="9" refx="6" refy="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#7c8593"/></marker></defs>
-<rect x="20" y="14" width="520" height="54" rx="9" fill="rgba(255,255,255,0.03)" stroke="rgba(240,180,41,0.35)"/>
-<text x="34" y="36" fill="#f0b429" font-size="12.5" font-weight="700">① RLHF 目标</text>
-<text x="34" y="56" fill="#b9c0ca" font-size="12" font-family="SF Mono,Menlo,monospace">max E[r(x,y)] − β·KL(π ‖ π_ref)</text>
-<line x1="280" y1="68" x2="280" y2="84" stroke="#7c8593" marker-end="url(#da)"/>
-<rect x="20" y="86" width="520" height="54" rx="9" fill="rgba(255,255,255,0.03)" stroke="rgba(240,180,41,0.35)"/>
-<text x="34" y="108" fill="#f0b429" font-size="12.5" font-weight="700">② 闭式最优解（Z(x) 无法计算）</text>
-<text x="34" y="128" fill="#b9c0ca" font-size="12" font-family="SF Mono,Menlo,monospace">π*(y|x) = π_ref(y|x) · exp(r/β) / Z(x)</text>
-<line x1="280" y1="140" x2="280" y2="156" stroke="#7c8593" marker-end="url(#da)"/>
-<rect x="20" y="158" width="520" height="54" rx="9" fill="rgba(240,180,41,0.08)" stroke="#f0b429"/>
-<text x="34" y="180" fill="#f0b429" font-size="12.5" font-weight="700">③ 反解：用策略表示奖励（换元）</text>
-<text x="34" y="200" fill="#e7ebf1" font-size="12" font-family="SF Mono,Menlo,monospace">r(x,y) = β·log(π*/π_ref) + β·log Z(x)</text>
-<line x1="280" y1="212" x2="280" y2="228" stroke="#7c8593" marker-end="url(#da)"/>
-<rect x="20" y="230" width="520" height="86" rx="9" fill="rgba(232,121,75,0.12)" stroke="#e8794b"/>
-<text x="34" y="252" fill="#e8794b" font-size="12.5" font-weight="700">④ 代入 Bradley–Terry：只看奖励差，β·log Z(x) 相减抵消</text>
-<text x="34" y="276" fill="#e7ebf1" font-size="11.5" font-family="SF Mono,Menlo,monospace">L = −log σ( β·log(π_θ(y_w)/π_ref(y_w))</text>
-<text x="110" y="296" fill="#e7ebf1" font-size="11.5" font-family="SF Mono,Menlo,monospace">− β·log(π_θ(y_l)/π_ref(y_l)) )</text>
-<text x="400" y="296" fill="#7c8593" font-size="11">← DPO 损失</text>
+<svg font-family="-apple-system,sans-serif" viewbox="0 0 560 330" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="da" markerheight="9" markerwidth="9" orient="auto" refx="6" refy="3"><path d="M0,0 L6,3 L0,6 Z" fill="#7c8593"></path></marker></defs>
+<rect fill="rgba(255,255,255,0.03)" height="54" rx="9" stroke="rgba(240,180,41,0.35)" width="520" x="20" y="14"></rect>
+<text fill="#f0b429" font-size="12.5" font-weight="700" x="34" y="36">① RLHF 目标</text>
+<text fill="#b9c0ca" font-family="SF Mono,Menlo,monospace" font-size="12" x="34" y="56">max E[r(x,y)] − β·KL(π ‖ π_ref)</text>
+<line marker-end="url(#da)" stroke="#7c8593" x1="280" x2="280" y1="68" y2="84"></line>
+<rect fill="rgba(255,255,255,0.03)" height="54" rx="9" stroke="rgba(240,180,41,0.35)" width="520" x="20" y="86"></rect>
+<text fill="#f0b429" font-size="12.5" font-weight="700" x="34" y="108">② 闭式最优解（Z(x) 无法计算）</text>
+<text fill="#b9c0ca" font-family="SF Mono,Menlo,monospace" font-size="12" x="34" y="128">π*(y|x) = π_ref(y|x) · exp(r/β) / Z(x)</text>
+<line marker-end="url(#da)" stroke="#7c8593" x1="280" x2="280" y1="140" y2="156"></line>
+<rect fill="rgba(240,180,41,0.08)" height="54" rx="9" stroke="#f0b429" width="520" x="20" y="158"></rect>
+<text fill="#f0b429" font-size="12.5" font-weight="700" x="34" y="180">③ 反解：用策略表示奖励（换元）</text>
+<text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="12" x="34" y="200">r(x,y) = β·log(π*/π_ref) + β·log Z(x)</text>
+<line marker-end="url(#da)" stroke="#7c8593" x1="280" x2="280" y1="212" y2="228"></line>
+<rect fill="rgba(232,121,75,0.12)" height="86" rx="9" stroke="#e8794b" width="520" x="20" y="230"></rect>
+<text fill="#e8794b" font-size="12.5" font-weight="700" x="34" y="252">④ 代入 Bradley–Terry：只看奖励差，β·log Z(x) 相减抵消</text>
+<text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11.5" x="34" y="276">L = −log σ( β·log(π_θ(y_w)/π_ref(y_w))</text>
+<text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11.5" x="110" y="296">− β·log(π_θ(y_l)/π_ref(y_l)) )</text>
+<text fill="#7c8593" font-size="11" x="400" y="296">← DPO 损失</text>
 </svg>
 <figcaption>图 · DPO 的推导链：RLHF 目标有闭式解 → 反解出「奖励 = 策略对参考的对数概率比 + 常数」→ 代入成对比较，常数抵消，只剩一条可直接训练的损失。</figcaption>
 </figure>
-
-<h3>③ 得到的损失：一道二分类题</h3>
+<h3 data-tts="7f4b5937c15de12c">③ 得到的损失：一道二分类题</h3>
 <p>于是 DPO 的损失（对偏好数据集里每个三元组：提示 x、更好回答 y_w、更差回答 y_l）就是：</p>
 <p><code>L_DPO = −log σ( β·log[π_θ(y_w|x)/π_ref(y_w|x)] − β·log[π_θ(y_l|x)/π_ref(y_l|x)] )</code></p>
 <p>白话：<strong>算出「新模型相对参考模型，对好回答多想说多少」减去「对差回答多想说多少」，希望这个差越大越好</strong>——形式上就是一个逻辑回归式的二分类损失。所有量都是现成回答的对数概率，<strong>做前向就能算，不需要生成新文本、不需要奖励模型、不需要价值网络</strong>。参考模型的对数概率甚至可以提前一次算好存起来。</p>
-
-<h3>④ 梯度在干嘛：自带的「错题加权」</h3>
+<h3 data-tts="47b9985210b3d969">④ 梯度在干嘛：自带的「错题加权」</h3>
 <p>对损失求梯度，作者把它写成三部分的乘积：<strong>一个权重 × （提高 y_w 的概率 − 降低 y_l 的概率）</strong>。权重是 <code>σ(r̂(x,y_l) − r̂(x,y_w))</code>——<strong>隐式奖励把这对排得越错（把差的估得比好的还高），权重越大；已经排对、拉开差距的，权重趋近零。</strong></p>
 <figure>
-<svg viewBox="0 0 560 230" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
-<line x1="60" y1="180" x2="520" y2="180" stroke="#5a6069"/>
-<line x1="60" y1="30" x2="60" y2="180" stroke="#5a6069"/>
-<line x1="290" y1="30" x2="290" y2="180" stroke="#3a3f47" stroke-dasharray="4 4"/>
-<path d="M60,40 C200,42 240,60 290,105 C340,150 380,170 520,174" fill="none" stroke="#f0b429" stroke-width="2.4"/>
-<text x="50" y="44" fill="#7c8593" font-size="11" text-anchor="end">1</text>
-<text x="50" y="184" fill="#7c8593" font-size="11" text-anchor="end">0</text>
-<text x="290" y="200" fill="#7c8593" font-size="11" text-anchor="middle">0</text>
-<text x="290" y="220" fill="#b9c0ca" font-size="11.5" text-anchor="middle">隐式奖励差 r̂(y_w) − r̂(y_l)</text>
-<text x="30" y="110" fill="#b9c0ca" font-size="11.5" transform="rotate(-90 30 110)" text-anchor="middle">更新权重</text>
-<text x="80" y="70" fill="#e8794b" font-size="12" font-weight="700">排错了：重练</text>
-<text x="80" y="88" fill="#b9c0ca" font-size="11">把差的估得比好的还高</text>
-<text x="390" y="140" fill="#f0b429" font-size="12" font-weight="700">已分清：少练</text>
-<text x="390" y="158" fill="#b9c0ca" font-size="11">差距越大，权重越小</text>
+<svg font-family="-apple-system,sans-serif" viewbox="0 0 560 230" xmlns="http://www.w3.org/2000/svg">
+<line stroke="#5a6069" x1="60" x2="520" y1="180" y2="180"></line>
+<line stroke="#5a6069" x1="60" x2="60" y1="30" y2="180"></line>
+<line stroke="#3a3f47" stroke-dasharray="4 4" x1="290" x2="290" y1="30" y2="180"></line>
+<path d="M60,40 C200,42 240,60 290,105 C340,150 380,170 520,174" fill="none" stroke="#f0b429" stroke-width="2.4"></path>
+<text fill="#7c8593" font-size="11" text-anchor="end" x="50" y="44">1</text>
+<text fill="#7c8593" font-size="11" text-anchor="end" x="50" y="184">0</text>
+<text fill="#7c8593" font-size="11" text-anchor="middle" x="290" y="200">0</text>
+<text fill="#b9c0ca" font-size="11.5" text-anchor="middle" x="290" y="220">隐式奖励差 r̂(y_w) − r̂(y_l)</text>
+<text fill="#b9c0ca" font-size="11.5" text-anchor="middle" transform="rotate(-90 30 110)" x="30" y="110">更新权重</text>
+<text fill="#e8794b" font-size="12" font-weight="700" x="80" y="70">排错了：重练</text>
+<text fill="#b9c0ca" font-size="11" x="80" y="88">把差的估得比好的还高</text>
+<text fill="#f0b429" font-size="12" font-weight="700" x="390" y="140">已分清：少练</text>
+<text fill="#b9c0ca" font-size="11" x="390" y="158">差距越大，权重越小</text>
 </svg>
 <figcaption>图 · DPO 梯度的权重是隐式奖励差的反 sigmoid：模型还把这对排错时下重手，排对之后自动收手。</figcaption>
 </figure>
 <p>为什么这个权重重要？作者做过对照：<strong>去掉权重、只是一味「提高好的、压低差的」（unlikelihood 式训练），模型会退化</strong>，开始产出无意义的文本。正是这个由 β 和参考模型共同决定的权重，起到了 RLHF 里 KL 惩罚的作用：<strong>差距够了就停，不无限推。</strong></p>
-
-<h3>⑤ 为什么这样表示不丢东西</h3>
+<h3 data-tts="46c7625eca50f9c0">⑤ 为什么这样表示不丢东西</h3>
 <p>一个自然的疑问：把奖励限制成 <code>β·log(π/π_ref)</code> 这种形式，会不会表示不了某些奖励？作者证明不会。Bradley–Terry（以及多选排序的 Plackett–Luce）模型本来就<strong>只认奖励之差</strong>：两个奖励若只差一个「只依赖提示 x 的函数」，它们给出的偏好概率和 RLHF 最优策略都完全相同，属于同一个<strong>等价类</strong>。作者证明每个等价类里都有一个能写成 <code>β·log(π/π_ref)</code> 的代表。所以 DPO <strong>没有牺牲表达能力，它和 RLHF 在优化同一个目标</strong>，只是换了一组变量来解——绕开了显式奖励和强化学习。</p>
-
-<h2>关键结果</h2>
+<h2 data-tts="43da3e2f6b6ce60b">关键结果</h2>
 <ul>
 <li><strong>受控情感生成（IMDb，GPT-2 large）</strong>：任务是让续写更正面，奖励用一个现成的情感分类器（因此「真实奖励」可知）。在「奖励 vs 与参考模型的 KL」这条权衡曲线上，<strong>DPO 的前沿全面优于 PPO</strong>，甚至优于直接拿真实奖励训练的 PPO（PPO-GT）——说明它在同样的 KL 预算下把目标优化得更彻底。</li>
 <li><strong>摘要（Reddit TL;DR）</strong>：以 GPT-4 判断「模型摘要 vs 数据集参考摘要」的胜率。DPO 在采样温度 0 时胜率约 <strong>61%</strong>，PPO 在其最佳温度下约 <strong>57%</strong>；而且 DPO 在不同温度下更稳，PPO 升温后掉得快。</li>
@@ -207,12 +191,10 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 <li><strong>评测可信度</strong>：作者另做了人工评估，发现 GPT-4 与人的一致率和人与人之间的一致率相当，以此支撑用 GPT-4 当裁判。</li>
 </ul>
 <p>需要诚实说明：这些实验的模型规模都不大（最大约数十亿参数），对比的 PPO 也是作者自己调的实现。</p>
-
-<h2>为什么重要 / 影响</h2>
+<h2 data-tts="9a89a2ce8e221138">为什么重要 / 影响</h2>
 <p><strong>它把偏好对齐从「强化学习工程」变成了「监督学习」。</strong>训练只需两个模型（其一冻结）、一条损失、一份离线偏好数据，算力和工程门槛骤降，学术界和小团队第一次能大规模做对齐实验。几个月内 HuggingFace 的 Zephyr-7B 用 DPO 在公开的 UltraFeedback 数据上训成，成为开源聊天模型的标杆配方；Meta 的 <strong>Llama 3</strong> 后训练也采用了 SFT + 拒绝采样 + DPO 的组合。</p>
 <p>更深远的是<strong>那个视角</strong>：「策略本身就是隐式奖励模型」让人重新理解对齐——奖励建模和策略优化不必分家。由此长出一整族直接对齐算法：<strong>IPO</strong>（修正偏好确定时的过拟合）、<strong>KTO</strong>（不要成对数据，只要「好/不好」单条标签）、<strong>ORPO、SimPO</strong>（连参考模型都去掉），以及在线 / 迭代版 DPO。</p>
-
-<h2>局限与批评</h2>
+<h2 data-tts="beacbc540e98eb98">局限与批评</h2>
 <ul>
 <li><strong>离线、不探索</strong>：DPO 只在固定数据集上学，不让当前模型生成新回答并获得反馈。数据若和当前策略的分布差得远，学到的偏好就难以覆盖模型真正会说的话。Xu 等（ICML 2024）的系统对比发现，<strong>调得好的 PPO 在对话和代码等任务上可以胜过 DPO</strong>；后来的在线 / 迭代 DPO 正是在补这一块。</li>
 <li><strong>仍会过度优化</strong>：没有显式奖励模型，不等于没有「钻空子」。Rafailov 等后来（2024）测到，直接对齐算法同样会出现类似 reward hacking 的过度优化曲线；Azar 等的 IPO 指出，当偏好接近确定时，DPO 会把概率比推向极端、忽略 KL 约束而过拟合。</li>
@@ -220,16 +202,14 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 <li><strong>长度偏置</strong>：偏好数据里长回答常更受欢迎，DPO 会学会「写长就赢」；Park 等（2024）专门做了长度与质量的解耦。</li>
 <li><strong>继承 RLHF 的根本问题</strong>：它对齐的仍是标注者的偏好，谄媚、偏见、「谁的偏好」等问题一个都没少，只是换了更省事的优化器。</li>
 </ul>
-
-<h2>越界 · 跨学科的联想</h2>
+<h2 data-tts="c222d7417964d714">越界 · 跨学科的联想</h2>
 <div class="crossx"><ul>
 <li><b>统计物理 · 玻尔兹曼分布与配分函数</b>：<code>π* ∝ π_ref·exp(r/β)</code> 正是吉布斯—玻尔兹曼分布的形状：奖励扮演负能量，β 扮演温度，Z(x) 就是物理里的配分函数（论文也沿用了这个名字）。物理学家早知道，配分函数难算，但<strong>两个状态的概率之比只取决于能量差</strong>，Z 自动约掉；1953 年的 Metropolis 抽样算法就靠这一点绕过 Z。DPO 用成对比较约掉 Z(x)，是同一个窍门。不像在于，物理里的能量是给定的，这里的「能量」本身就是要学的东西。</li>
 <li><b>经济学 · 萨缪尔森的显示偏好（1938）</b>：不去问消费者效用多少，而从他实际怎么选来反推偏好；DPO 也不单独建效用表，从策略「更愿意说什么」里读出隐式奖励。效用只能定到单调变换为止，奖励也只能定到「加一个只依赖提示的常数」为止。不像在于，消费者有预算约束，模型的约束是那条 KL 绳子。</li>
 <li><b>东方哲学 · 王阳明「知行合一」</b>：《传习录》说「知是行之始，行是知之成」，真知不在行之外；DPO 说评判好坏的奖励不在策略之外，策略本身就是那份「知」。不像在于，王阳明讲的是心性修养，DPO 的合一只是 KL 约束目标最优解处的一个数学换元。</li>
 <li><b>心理学 · 埃莉诺·吉布森的知觉学习（1969）</b>：吉布森认为知觉学习靠「分化」：反复对比相近的刺激，学会注意区分它们的特征，而不是给每个刺激打绝对分。DPO 也只从「这对里哪个更好」的对比中学习。不像在于，吉布森强调无需外部奖赏，DPO 的每一对都带人工标签。</li>
 </ul></div>
-
-<h2>十条要点</h2>
+<h2 data-tts="5064a974ca67895c">十条要点</h2>
 <ol class="takeaways">
 <li>RLHF 要单独训奖励模型，再用 PPO 边生成边优化，同时驻留四个大模型，又贵又不稳。</li>
 <li>DPO（直接偏好优化）由斯坦福 Rafailov 等在 2023 年提出，把奖励建模和强化学习压成一步。</li>
@@ -248,9 +228,9 @@ footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.1
 <script>
 (function(){var KEY='cspapers-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
 </script>
-<script src="https://hub.cissychen.com/comments.js" defer></script>
-<script src="https://hub.cissychen.com/search.js" defer></script>
-<script src="https://hub.cissychen.com/index-button.js" defer></script>
-<script src="https://hub.cissychen.com/i18n-tts.js" defer></script>
-<script src="https://hub.cissychen.com/lightbox.js" defer></script>
+<script defer="" src="https://hub.cissychen.com/comments.js"></script>
+<script defer="" src="https://hub.cissychen.com/search.js"></script>
+<script defer="" src="https://hub.cissychen.com/index-button.js"></script>
+<script defer="" src="https://hub.cissychen.com/i18n-tts.js"></script>
+<script defer="" src="https://hub.cissychen.com/lightbox.js"></script>
 </body></html>
