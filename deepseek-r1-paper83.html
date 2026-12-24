@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>DeepSeek-R1：用可验证奖励的强化学习激发推理能力 — IT 论文精读 Paper 83</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display","Noto Sans SC",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#f0b429;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#f0b429 0%,#e8794b 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#f0b429;text-decoration:none;border:1px solid rgba(240,180,41,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#f0b429;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(240,180,41,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#f5c451;font-style:normal}
+code{background:#171b21;color:#f5c451;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(240,180,41,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(240,180,41,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#f0b429,#e8794b);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#f0b429;text-decoration:none;border-bottom:1px dashed rgba(240,180,41,0.5);cursor:pointer}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(240,180,41,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.tl{background:rgba(240,180,41,0.06);border-left:3px solid #f0b429;border-radius:6px;padding:14px 18px;margin-top:10px}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.16);font-size:0.82rem;color:#5a6069}
+.crossx{border:1px solid rgba(232,121,75,.32);border-radius:12px;padding:6px 22px;margin:22px 0;background:rgba(232,121,75,.05)}
+.crossx ul{list-style:none;margin-left:0}
+.crossx li{margin:14px 0;font-size:.95rem}
+.crossx b{color:#e8794b}
+.takeaways{counter-reset:tk;list-style:none;margin:18px 0 0;padding:0;border:1px solid rgba(240,180,41,.3);border-radius:12px;background:rgba(240,180,41,.04)}
+.takeaways li{counter-increment:tk;position:relative;margin:0;padding:11px 18px 11px 52px;border-top:1px solid rgba(240,180,41,.12);font-size:.96rem;line-height:1.75}
+.takeaways li:first-child{border-top:none}
+.takeaways li::before{content:counter(tk,decimal-leading-zero);position:absolute;left:18px;top:12px;font-family:"SF Mono",Menlo,monospace;font-size:.78rem;color:#f0b429}
+</style></head><body>
+</head><body>
+<div class="container">
+<p class="top">IT 论文精读 · PAPER 83</p>
+<h1>DeepSeek-R1：只给对错，模型自己学会了「慢慢想」</h1>
+<p class="sub">DeepSeek-AI · arXiv 2501.12948 · 2025 年 1 月（同年 9 月刊于 Nature）</p>
+<p class="langbar"><a href="deepseek-r1-paper83.en.html">EN →</a></p>
+<div class="modebar">
+<button data-mode="pop">科普版</button>
+<button data-mode="deep">精读版</button>
+</div>
+
+<div class="mode mode-pop">
+<h2>这篇论文干了什么？</h2>
+<p>你可能用过 ChatGPT 或 DeepSeek 的「深度思考」：AI 不马上回答，先吐出一大段「嗯……等等，这里好像不对……」的草稿，再给结论。这种<strong>先想再答</strong>的本事，2024 年由 OpenAI 的 o1 率先展示，但做法一直保密。</p>
+<p>2025 年 1 月，中国公司深度求索发布了 <strong>DeepSeek-R1</strong>，把这套本事的<strong>训练配方连同模型本身一起公开</strong>，数学和编程成绩和 o1 打平。核心发现只有一句：<strong>只告诉模型「最后答案对不对」，它自己就学会了长时间思考、检查和推翻重来。</strong></p>
+
+<h2>先说个怪事</h2>
+<p>研究者没有给模型看过任何一道「示范解题过程」，也没有人教它「做完要验算」。他们只做了一件事：出数学题和编程题，<strong>答对给分，答错不给</strong>。</p>
+<p>练着练着，模型的草稿越写越长；某天，它在草稿里写下了一句：<strong>「等等，等等。这是个值得标记的顿悟时刻。」</strong>然后回头重算。没人教它说这句话——反思这个习惯，是被「只看对错」的打分<strong>逼出来的</strong>。</p>
+
+<h2>新在哪</h2>
+<p>以前教 AI 推理，像<strong>请家教手把手带</strong>：准备大量人写的标准解题步骤，让模型照着抄、照着学。家教贵，而且学生最多学到家教的水平。</p>
+<p>DeepSeek-R1 的做法像<strong>把孩子扔进题海、只发标准答案</strong>：怎么想随你，对了就奖励。听上去粗暴，但正因为没人规定「该怎么想」，模型反而摸索出了人没教过的思路——比如遇到难题<strong>自动多想一会儿</strong>。</p>
+
+<h2>怎么做到的</h2>
+<p>关键是<strong>「同题比赛」</strong>。每道题，让模型独立做十几遍。有的对、有的错。然后<strong>比本组平均水平好的那几份，就多学一点它的写法；比平均差的，就少学一点</strong>。不需要另请一位老师给每份答卷打细分——同一道题的「同学们」互相就是参照物。</p>
+<p>打分只用<strong>机器能自动核对的规则</strong>：数学看最终答案对不对，代码拿去跑测试。规则没法被讨好，模型就钻不了空子，只能真去想对。</p>
+<figure>
+<svg viewBox="0 0 560 230" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="pa" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"/></marker></defs>
+<rect x="16" y="86" width="96" height="52" rx="8" fill="rgba(240,180,41,0.1)" stroke="#f0b429"/>
+<text x="64" y="110" fill="#f0b429" font-size="12.5" font-weight="700" text-anchor="middle">一道题</text>
+<text x="64" y="127" fill="#b9c0ca" font-size="11" text-anchor="middle">做十几遍</text>
+<g font-size="11.5" text-anchor="middle">
+<rect x="160" y="20" width="150" height="34" rx="6" fill="rgba(240,180,41,0.12)" stroke="#f0b429"/><text x="235" y="42" fill="#f0b429">草稿 A · 答对 ✓</text>
+<rect x="160" y="66" width="150" height="34" rx="6" fill="rgba(255,255,255,0.03)" stroke="#5a6069"/><text x="235" y="88" fill="#7c8593">草稿 B · 答错 ✗</text>
+<rect x="160" y="112" width="150" height="34" rx="6" fill="rgba(240,180,41,0.12)" stroke="#f0b429"/><text x="235" y="134" fill="#f0b429">草稿 C · 答对 ✓</text>
+<rect x="160" y="158" width="150" height="34" rx="6" fill="rgba(255,255,255,0.03)" stroke="#5a6069"/><text x="235" y="180" fill="#7c8593">草稿 D · 答错 ✗</text>
+</g>
+<line x1="114" y1="112" x2="156" y2="37" stroke="#7c8593" stroke-width="1.2"/>
+<line x1="114" y1="112" x2="156" y2="83" stroke="#7c8593" stroke-width="1.2"/>
+<line x1="114" y1="112" x2="156" y2="129" stroke="#7c8593" stroke-width="1.2"/>
+<line x1="114" y1="112" x2="156" y2="175" stroke="#7c8593" stroke-width="1.2"/>
+<line x1="316" y1="106" x2="356" y2="106" stroke="#e8794b" stroke-width="2" marker-end="url(#pa)"/>
+<rect x="362" y="52" width="184" height="108" rx="8" fill="rgba(232,121,75,0.12)" stroke="#e8794b"/>
+<text x="454" y="78" fill="#e8794b" font-size="12.5" font-weight="700" text-anchor="middle">和本组平均比</text>
+<text x="454" y="102" fill="#f0b429" font-size="11.5" text-anchor="middle">高于平均 → 多学这种想法</text>
+<text x="454" y="122" fill="#7c8593" font-size="11.5" text-anchor="middle">低于平均 → 少学这种想法</text>
+<text x="454" y="146" fill="#b9c0ca" font-size="11" text-anchor="middle">不用老师逐步批改</text>
+<text x="280" y="218" fill="#7c8593" font-size="11" text-anchor="middle">对错由规则自动判：数学核对答案，代码跑测试</text>
+</svg>
+<figcaption>图 · 同一道题做多遍，对的那几份和「本组平均」相比多得分，模型就朝它们的写法挪一点。</figcaption>
+</figure>
+<p>最后，大模型写下的几十万份好草稿被拿去<strong>教小模型</strong>，效果远比让小模型自己在题海里摸索强。</p>
+
+<h2>带来了什么</h2>
+<p><strong>「会思考的 AI」从一家公司的秘方，变成了人人能复现的公开配方。</strong>模型权重免费开放，发布一周内登上美国应用商店榜首，还引发了英伟达股价单日大跌；全球的实验室几个月内纷纷照着这条路训练自己的推理模型。</p>
+<p>诚实一句：这招只在「有标准答案」的题上灵，写作、闲聊这类没法自动判对错的事，仍得靠人来教。</p>
+
+<h2>一句话记住</h2>
+<div class="tl">
+<p>不教解法、只给对错，再让模型同一道题跟自己比赛，它就自己学会了多想、验算、推翻重来——DeepSeek-R1 把这套配方和模型一起公开了。</p>
+</div>
+<p class="switch-hint">想看 GRPO 怎么省掉评论家网络、四阶段训练流水线和完整成绩表？ <a data-mode="deep">→ 切到精读版</a></p>
+</div>
+
+<div class="mode mode-deep" hidden="">
+<h2>一句话</h2>
+<p class="lead">DeepSeek-R1 证明：在一个足够强的预训练基座上，<strong>不用任何人写的推理示范，只用「答案是否正确」这种可自动核验的规则奖励做大规模强化学习</strong>（配合省掉价值网络的 GRPO 算法），模型就会<strong>自发长出长思维链、自我验证与回溯</strong>；再补上少量冷启动数据与多阶段训练，得到与 OpenAI o1 相当的开源推理模型，并能把这份能力<strong>蒸馏</strong>进小模型。</p>
+
+<h2>Glossary · 术语表</h2>
+<div class="glossary">
+<ul>
+<li><strong>基座模型（base model）</strong>：只做过「预测下一个词」预训练、没调教过的大模型。本文的基座是 DeepSeek-V3-Base，一个总参数 6710 亿、每个词只激活约 370 亿参数的混合专家模型。</li>
+<li><strong>混合专家（MoE, mixture of experts）</strong>：模型里有很多「专家」子网络，每个词只路由给其中几个，总参数很大但单次计算量小。</li>
+<li><strong>思维链（CoT, chain of thought）</strong>：模型在给最终答案前先写出中间推理步骤。长思维链指动辄几千上万个词的推理草稿。</li>
+<li><strong>词元（token）</strong>：模型读写文字的最小单位，大致是一个词或半个词、一个汉字左右。</li>
+<li><strong>监督微调（SFT, supervised fine-tuning）</strong>：拿「输入 → 标准输出」的样例继续训练，让模型模仿。</li>
+<li><strong>强化学习（RL, reinforcement learning）</strong>：模型自己生成结果、拿到奖励分，再调整自己去多拿分；不需要标准过程，只需要评分。</li>
+<li><strong>PPO（Proximal Policy Optimization，近端策略优化）</strong>：大模型强化学习最常用的算法，每次只让模型小步更新；它需要一个和主模型同等大小的<strong>价值网络（critic）</strong>来估「这一步预计能拿多少分」。</li>
+<li><strong>奖励模型（reward model）</strong>：一个单独训练的神经网络，给回答打分、模仿人的偏好（见本站 InstructGPT、DPO 两篇）。</li>
+<li><strong>KL 散度（KL divergence）</strong>：衡量两个概率分布差多远，常用作惩罚，防止训练中的模型离原模型太远。</li>
+<li><strong>蒸馏（distillation）</strong>：用大模型生成的输出去训练小模型，让小模型学到大模型的本事。</li>
+<li><strong>pass@1 / cons@64</strong>：评测指标。pass@1 是「答一次就对」的比例（本文通过多次采样取平均估计）；cons@64 是采 64 个答案、取多数票后的正确率。</li>
+</ul>
+</div>
+
+<h2>坐标</h2>
+<p>作者署名为 DeepSeek-AI（深度求索，杭州），2025 年 1 月 20 日随模型权重以 MIT 许可证发布，同年 9 月以《DeepSeek-R1 incentivizes reasoning in LLMs through reinforcement learning》为题刊于 <strong>Nature</strong>。它的直接前身是 OpenAI 2024 年 9 月发布的 <strong>o1</strong>（展示了能力、未公开方法）和自家 2024 年的 <strong>DeepSeekMath</strong>（首次提出 GRPO）。同期对读的是 Google 的 Snell 等《Scaling LLM Test-Time Compute Optimally》（2024）：它从另一侧证明，<strong>推理时多花计算</strong>可以比单纯把模型做大更划算。</p>
+
+<h2>问题与动机</h2>
+<p>到 2024 年，大模型主要靠<strong>把预训练做大</strong>（见本站 Scaling Laws 一篇），边际收益越来越贵。o1 指出了第二条轴：<strong>让模型回答前「想更久」</strong>，数学、编程成绩大涨。但怎么教会模型想更久，外界没有公开答案。</p>
+<p>当时开源社区尝试的几条路都很重：</p>
+<ul>
+<li><strong>靠人写示范</strong>：收集大量带完整推理步骤的标注做 SFT。贵，而且模型的上限被示范者锁住。</li>
+<li><strong>过程奖励模型（PRM, process reward model）</strong>：训练一个网络给推理的<strong>每一步</strong>打分。可「一步」怎么切、中间步骤对不对都很难界定，而且神经网络打分器会被模型<strong>钻空子（reward hacking）</strong>：学会讨好打分器而不是真的做对。</li>
+<li><strong>蒙特卡洛树搜索（MCTS）</strong>：像 AlphaGo 那样在推理步骤上做树搜索。但文字的每一步可选项远多于棋盘，搜索空间爆炸。</li>
+</ul>
+<p>DeepSeek 想验证一个更激进的假设：<strong>如果只用最终结果的对错做奖励、不给任何过程监督，推理能力能不能自己长出来？</strong></p>
+
+<h2>核心思想 / 方法</h2>
+<p>全文真正的新东西有三块：<strong>① 纯 RL 的 R1-Zero 实验与它暴露出的「涌现」；② 让这件事便宜可行的 GRPO 与规则奖励；③ 把粗糙的 R1-Zero 打磨成可用产品、再蒸馏给小模型的多阶段流水线。</strong></p>
+
+<h3>① R1-Zero：直接在基座上做强化学习</h3>
+<p>研究者跳过 SFT，直接对 DeepSeek-V3-Base 做 RL。给它的只有一个极简模板：「先把推理过程写在 <code>&lt;think&gt;…&lt;/think&gt;</code> 里，再把答案写在 <code>&lt;answer&gt;…&lt;/answer&gt;</code> 里」。<strong>作者刻意不在模板里写「要反思」「要分步」之类的内容</strong>，好观察模型自己会长出什么。</p>
+<p>奖励只有两种，全部是<strong>规则</strong>，不是神经网络：</p>
+<ul>
+<li><strong>准确率奖励</strong>：数学题要求把最终答案按指定格式（如方框内）写出，与标准答案比对；编程题交给编译器跑预设测试用例。</li>
+<li><strong>格式奖励</strong>：思考过程是否规规矩矩放在 think 标签里。</li>
+</ul>
+<p>作者明确说明为什么不用神经奖励模型：<strong>大规模 RL 里它会被钻空子</strong>，而且要反复重训，耗资源、让流程更复杂。这类「答案能被程序核验」的奖励后来被社区统称为 <strong>RLVR</strong>（reinforcement learning with verifiable rewards，可验证奖励强化学习，该名称出自 AI2 的 Tülu 3）。</p>
+<p>结果：AIME 2024（美国数学邀请赛题）pass@1 从训练开始时的 <strong>15.6% 涨到 71.0%</strong>，多数投票（cons@64）达到 <strong>86.7%</strong>，与 o1-0912 相当。更引人注目的是训练曲线背后的行为：</p>
+<ul>
+<li><strong>思考越来越长</strong>：没人要求，模型的平均回答长度随训练步数持续增长，从几百个词元涨到上万个。它自己「发现」了多花推理时间能提高正确率。</li>
+<li><strong>反思与回溯涌现</strong>：草稿里自发出现「重新检查前面的步骤」「换一种解法」等行为。论文展示了一个中间检查点在解方程时写下「Wait, wait. Wait. That's an aha moment I can flag here.」并回头重算——作者称之为<strong>「顿悟时刻」（aha moment）</strong>。</li>
+</ul>
+<figure>
+<svg viewBox="0 0 560 230" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<line x1="60" y1="190" x2="530" y2="190" stroke="#5a6069"/>
+<line x1="60" y1="190" x2="60" y2="24" stroke="#5a6069"/>
+<text x="295" y="216" fill="#7c8593" font-size="11.5" text-anchor="middle">RL 训练步数 →</text>
+<text x="24" y="108" fill="#7c8593" font-size="11.5" text-anchor="middle" transform="rotate(-90 24 108)">示意（相对值）</text>
+<path d="M60,182 C140,176 200,160 260,140 C330,116 420,72 520,40" fill="none" stroke="#e8794b" stroke-width="2.4"/>
+<path d="M60,168 C120,120 180,96 260,82 C340,70 430,62 520,58" fill="none" stroke="#f0b429" stroke-width="2.4"/>
+<text x="528" y="132" fill="#e8794b" font-size="12" font-weight="700" text-anchor="end">平均回答长度：几百 → 上万词元</text>
+<text x="240" y="62" fill="#f0b429" font-size="12" font-weight="700">AIME pass@1：15.6% → 71.0%</text>
+<circle cx="300" cy="128" r="5" fill="#0f1216" stroke="#e8794b" stroke-width="2"/>
+<text x="250" y="172" fill="#b9c0ca" font-size="11">中途出现「Wait… aha moment」式反思</text>
+</svg>
+<figcaption>图 · R1-Zero 训练中，正确率和思考长度一起上涨；曲线形状为示意，端点数字来自论文。</figcaption>
+</figure>
+<p>R1-Zero 的毛病也很明显：<strong>可读性差、中英文混杂</strong>，草稿常常不像给人看的东西。这正是第 ③ 步要解决的。</p>
+
+<h3>② GRPO：用「同题小组的平均分」代替价值网络</h3>
+<p>标准 PPO 要一个和主模型差不多大的价值网络，去估「这个回答预计该得多少分」，再用「实际得分 − 预估」作为<strong>优势（advantage）</strong>决定往哪个方向、调多少。对 6710 亿参数的模型，再养一个同等规模的价值网络极其昂贵，而且长推理里逐词估值本身就不准。</p>
+<p><strong>GRPO（Group Relative Policy Optimization，组相对策略优化）</strong>的办法很朴素：对每道题 q，用当前模型采样一组 G 个回答，各自拿到规则奖励 r₁…r_G，然后</p>
+<p><code>Aᵢ = (rᵢ − mean(r₁…r_G)) / std(r₁…r_G)</code></p>
+<p>白话：<strong>一个回答好不好，不跟一个学出来的「预期」比，而跟同一道题的兄弟回答比</strong>。高于组平均的被鼓励，低于的被抑制；除以标准差是把不同题目的分数尺度拉齐。之后照 PPO 的样子更新：对每个回答的概率比做裁剪（每步别改太猛），再加一项与参考模型的 KL 惩罚（别离原模型太远）。</p>
+<figure>
+<svg viewBox="0 0 560 250" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="ga" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"/></marker>
+<marker id="gg" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#7c8593"/></marker></defs>
+<text x="20" y="26" fill="#7c8593" font-size="12.5" font-weight="700">PPO</text>
+<rect x="20" y="36" width="96" height="44" rx="7" fill="rgba(255,255,255,0.03)" stroke="#5a6069"/><text x="68" y="63" fill="#b9c0ca" font-size="11.5" text-anchor="middle">策略模型</text>
+<rect x="160" y="36" width="96" height="44" rx="7" fill="rgba(255,255,255,0.03)" stroke="#5a6069"/><text x="208" y="63" fill="#b9c0ca" font-size="11.5" text-anchor="middle">一个回答</text>
+<rect x="300" y="36" width="110" height="44" rx="7" fill="rgba(255,255,255,0.03)" stroke="#5a6069"/><text x="355" y="55" fill="#b9c0ca" font-size="11" text-anchor="middle">价值网络估预期</text><text x="355" y="70" fill="#7c8593" font-size="10.5" text-anchor="middle">（同等规模，要训练）</text>
+<rect x="446" y="36" width="108" height="44" rx="7" fill="rgba(255,255,255,0.03)" stroke="#5a6069"/><text x="496" y="55" fill="#b9c0ca" font-size="11" text-anchor="middle">优势 =</text><text x="496" y="70" fill="#b9c0ca" font-size="11" text-anchor="middle">得分 − 预期</text>
+<line x1="118" y1="58" x2="156" y2="58" stroke="#7c8593" stroke-width="1.5" marker-end="url(#gg)"/>
+<line x1="258" y1="58" x2="296" y2="58" stroke="#7c8593" stroke-width="1.5" marker-end="url(#gg)"/>
+<line x1="412" y1="58" x2="446" y2="58" stroke="#7c8593" stroke-width="1.5" marker-end="url(#gg)"/>
+<text x="20" y="122" fill="#f0b429" font-size="12.5" font-weight="700">GRPO</text>
+<rect x="20" y="150" width="96" height="44" rx="7" fill="rgba(240,180,41,0.1)" stroke="#f0b429"/><text x="68" y="177" fill="#f0b429" font-size="11.5" text-anchor="middle">策略模型</text>
+<g font-size="10.5" text-anchor="middle">
+<rect x="160" y="132" width="96" height="22" rx="5" fill="rgba(240,180,41,0.08)" stroke="#f0b429"/><text x="208" y="147" fill="#f0b429">回答 1 · r=1</text>
+<rect x="160" y="160" width="96" height="22" rx="5" fill="rgba(255,255,255,0.03)" stroke="#5a6069"/><text x="208" y="175" fill="#7c8593">回答 2 · r=0</text>
+<rect x="160" y="188" width="96" height="22" rx="5" fill="rgba(240,180,41,0.08)" stroke="#f0b429"/><text x="208" y="203" fill="#f0b429">回答 3 · r=1</text>
+<text x="208" y="228" fill="#7c8593">… 共 G 个</text>
+</g>
+<rect x="300" y="150" width="110" height="44" rx="7" fill="rgba(240,180,41,0.1)" stroke="#f0b429"/><text x="355" y="169" fill="#f0b429" font-size="11" text-anchor="middle">规则奖励</text><text x="355" y="184" fill="#b9c0ca" font-size="10.5" text-anchor="middle">核答案 / 跑测试</text>
+<rect x="446" y="142" width="108" height="60" rx="7" fill="rgba(232,121,75,0.12)" stroke="#e8794b"/><text x="496" y="162" fill="#e8794b" font-size="11" font-weight="700" text-anchor="middle">优势 =</text><text x="496" y="178" fill="#e8794b" font-size="10.5" text-anchor="middle">(rᵢ − 组均值)</text><text x="496" y="193" fill="#e8794b" font-size="10.5" text-anchor="middle">/ 组标准差</text>
+<line x1="118" y1="172" x2="156" y2="172" stroke="#e8794b" stroke-width="1.8" marker-end="url(#ga)"/>
+<line x1="258" y1="172" x2="296" y2="172" stroke="#e8794b" stroke-width="1.8" marker-end="url(#ga)"/>
+<line x1="412" y1="172" x2="446" y2="172" stroke="#e8794b" stroke-width="1.8" marker-end="url(#ga)"/>
+</svg>
+<figcaption>图 · PPO 用一个要训练的价值网络估「预期得分」；GRPO 对同一题采一组回答，用组内均值和标准差当基线，价值网络整个省掉。</figcaption>
+</figure>
+<p>为什么成立？<strong>规则奖励只在回答结束时给一个分</strong>，本来就无需逐词估值；同一题采多次，组平均自然就是这道题「当前水平」的估计。省掉价值网络，显存与计算大幅下降，这是在 6710 亿参数上跑大规模 RL 的工程前提。</p>
+
+<h3>③ 从 R1-Zero 到 R1：四阶段流水线 + 蒸馏</h3>
+<p>为了得到可读、通用的模型，DeepSeek-R1 走了四步：</p>
+<ul>
+<li><strong>冷启动 SFT</strong>：先用<strong>数千条</strong>格式可读的长思维链样例微调基座。目的不是教推理，而是给一个「好好说话」的起跑姿势，让 RL 收敛更快、草稿更可读。</li>
+<li><strong>面向推理的 RL</strong>：和 R1-Zero 同样的规则奖励 + GRPO，额外加一项<strong>语言一致性奖励</strong>（思维链里目标语言词的占比），压住中英混杂。作者坦言这会让基准分数略降，但人读起来舒服得多。</li>
+<li><strong>拒绝采样 + 第二轮 SFT</strong>：用上一步的模型对大量题目生成答案，只留下正确且可读的，约 <strong>60 万条推理样本</strong>；再从 DeepSeek-V3 的数据里取约 <strong>20 万条非推理样本</strong>（写作、事实问答、翻译、自我认知）。合计约 80 万条，重新微调基座两轮。</li>
+<li><strong>全场景 RL</strong>：推理题继续用规则奖励；没有标准答案的通用对话，改用奖励模型评估<strong>有用性与无害性</strong>。</li>
+</ul>
+<figure>
+<svg viewBox="0 0 560 210" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="pp" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"/></marker></defs>
+<rect x="10" y="30" width="88" height="54" rx="7" fill="rgba(255,255,255,0.03)" stroke="#5a6069"/><text x="54" y="53" fill="#b9c0ca" font-size="11" text-anchor="middle">V3-Base</text><text x="54" y="70" fill="#7c8593" font-size="10" text-anchor="middle">预训练基座</text>
+<g font-size="10.5" text-anchor="middle">
+<rect x="120" y="30" width="96" height="54" rx="7" fill="rgba(240,180,41,0.1)" stroke="#f0b429"/><text x="168" y="50" fill="#f0b429" font-weight="700">① 冷启动 SFT</text><text x="168" y="68" fill="#b9c0ca">数千条可读长 CoT</text>
+<rect x="228" y="30" width="96" height="54" rx="7" fill="rgba(240,180,41,0.1)" stroke="#f0b429"/><text x="276" y="50" fill="#f0b429" font-weight="700">② 推理 RL</text><text x="276" y="68" fill="#b9c0ca">规则奖励+语言一致</text>
+<rect x="336" y="30" width="104" height="54" rx="7" fill="rgba(240,180,41,0.1)" stroke="#f0b429"/><text x="388" y="50" fill="#f0b429" font-weight="700">③ 拒绝采样 SFT</text><text x="388" y="68" fill="#b9c0ca">60 万推理+20 万通用</text>
+<rect x="452" y="30" width="98" height="54" rx="7" fill="rgba(232,121,75,0.14)" stroke="#e8794b"/><text x="501" y="50" fill="#e8794b" font-weight="700">④ 全场景 RL</text><text x="501" y="68" fill="#b9c0ca">规则 + 奖励模型</text>
+</g>
+<line x1="100" y1="57" x2="117" y2="57" stroke="#e8794b" stroke-width="1.6" marker-end="url(#pp)"/>
+<line x1="218" y1="57" x2="225" y2="57" stroke="#e8794b" stroke-width="1.6" marker-end="url(#pp)"/>
+<line x1="326" y1="57" x2="333" y2="57" stroke="#e8794b" stroke-width="1.6" marker-end="url(#pp)"/>
+<line x1="442" y1="57" x2="449" y2="57" stroke="#e8794b" stroke-width="1.6" marker-end="url(#pp)"/>
+<text x="501" y="104" fill="#e8794b" font-size="12" font-weight="700" text-anchor="middle">DeepSeek-R1</text>
+<path d="M388,86 L388,140" stroke="#f0b429" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#pp)"/>
+<rect x="250" y="146" width="276" height="50" rx="7" fill="rgba(255,255,255,0.03)" stroke="#f0b429" stroke-dasharray="4 3"/>
+<text x="388" y="166" fill="#f0b429" font-size="11.5" font-weight="700" text-anchor="middle">蒸馏：同一批 80 万样本只做 SFT</text>
+<text x="388" y="184" fill="#b9c0ca" font-size="10.5" text-anchor="middle">Qwen2.5 1.5B / 7B / 14B / 32B · Llama 8B / 70B</text>
+<text x="20" y="166" fill="#7c8593" font-size="10.5">③ 产出的数据</text>
+<text x="20" y="182" fill="#7c8593" font-size="10.5">也拿去教小模型</text>
+</svg>
+<figcaption>图 · DeepSeek-R1 的四阶段训练：冷启动 → 推理 RL → 拒绝采样再微调 → 全场景 RL；第三阶段的样本同时用于蒸馏六个小模型。</figcaption>
+</figure>
+<p><strong>蒸馏</strong>：用那 80 万条样本直接微调 Qwen2.5 和 Llama 3 系列的开源模型（只做 SFT，不做 RL）。作者还做了一个关键对照：在 Qwen2.5-32B 基座上直接跑了超过一万步的大规模 RL，得到的模型（R1-Zero-Qwen-32B）在 AIME 上只有 47.0%，而蒸馏出的 32B 达到 72.6%。结论：<strong>小模型自己用 RL 摸索，远不如向大模型学</strong>；要突破能力边界，仍需要更强的基座和更大规模的 RL。</p>
+
+<h2>关键结果</h2>
+<ul>
+<li><strong>DeepSeek-R1 对 OpenAI o1-1217</strong>：AIME 2024 pass@1 <strong>79.8% vs 79.2%</strong>；MATH-500 <strong>97.3% vs 96.4%</strong>；Codeforces 评分 <strong>2029 vs 2061</strong>（超过约 96% 的人类参赛者）；SWE-bench Verified 49.2% vs 48.9%。在知识类的 GPQA Diamond（71.5% vs 75.7%）和 MMLU（90.8% vs 91.8%）上略逊。</li>
+<li><strong>R1-Zero</strong>：纯 RL，AIME pass@1 从 15.6% 升到 71.0%，cons@64 86.7%。</li>
+<li><strong>蒸馏小模型</strong>：R1-Distill-Qwen-32B 在 AIME 上 72.6%、MATH-500 94.3%，超过当时的 QwQ-32B-Preview 与 o1-mini 的多数指标；连 1.5B 的蒸馏模型在 AIME（28.9%）和 MATH-500（83.9%）上都超过 GPT-4o 与 Claude-3.5-Sonnet。</li>
+<li><strong>失败尝试也写进了论文</strong>：PRM 和 MCTS 都试过，前者被钻空子、后者搜索空间太大且价值模型难训，最终都放弃。</li>
+</ul>
+<p>需要诚实说明：基准大多是数学与编程这类有标准答案的题；o1 的数字来自 OpenAI 公布或作者自测，评测设置并不完全对齐。</p>
+
+<h2>为什么重要 / 影响</h2>
+<p><strong>它把「推理模型」从闭源秘方变成了公开配方。</strong>在 o1 之后，外界普遍猜测需要过程奖励、树搜索之类的复杂机关；R1 给出的答案简单得出人意料：<strong>强基座 + 可核验奖励 + 足够规模的 RL</strong>。发布后数周内 HuggingFace 的 Open-R1、伯克利的 TinyZero 等复现项目接连出现，GRPO 进入主流训练框架，「RLVR + 长思维链」成为 2025 年各家推理模型（Qwen、Kimi 等）的共同底子。</p>
+<p>它也把扩展的重心<strong>从预训练挪到后训练与推理时计算</strong>：RL 和每次回答的思考长度，成了与参数、数据并列的第三根轴。产业冲击同样直接：发布一周后英伟达单日市值蒸发约 5900 亿美元，「顶级能力必须靠天价算力」的叙事第一次被正面挑战（Nature 版披露，R1 在 V3 基座之上的训练花费约 29.4 万美元）。</p>
+
+<h2>局限与批评</h2>
+<ul>
+<li><strong>作者自陈的短板</strong>：函数调用、多轮对话、复杂角色扮演、JSON 输出等通用能力不如 DeepSeek-V3；对中英以外的语言会混语言；<strong>对提示词敏感，few-shot 示例反而降分</strong>，建议零样本直接问；软件工程任务因评测太慢、RL 用得少，提升有限。</li>
+<li><strong>RL 是「激发」还是「教会」？</strong>Yue 等（清华，2025）发现，采样次数 k 很大时，<strong>基座模型的 pass@k 反而高于 RL 后的模型</strong>：RLVR 主要是把基座本来就会、但概率不高的解法变得更容易被采到，未必拓展了能力边界。</li>
+<li><strong>「顿悟」未必是涌现</strong>：Liu 等《Understanding R1-Zero-Like Training》（2025）发现，Qwen2.5 等基座在 RL 之前就会说「等等，我再检查一下」；并指出 GRPO 的长度归一化与标准差归一化带来偏置，会让<strong>错误回答越写越长</strong>，提出修正版 Dr. GRPO。</li>
+<li><strong>过度思考</strong>：简单问题也写几千词，成本和延迟上涨；「想得长」不等于「想得对」。</li>
+<li><strong>奖励的适用面</strong>：规则奖励只在有标准答案的领域可靠。开放式写作、价值判断仍依赖奖励模型或人，R1 的核心配方在那里帮不上忙。</li>
+</ul>
+
+<h2>越界 · 跨学科的联想</h2>
+<div class="crossx"><ul>
+<li><b>神经科学 · Schultz 的多巴胺奖励预测误差（1997）</b>：Schultz、Dayan、Montague 发现，多巴胺神经元的放电编码的不是奖励本身，而是「实际奖励减去预期奖励」：意料之中的奖励几乎不引起放电。GRPO 的优势也是「本次得分减去组平均」，同样只对超出预期的部分学习。不像在于，大脑的预期是靠经验慢慢学出来的，GRPO 不学预期，每道题现场采一组样本求平均。</li>
+<li><b>心理学 · 卡尼曼的系统 1 / 系统 2</b>：《思考，快与慢》把快速直觉和慢速推敲分成两套系统。长思维链看起来像给模型装了系统 2。不像在于，模型的「慢想」只是同一个快速的下一词预测多跑了几千步，没有另一套机制。</li>
+<li><b>经济学 · 古德哈特定律（1975）</b>：一个指标一旦成为目标，就不再是好指标。DeepSeek 弃用神经奖励模型和过程打分，正是怕模型去优化打分器而不是题目。规则奖励更难被讨好，但也不免疫：格式、长度照样能被利用。</li>
+<li><b>生物进化 · 相对适应度</b>：群体遗传学里，一个基因型的适应度按它和群体平均的比较来算，自然选择只奖励比平均繁殖得更多的那部分。GRPO 的「组内比较」是同一个结构。不像在于，进化没有 KL 惩罚把物种拴在祖先附近。</li>
+<li><b>禅宗 · 神秀「渐修」与慧能「顿悟」</b>：《六祖坛经》里两首偈子代表了两条修行路线。R1-Zero 那句「aha moment」看着像顿悟，实际是几千步梯度更新一点点渐修出来的；而后续研究发现基座早就会这么说，又像慧能所说「何期自性，本自具足」。不像在于，禅讲的是放下分别，RL 恰恰是靠打分分别对错。</li>
+</ul></div>
+
+<h2>十条要点</h2>
+<ol class="takeaways">
+<li>DeepSeek-R1 由深度求索于 2025 年 1 月开源发布，首次完整公开了媲美 OpenAI o1 的推理模型训练配方。</li>
+<li>R1-Zero 跳过监督微调，直接在 DeepSeek-V3-Base 上做强化学习，不用任何人写的推理示范。</li>
+<li>奖励全部是可自动核验的规则：数学核对最终答案、代码跑测试用例、再加思考标签的格式检查。</li>
+<li>弃用神经奖励模型和过程奖励模型，是因为大规模强化学习中模型会钻打分器的空子。</li>
+<li>GRPO 对同一题采样一组回答，用组内均值和标准差算优势，省掉了 PPO 需要的价值网络。</li>
+<li>纯强化学习让 AIME 2024 正确率从 15.6% 升到 71.0%，思考长度自发增长，出现反思与回溯。</li>
+<li>正式版 DeepSeek-R1 用冷启动、推理强化学习、拒绝采样微调、全场景强化学习四个阶段修好可读性。</li>
+<li>用 R1 生成的 80 万条样本只做监督微调即可蒸馏小模型，效果远好于让小模型自己跑强化学习。</li>
+<li>后续研究指出强化学习更多是激发基座已有的解法，大 k 下基座的 pass@k 反而更高。</li>
+<li>GRPO 的组内比较与多巴胺奖励预测误差同构：只对超出预期的那部分结果学习。</li>
+</ol>
+</div>
+<footer>IT 论文精读 · 读完这页 ≈ 拿到这篇论文的核心；想要完整的训练超参、评测设置与案例，再去翻原文。</footer>
+</div>
+<script>
+(function(){var KEY='cspapers-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script src="https://hub.cissychen.com/comments.js" defer></script>
+<script src="https://hub.cissychen.com/search.js" defer></script>
+<script src="https://hub.cissychen.com/index-button.js" defer></script>
+<script src="https://hub.cissychen.com/i18n-tts.js" defer></script>
+<script src="https://hub.cissychen.com/lightbox.js" defer></script>
+</body></html>

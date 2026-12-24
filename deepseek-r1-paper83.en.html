@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>DeepSeek-R1: Incentivizing Reasoning in LLMs via Reinforcement Learning — CS Papers Deep-Read Paper 83</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display","Noto Sans SC",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#f0b429;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#f0b429 0%,#e8794b 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#f0b429;text-decoration:none;border:1px solid rgba(240,180,41,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#f0b429;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(240,180,41,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#f5c451;font-style:normal}
+code{background:#171b21;color:#f5c451;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(240,180,41,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(240,180,41,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#f0b429,#e8794b);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#f0b429;text-decoration:none;border-bottom:1px dashed rgba(240,180,41,0.5);cursor:pointer}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(240,180,41,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.tl{background:rgba(240,180,41,0.06);border-left:3px solid #f0b429;border-radius:6px;padding:14px 18px;margin-top:10px}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(240,180,41,0.16);font-size:0.82rem;color:#5a6069}
+.crossx{border:1px solid rgba(232,121,75,.32);border-radius:12px;padding:6px 22px;margin:22px 0;background:rgba(232,121,75,.05)}
+.crossx ul{list-style:none;margin-left:0}
+.crossx li{margin:14px 0;font-size:.95rem}
+.crossx b{color:#e8794b}
+.takeaways{counter-reset:tk;list-style:none;margin:18px 0 0;padding:0;border:1px solid rgba(240,180,41,.3);border-radius:12px;background:rgba(240,180,41,.04)}
+.takeaways li{counter-increment:tk;position:relative;margin:0;padding:11px 18px 11px 52px;border-top:1px solid rgba(240,180,41,.12);font-size:.96rem;line-height:1.75}
+.takeaways li:first-child{border-top:none}
+.takeaways li::before{content:counter(tk,decimal-leading-zero);position:absolute;left:18px;top:12px;font-family:"SF Mono",Menlo,monospace;font-size:.78rem;color:#f0b429}
+</style></head><body>
+</head><body>
+<div class="container">
+<p class="top">CS PAPERS DEEP-READ · PAPER 83</p>
+<h1>DeepSeek-R1: Grade Only the Answer, and the Model Learns to Think Slowly</h1>
+<p class="sub">DeepSeek-AI · arXiv 2501.12948 · January 2025 (published in Nature, September 2025)</p>
+<p class="langbar"><a href="deepseek-r1-paper83.html">中文 →</a></p>
+<div class="modebar">
+<button data-mode="pop">Plain</button>
+<button data-mode="deep">Deep</button>
+</div>
+
+<div class="mode mode-pop">
+<h2>What did this paper do?</h2>
+<p>You may have used the "thinking" mode of ChatGPT or DeepSeek: instead of answering at once, the AI first writes a long scratchpad full of "hmm… wait, that doesn't look right…" and only then gives its conclusion. This <strong>think-before-you-answer</strong> skill was first shown by OpenAI's o1 in 2024, but how it was trained stayed secret.</p>
+<p>In January 2025 the Chinese company DeepSeek released <strong>DeepSeek-R1</strong> and <strong>published the training recipe together with the model itself</strong>, matching o1 on math and programming. The core finding fits in a sentence: <strong>tell a model only whether its final answer is right, and it teaches itself to think at length, check its work, and start over when it is wrong.</strong></p>
+
+<h2>First, a puzzle</h2>
+<p>The researchers never showed the model a single worked solution, and nobody told it to double-check. They did one thing: hand it math and coding problems, <strong>give a point for a right answer, nothing for a wrong one</strong>.</p>
+<p>As training went on, its scratchpads grew longer and longer. At one point it wrote: <strong>"Wait, wait. Wait. That's an aha moment I can flag here."</strong> and went back to redo the calculation. Nobody taught it that line. The habit of reflection was <strong>squeezed out of it</strong> by a grader that only looks at the answer.</p>
+
+<h2>What was new</h2>
+<p>Teaching AI to reason used to look like <strong>hiring a tutor</strong>: collect huge numbers of human-written step-by-step solutions and have the model copy them. Tutors are expensive, and the student tops out at the tutor's level.</p>
+<p>DeepSeek-R1 is more like <strong>throwing a kid into a sea of practice problems with only the answer key</strong>: think however you like, and you get rewarded when you are right. It sounds crude, but because nobody dictates how to think, the model finds habits nobody taught it, such as <strong>spending longer on harder problems</strong>.</p>
+
+<h2>How it works</h2>
+<p>The trick is a <strong>contest on the same problem</strong>. For each problem the model tries a dozen or so times on its own; some attempts are right, some wrong. <strong>The attempts that beat the group's average get reinforced a little; the ones below average get discouraged a little.</strong> No separate teacher grades every step: the "classmates" working on the same problem are each other's yardstick.</p>
+<p>Grading uses only <strong>rules a machine can check</strong>: for math, is the final answer correct; for code, do the tests pass. Rules cannot be flattered, so the model has no loophole except actually getting it right.</p>
+<figure>
+<svg viewBox="0 0 560 230" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="pa" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"/></marker></defs>
+<rect x="16" y="86" width="96" height="52" rx="8" fill="rgba(240,180,41,0.1)" stroke="#f0b429"/>
+<text x="64" y="110" fill="#f0b429" font-size="12.5" font-weight="700" text-anchor="middle">One problem</text>
+<text x="64" y="127" fill="#b9c0ca" font-size="11" text-anchor="middle">many tries</text>
+<g font-size="11.5" text-anchor="middle">
+<rect x="160" y="20" width="150" height="34" rx="6" fill="rgba(240,180,41,0.12)" stroke="#f0b429"/><text x="235" y="42" fill="#f0b429">Draft A · right ✓</text>
+<rect x="160" y="66" width="150" height="34" rx="6" fill="rgba(255,255,255,0.03)" stroke="#5a6069"/><text x="235" y="88" fill="#7c8593">Draft B · wrong ✗</text>
+<rect x="160" y="112" width="150" height="34" rx="6" fill="rgba(240,180,41,0.12)" stroke="#f0b429"/><text x="235" y="134" fill="#f0b429">Draft C · right ✓</text>
+<rect x="160" y="158" width="150" height="34" rx="6" fill="rgba(255,255,255,0.03)" stroke="#5a6069"/><text x="235" y="180" fill="#7c8593">Draft D · wrong ✗</text>
+</g>
+<line x1="114" y1="112" x2="156" y2="37" stroke="#7c8593" stroke-width="1.2"/>
+<line x1="114" y1="112" x2="156" y2="83" stroke="#7c8593" stroke-width="1.2"/>
+<line x1="114" y1="112" x2="156" y2="129" stroke="#7c8593" stroke-width="1.2"/>
+<line x1="114" y1="112" x2="156" y2="175" stroke="#7c8593" stroke-width="1.2"/>
+<line x1="316" y1="106" x2="356" y2="106" stroke="#e8794b" stroke-width="2" marker-end="url(#pa)"/>
+<rect x="362" y="52" width="184" height="108" rx="8" fill="rgba(232,121,75,0.12)" stroke="#e8794b"/>
+<text x="454" y="78" fill="#e8794b" font-size="12.5" font-weight="700" text-anchor="middle">Compare to group average</text>
+<text x="454" y="102" fill="#f0b429" font-size="11.5" text-anchor="middle">above → do more of this</text>
+<text x="454" y="122" fill="#7c8593" font-size="11.5" text-anchor="middle">below → do less of this</text>
+<text x="454" y="146" fill="#b9c0ca" font-size="11" text-anchor="middle">no teacher grading each step</text>
+<text x="280" y="218" fill="#7c8593" font-size="11" text-anchor="middle">Right or wrong is checked by rules: compare the answer, run the tests</text>
+</svg>
+<figcaption>Figure · The same problem is attempted many times; the right attempts score above the group average, and the model shifts toward how they were written.</figcaption>
+</figure>
+<p>Finally, hundreds of thousands of good scratchpads from the big model were used to <strong>teach small models</strong>, which worked far better than letting the small models grind through the problems on their own.</p>
+
+<h2>What it brought</h2>
+<p><strong>"AI that thinks" went from one company's secret to a public recipe anyone could reproduce.</strong> The weights were free; within a week the app topped the US App Store and Nvidia's stock had a historic one-day drop; within months labs around the world were training their own reasoning models the same way.</p>
+<p>One honest caveat: the trick only works where there is an answer key. Writing or open conversation, where right and wrong can't be checked automatically, still needs people to teach.</p>
+
+<h2>Remember one thing</h2>
+<div class="tl">
+<p>Don't teach the method, just grade the answer, and let the model compete with itself on each problem: it learns on its own to think longer, verify, and backtrack. DeepSeek-R1 published that recipe along with the model.</p>
+</div>
+<p class="switch-hint">Want to see how GRPO drops the critic network, the four-stage pipeline, and the full results table? <a data-mode="deep">→ switch to the deep read</a></p>
+</div>
+
+<div class="mode mode-deep" hidden="">
+<h2>In one sentence</h2>
+<p class="lead">DeepSeek-R1 shows that on a strong enough pretrained base, <strong>large-scale reinforcement learning with nothing but automatically checkable rule-based rewards (is the answer correct?), and no human-written reasoning demonstrations</strong>, using the critic-free GRPO algorithm, makes the model <strong>spontaneously develop long chains of thought, self-verification, and backtracking</strong>; adding a little cold-start data and a multi-stage pipeline yields an open model on par with OpenAI o1, whose ability can then be <strong>distilled</strong> into small models.</p>
+
+<h2>Glossary</h2>
+<div class="glossary">
+<ul>
+<li><strong>Base model</strong>: a large model that has only been pretrained to predict the next word, with no further tuning. Here it is DeepSeek-V3-Base, a mixture-of-experts model with 671B total parameters, about 37B of them active per token.</li>
+<li><strong>Mixture of experts (MoE)</strong>: the model contains many "expert" sub-networks and routes each token to only a few of them, so the total size is huge but the compute per token is small.</li>
+<li><strong>Chain of thought (CoT)</strong>: intermediate reasoning the model writes out before the final answer. A long CoT can run to thousands or tens of thousands of tokens.</li>
+<li><strong>Token</strong>: the smallest unit a model reads and writes, roughly a word or part of a word.</li>
+<li><strong>Supervised fine-tuning (SFT)</strong>: further training on "input → reference output" examples so the model imitates them.</li>
+<li><strong>Reinforcement learning (RL)</strong>: the model generates its own outputs, receives a score, and adjusts itself to score higher. It needs a grader, not a reference process.</li>
+<li><strong>PPO (Proximal Policy Optimization)</strong>: the most common RL algorithm for large models; it updates in small steps and needs a <strong>value network (critic)</strong> about as large as the model itself to estimate how much reward a response is expected to earn.</li>
+<li><strong>Reward model</strong>: a separately trained neural network that scores responses to imitate human preferences (see this site's InstructGPT and DPO pages).</li>
+<li><strong>KL divergence</strong>: a measure of how far apart two probability distributions are, commonly used as a penalty to keep the model being trained close to the original.</li>
+<li><strong>Distillation</strong>: training a small model on outputs generated by a large one so it inherits the large model's ability.</li>
+<li><strong>pass@1 / cons@64</strong>: evaluation metrics. pass@1 is the rate of getting it right in one try (estimated here by averaging over several samples); cons@64 samples 64 answers and takes the majority vote.</li>
+</ul>
+</div>
+
+<h2>Where it sits</h2>
+<p>The paper is credited to DeepSeek-AI (Hangzhou). It was released on January 20, 2025 together with the weights under the MIT license, and appeared in <strong>Nature</strong> that September as "DeepSeek-R1 incentivizes reasoning in LLMs through reinforcement learning." Its direct predecessors are OpenAI's <strong>o1</strong> (September 2024; showed the capability, withheld the method) and DeepSeek's own <strong>DeepSeekMath</strong> (2024; introduced GRPO). The companion read is Snell et al., "Scaling LLM Test-Time Compute Optimally" (Google, 2024), which shows from the other side that <strong>spending more compute at inference time</strong> can pay off better than simply making the model bigger.</p>
+
+<h2>The problem and the motivation</h2>
+<p>By 2024, large models mostly improved by <strong>scaling up pretraining</strong> (see this site's Scaling Laws page), and the marginal gains were getting expensive. o1 pointed to a second axis: <strong>let the model "think longer" before answering</strong>, and math and coding scores jump. But how to teach a model to think longer had no public answer.</p>
+<p>The routes the open community was trying were all heavy:</p>
+<ul>
+<li><strong>Human demonstrations</strong>: collect lots of annotated step-by-step reasoning for SFT. Expensive, and the model is capped by its demonstrators.</li>
+<li><strong>Process reward models (PRMs)</strong>: train a network to score <strong>every step</strong> of the reasoning. But it is hard to define what a step is or whether an intermediate step is correct, and neural graders get <strong>gamed (reward hacking)</strong>: the model learns to please the grader rather than to be right.</li>
+<li><strong>Monte Carlo tree search (MCTS)</strong>: tree search over reasoning steps, as in AlphaGo. But each step of text has vastly more options than a board position, and the search space explodes.</li>
+</ul>
+<p>DeepSeek wanted to test a bolder hypothesis: <strong>if the only reward is whether the final result is correct, with no supervision of the process at all, can reasoning grow on its own?</strong></p>
+
+<h2>The core idea</h2>
+<p>The genuinely new material comes in three parts: <strong>① the pure-RL R1-Zero experiment and the "emergence" it revealed; ② GRPO and rule-based rewards, which make it cheap enough to run; ③ the multi-stage pipeline that polishes the rough R1-Zero into a usable model and distills it into small ones.</strong></p>
+
+<h3>① R1-Zero: RL directly on the base model</h3>
+<p>The researchers skipped SFT and ran RL straight on DeepSeek-V3-Base. All it got was a minimal template: "put your reasoning inside <code>&lt;think&gt;…&lt;/think&gt;</code>, then your answer inside <code>&lt;answer&gt;…&lt;/answer&gt;</code>." <strong>The authors deliberately left out anything like "reflect" or "go step by step"</strong>, so they could see what the model would develop on its own.</p>
+<p>There are only two rewards, both <strong>rules</strong>, not neural networks:</p>
+<ul>
+<li><strong>Accuracy reward</strong>: math problems require the final answer in a fixed format (such as inside a box) and compare it with the reference; coding problems are compiled and run against predefined test cases.</li>
+<li><strong>Format reward</strong>: is the reasoning properly placed inside the think tags.</li>
+</ul>
+<p>The authors say plainly why they avoided a neural reward model: <strong>it gets gamed under large-scale RL</strong>, and retraining it costs resources and complicates the pipeline. Rewards of this "a program can check the answer" kind were later called <strong>RLVR</strong> by the community (reinforcement learning with verifiable rewards, a name coined in AI2's Tülu 3).</p>
+<p>The result: AIME 2024 (American Invitational Mathematics Examination problems) pass@1 rose from <strong>15.6% at the start of training to 71.0%</strong>, and majority voting (cons@64) reached <strong>86.7%</strong>, on par with o1-0912. More striking is the behavior behind the curves:</p>
+<ul>
+<li><strong>Thinking gets longer</strong>: with no instruction to do so, the average response length grows steadily with training steps, from a few hundred tokens to over ten thousand. The model "discovers" that spending more inference time raises accuracy.</li>
+<li><strong>Reflection and backtracking emerge</strong>: the scratchpads start to contain behaviors like "re-check the earlier steps" and "try another approach." The paper shows an intermediate checkpoint solving an equation, writing "Wait, wait. Wait. That's an aha moment I can flag here." and going back to redo it. The authors call it an <strong>"aha moment."</strong></li>
+</ul>
+<figure>
+<svg viewBox="0 0 560 230" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<line x1="60" y1="190" x2="530" y2="190" stroke="#5a6069"/>
+<line x1="60" y1="190" x2="60" y2="24" stroke="#5a6069"/>
+<text x="295" y="216" fill="#7c8593" font-size="11.5" text-anchor="middle">RL training steps →</text>
+<text x="24" y="108" fill="#7c8593" font-size="11.5" text-anchor="middle" transform="rotate(-90 24 108)">schematic (relative)</text>
+<path d="M60,182 C140,176 200,160 260,140 C330,116 420,72 520,40" fill="none" stroke="#e8794b" stroke-width="2.4"/>
+<path d="M60,168 C120,120 180,96 260,82 C340,70 430,62 520,58" fill="none" stroke="#f0b429" stroke-width="2.4"/>
+<text x="528" y="122" fill="#e8794b" font-size="12" font-weight="700" text-anchor="end">avg response length:</text><text x="528" y="138" fill="#e8794b" font-size="12" font-weight="700" text-anchor="end">hundreds → 10k+ tokens</text>
+<text x="240" y="62" fill="#f0b429" font-size="12" font-weight="700">AIME pass@1: 15.6% → 71.0%</text>
+<circle cx="300" cy="128" r="5" fill="#0f1216" stroke="#e8794b" stroke-width="2"/>
+<text x="250" y="172" fill="#b9c0ca" font-size="11">"Wait… aha moment" reflection appears</text>
+</svg>
+<figcaption>Figure · During R1-Zero training, accuracy and thinking length rise together; curve shapes are schematic, endpoint numbers are from the paper.</figcaption>
+</figure>
+<p>R1-Zero's flaws are just as visible: <strong>poor readability and language mixing</strong>; the scratchpads often don't read like anything meant for a human. Step ③ is there to fix that.</p>
+
+<h3>② GRPO: the group's average score replaces the value network</h3>
+<p>Standard PPO needs a value network about the size of the model to estimate "how much reward this response should be expected to earn," and uses "actual reward − expected" as the <strong>advantage</strong> that decides which way and how far to update. For a 671B-parameter model, keeping a second network of that size is extremely expensive, and per-token value estimates over long reasoning are inaccurate anyway.</p>
+<p><strong>GRPO (Group Relative Policy Optimization)</strong> does something simple: for each question q, sample a group of G responses from the current model, give each its rule-based reward r₁…r_G, and set</p>
+<p><code>Aᵢ = (rᵢ − mean(r₁…r_G)) / std(r₁…r_G)</code></p>
+<p>In plain words: <strong>whether a response is good is judged not against a learned "expectation" but against its sibling responses to the same question</strong>. Those above the group mean are encouraged and those below are suppressed; dividing by the standard deviation puts different questions on the same scale. The update then follows PPO: clip each response's probability ratio (don't change too much per step), and add a KL penalty to a reference model (don't drift too far from the original).</p>
+<figure>
+<svg viewBox="0 0 560 250" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="ga" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"/></marker>
+<marker id="gg" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#7c8593"/></marker></defs>
+<text x="20" y="26" fill="#7c8593" font-size="12.5" font-weight="700">PPO</text>
+<rect x="20" y="36" width="96" height="44" rx="7" fill="rgba(255,255,255,0.03)" stroke="#5a6069"/><text x="68" y="63" fill="#b9c0ca" font-size="11.5" text-anchor="middle">Policy</text>
+<rect x="160" y="36" width="96" height="44" rx="7" fill="rgba(255,255,255,0.03)" stroke="#5a6069"/><text x="208" y="63" fill="#b9c0ca" font-size="11.5" text-anchor="middle">One response</text>
+<rect x="300" y="36" width="110" height="44" rx="7" fill="rgba(255,255,255,0.03)" stroke="#5a6069"/><text x="355" y="55" fill="#b9c0ca" font-size="11" text-anchor="middle">Critic estimates</text><text x="355" y="70" fill="#7c8593" font-size="10.5" text-anchor="middle">(same size, trained)</text>
+<rect x="446" y="36" width="108" height="44" rx="7" fill="rgba(255,255,255,0.03)" stroke="#5a6069"/><text x="496" y="55" fill="#b9c0ca" font-size="11" text-anchor="middle">Advantage =</text><text x="496" y="70" fill="#b9c0ca" font-size="11" text-anchor="middle">reward − expected</text>
+<line x1="118" y1="58" x2="156" y2="58" stroke="#7c8593" stroke-width="1.5" marker-end="url(#gg)"/>
+<line x1="258" y1="58" x2="296" y2="58" stroke="#7c8593" stroke-width="1.5" marker-end="url(#gg)"/>
+<line x1="412" y1="58" x2="446" y2="58" stroke="#7c8593" stroke-width="1.5" marker-end="url(#gg)"/>
+<text x="20" y="122" fill="#f0b429" font-size="12.5" font-weight="700">GRPO</text>
+<rect x="20" y="150" width="96" height="44" rx="7" fill="rgba(240,180,41,0.1)" stroke="#f0b429"/><text x="68" y="177" fill="#f0b429" font-size="11.5" text-anchor="middle">Policy</text>
+<g font-size="10.5" text-anchor="middle">
+<rect x="160" y="132" width="96" height="22" rx="5" fill="rgba(240,180,41,0.08)" stroke="#f0b429"/><text x="208" y="147" fill="#f0b429">Response 1 · r=1</text>
+<rect x="160" y="160" width="96" height="22" rx="5" fill="rgba(255,255,255,0.03)" stroke="#5a6069"/><text x="208" y="175" fill="#7c8593">Response 2 · r=0</text>
+<rect x="160" y="188" width="96" height="22" rx="5" fill="rgba(240,180,41,0.08)" stroke="#f0b429"/><text x="208" y="203" fill="#f0b429">Response 3 · r=1</text>
+<text x="208" y="228" fill="#7c8593">… G in total</text>
+</g>
+<rect x="300" y="150" width="110" height="44" rx="7" fill="rgba(240,180,41,0.1)" stroke="#f0b429"/><text x="355" y="169" fill="#f0b429" font-size="11" text-anchor="middle">Rule reward</text><text x="355" y="184" fill="#b9c0ca" font-size="10.5" text-anchor="middle">answer / tests</text>
+<rect x="446" y="142" width="108" height="60" rx="7" fill="rgba(232,121,75,0.12)" stroke="#e8794b"/><text x="496" y="162" fill="#e8794b" font-size="11" font-weight="700" text-anchor="middle">Advantage =</text><text x="496" y="178" fill="#e8794b" font-size="10.5" text-anchor="middle">(rᵢ − group mean)</text><text x="496" y="193" fill="#e8794b" font-size="10.5" text-anchor="middle">/ group std</text>
+<line x1="118" y1="172" x2="156" y2="172" stroke="#e8794b" stroke-width="1.8" marker-end="url(#ga)"/>
+<line x1="258" y1="172" x2="296" y2="172" stroke="#e8794b" stroke-width="1.8" marker-end="url(#ga)"/>
+<line x1="412" y1="172" x2="446" y2="172" stroke="#e8794b" stroke-width="1.8" marker-end="url(#ga)"/>
+</svg>
+<figcaption>Figure · PPO uses a trained value network to estimate expected reward; GRPO samples a group of responses to the same question and uses the group's mean and standard deviation as the baseline, dropping the value network entirely.</figcaption>
+</figure>
+<p>Why does this hold up? <strong>A rule-based reward arrives only once, at the end of the response</strong>, so there was never a need for per-token value estimates; and sampling the same question several times makes the group mean a natural estimate of the model's current level on it. Dropping the value network cuts memory and compute substantially, the engineering precondition for running large-scale RL on 671B parameters.</p>
+
+<h3>③ From R1-Zero to R1: a four-stage pipeline plus distillation</h3>
+<p>To get a readable, general-purpose model, DeepSeek-R1 takes four steps:</p>
+<ul>
+<li><strong>Cold-start SFT</strong>: fine-tune the base on <strong>a few thousand</strong> readable long-CoT examples. The aim is not to teach reasoning but to give it a "speak properly" starting posture, so RL converges faster and the scratchpads read better.</li>
+<li><strong>Reasoning-oriented RL</strong>: the same rule rewards and GRPO as R1-Zero, plus a <strong>language-consistency reward</strong> (the share of target-language words in the CoT) to suppress language mixing. The authors admit this lowers benchmark scores slightly, but it is much easier for people to read.</li>
+<li><strong>Rejection sampling + a second SFT</strong>: use the model from the previous step to answer many prompts, keep only correct and readable outputs, about <strong>600k reasoning samples</strong>; add about <strong>200k non-reasoning samples</strong> from DeepSeek-V3's data (writing, factual QA, translation, self-cognition). About 800k in total, used to fine-tune the base again for two epochs.</li>
+<li><strong>RL for all scenarios</strong>: rule rewards continue for reasoning; for general conversation with no answer key, reward models judge <strong>helpfulness and harmlessness</strong>.</li>
+</ul>
+<figure>
+<svg viewBox="0 0 560 210" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="pp" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#e8794b"/></marker></defs>
+<rect x="10" y="30" width="88" height="54" rx="7" fill="rgba(255,255,255,0.03)" stroke="#5a6069"/><text x="54" y="53" fill="#b9c0ca" font-size="11" text-anchor="middle">V3-Base</text><text x="54" y="70" fill="#7c8593" font-size="10" text-anchor="middle">pretrained base</text>
+<g font-size="10.5" text-anchor="middle">
+<rect x="120" y="30" width="96" height="54" rx="7" fill="rgba(240,180,41,0.1)" stroke="#f0b429"/><text x="168" y="50" fill="#f0b429" font-weight="700">① Cold start</text><text x="168" y="68" fill="#b9c0ca">few-k long CoTs</text>
+<rect x="228" y="30" width="96" height="54" rx="7" fill="rgba(240,180,41,0.1)" stroke="#f0b429"/><text x="276" y="50" fill="#f0b429" font-weight="700">② Reasoning RL</text><text x="276" y="68" fill="#b9c0ca">rules + language</text>
+<rect x="336" y="30" width="104" height="54" rx="7" fill="rgba(240,180,41,0.1)" stroke="#f0b429"/><text x="388" y="50" fill="#f0b429" font-weight="700">③ Rejection SFT</text><text x="388" y="68" fill="#b9c0ca">600k reason + 200k</text>
+<rect x="452" y="30" width="98" height="54" rx="7" fill="rgba(232,121,75,0.14)" stroke="#e8794b"/><text x="501" y="50" fill="#e8794b" font-weight="700">④ RL, all tasks</text><text x="501" y="68" fill="#b9c0ca">rules + RM</text>
+</g>
+<line x1="100" y1="57" x2="117" y2="57" stroke="#e8794b" stroke-width="1.6" marker-end="url(#pp)"/>
+<line x1="218" y1="57" x2="225" y2="57" stroke="#e8794b" stroke-width="1.6" marker-end="url(#pp)"/>
+<line x1="326" y1="57" x2="333" y2="57" stroke="#e8794b" stroke-width="1.6" marker-end="url(#pp)"/>
+<line x1="442" y1="57" x2="449" y2="57" stroke="#e8794b" stroke-width="1.6" marker-end="url(#pp)"/>
+<text x="501" y="104" fill="#e8794b" font-size="12" font-weight="700" text-anchor="middle">DeepSeek-R1</text>
+<path d="M388,86 L388,140" stroke="#f0b429" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#pp)"/>
+<rect x="250" y="146" width="276" height="50" rx="7" fill="rgba(255,255,255,0.03)" stroke="#f0b429" stroke-dasharray="4 3"/>
+<text x="388" y="166" fill="#f0b429" font-size="11.5" font-weight="700" text-anchor="middle">Distillation: same 800k samples, SFT only</text>
+<text x="388" y="184" fill="#b9c0ca" font-size="10.5" text-anchor="middle">Qwen2.5 1.5B / 7B / 14B / 32B · Llama 8B / 70B</text>
+<text x="20" y="166" fill="#7c8593" font-size="10.5">Data from ③ also</text>
+<text x="20" y="182" fill="#7c8593" font-size="10.5">teaches small models</text>
+</svg>
+<figcaption>Figure · DeepSeek-R1's four training stages: cold start → reasoning RL → rejection-sampled re-finetuning → all-scenario RL; the stage-3 samples also distill six small models.</figcaption>
+</figure>
+<p><strong>Distillation</strong>: the 800k samples are used to fine-tune open models from the Qwen2.5 and Llama 3 families directly (SFT only, no RL). The authors also ran a key control: over ten thousand steps of large-scale RL on the Qwen2.5-32B base produced a model (R1-Zero-Qwen-32B) that scores only 47.0% on AIME, while the distilled 32B reaches 72.6%. Their conclusion: <strong>a small model exploring with RL on its own does far worse than learning from a big one</strong>; pushing past the frontier still takes a stronger base and larger-scale RL.</p>
+
+<h2>Key results</h2>
+<ul>
+<li><strong>DeepSeek-R1 vs OpenAI o1-1217</strong>: AIME 2024 pass@1 <strong>79.8% vs 79.2%</strong>; MATH-500 <strong>97.3% vs 96.4%</strong>; Codeforces rating <strong>2029 vs 2061</strong> (above about 96% of human competitors); SWE-bench Verified 49.2% vs 48.9%. Slightly behind on knowledge-heavy GPQA Diamond (71.5% vs 75.7%) and MMLU (90.8% vs 91.8%).</li>
+<li><strong>R1-Zero</strong>: pure RL, AIME pass@1 from 15.6% to 71.0%, cons@64 86.7%.</li>
+<li><strong>Distilled small models</strong>: R1-Distill-Qwen-32B scores 72.6% on AIME and 94.3% on MATH-500, ahead of the then-current QwQ-32B-Preview and of o1-mini on most metrics; even the 1.5B distilled model beats GPT-4o and Claude-3.5-Sonnet on AIME (28.9%) and MATH-500 (83.9%).</li>
+<li><strong>The failures are in the paper too</strong>: PRMs and MCTS were both tried; the first got gamed, the second faced too large a search space and a value model that was hard to train, and both were dropped.</li>
+</ul>
+<p>An honest note: the benchmarks are mostly math and coding problems with reference answers, and the o1 numbers come from OpenAI's reports or the authors' own runs, so the evaluation settings are not perfectly aligned.</p>
+
+<h2>Why it mattered</h2>
+<p><strong>It turned "reasoning models" from a closed secret into a public recipe.</strong> After o1, the common guess was that it took elaborate machinery such as process rewards and tree search; R1's answer was surprisingly simple: <strong>a strong base + verifiable rewards + RL at sufficient scale</strong>. Within weeks, reproductions such as Hugging Face's Open-R1 and Berkeley's TinyZero appeared, GRPO entered mainstream training libraries, and "RLVR + long chain of thought" became the shared foundation of 2025's reasoning models (Qwen, Kimi, and others).</p>
+<p>It also moved the center of scaling <strong>from pretraining to post-training and inference-time compute</strong>: RL and the thinking length of each answer became a third axis alongside parameters and data. The industry shock was just as direct: a week after release Nvidia lost about $590 billion of market value in one day, and the story that top capability requires astronomical compute was challenged head-on for the first time (the Nature version reports that R1's training on top of the V3 base cost about $294,000).</p>
+
+<h2>Limitations and criticism</h2>
+<ul>
+<li><strong>Weaknesses the authors admit</strong>: general abilities such as function calling, multi-turn dialogue, complex role-play, and JSON output trail DeepSeek-V3; it mixes languages for languages other than Chinese and English; it is <strong>sensitive to prompts, and few-shot examples lower its scores</strong>, so zero-shot is recommended; software-engineering tasks improved little because evaluation is slow and RL was applied sparingly.</li>
+<li><strong>Does RL elicit or teach?</strong> Yue et al. (Tsinghua, 2025) found that at large sample counts k, <strong>the base model's pass@k is actually higher than the RL-trained model's</strong>: RLVR mainly makes solutions the base already knew, but rarely produced, easier to sample, and may not expand the capability boundary.</li>
+<li><strong>The "aha" may not be emergent</strong>: Liu et al., "Understanding R1-Zero-Like Training" (2025), found base models such as Qwen2.5 already saying "wait, let me check" before any RL, and showed that GRPO's length and standard-deviation normalizations introduce a bias that makes <strong>wrong answers grow longer</strong>; they propose a corrected Dr. GRPO.</li>
+<li><strong>Overthinking</strong>: thousands of tokens even for easy questions raise cost and latency; thinking longer is not thinking better.</li>
+<li><strong>Where the reward applies</strong>: rule rewards are reliable only in domains with reference answers. Open-ended writing and value judgments still depend on reward models or people, where R1's core recipe doesn't help.</li>
+</ul>
+
+<h2>Crossovers</h2>
+<div class="crossx"><ul>
+<li><b>Neuroscience · Schultz's dopamine reward prediction error (1997)</b>: Schultz, Dayan, and Montague found that dopamine neurons encode not reward itself but "actual minus expected reward": a fully expected reward barely makes them fire. GRPO's advantage is likewise "this score minus the group average," learning only from the surprise. The difference: the brain learns its expectation slowly from experience, while GRPO learns none, averaging a fresh group of samples for each question.</li>
+<li><b>Psychology · Kahneman's System 1 / System 2</b>: <i>Thinking, Fast and Slow</i> splits fast intuition from slow deliberation. A long chain of thought looks like giving the model a System 2. Unlike the mind, the model's "slow thinking" is just the same fast next-word prediction run for thousands more steps, with no second mechanism.</li>
+<li><b>Economics · Goodhart's law (1975)</b>: when a measure becomes a target, it ceases to be a good measure. DeepSeek dropped neural reward models and process scoring precisely for fear the model would optimize the grader rather than the problem. Rule rewards are harder to flatter but not immune: format and length can still be exploited.</li>
+<li><b>Evolutionary biology · relative fitness</b>: in population genetics, a genotype's fitness is measured against the population average, and selection rewards only reproduction above that average. GRPO's within-group comparison has the same structure. Unlike evolution, it has a KL penalty tethering the "species" to its ancestor.</li>
+<li><b>Zen · Shenxiu's gradual cultivation and Huineng's sudden awakening</b>: two verses in the <i>Platform Sutra</i> stand for two paths of practice. R1-Zero's "aha moment" looks like sudden awakening but was cultivated gradually over thousands of gradient steps; and later work found the base model already talking that way, closer to Huineng's "our own nature is complete in itself." The difference: Zen asks you to drop discrimination, while RL works precisely by scoring right against wrong.</li>
+</ul></div>
+
+<h2>Ten takeaways</h2>
+<ol class="takeaways">
+<li>DeepSeek-R1, released openly by DeepSeek in January 2025, was the first full public recipe for a reasoning model on par with OpenAI o1.</li>
+<li>R1-Zero skips supervised fine-tuning and runs reinforcement learning directly on DeepSeek-V3-Base, with no human-written reasoning demonstrations.</li>
+<li>All rewards are automatically checkable rules: compare the final math answer, run code against test cases, and check the think-tag format.</li>
+<li>Neural reward models and process reward models were avoided because the model learns to game the grader under large-scale reinforcement learning.</li>
+<li>GRPO samples a group of responses per question and computes advantages from the group's mean and standard deviation, dropping the value network PPO requires.</li>
+<li>Pure reinforcement learning raised AIME 2024 accuracy from 15.6% to 71.0%, with thinking length growing on its own and reflection and backtracking appearing.</li>
+<li>The released DeepSeek-R1 fixes readability with four stages: cold start, reasoning RL, rejection-sampled fine-tuning, and all-scenario RL.</li>
+<li>Supervised fine-tuning on 800k R1-generated samples distills small models far better than letting the small models run reinforcement learning themselves.</li>
+<li>Later work found reinforcement learning mostly elicits solutions the base already had: at large k, the base model's pass@k is higher.</li>
+<li>GRPO's within-group comparison mirrors the dopamine reward prediction error: learning happens only on outcomes beyond expectation.</li>
+</ol>
+</div>
+<footer>CS Papers Deep-Read · Reading this page ≈ the paper's core; for full training hyperparameters, evaluation settings, and examples, go to the original.</footer>
+</div>
+<script>
+(function(){var KEY='cspapers-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script src="https://hub.cissychen.com/comments.js" defer></script>
+<script src="https://hub.cissychen.com/search.js" defer></script>
+<script src="https://hub.cissychen.com/index-button.js" defer></script>
+<script src="https://hub.cissychen.com/i18n-tts.js" defer></script>
+<script src="https://hub.cissychen.com/lightbox.js" defer></script>
+</body></html>
